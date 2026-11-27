@@ -1,0 +1,9 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // فقط الأجهزة اللي فاتحة تطبيق ديراكوم (تسجيل دخول مجهول من Firebase)
+    match /{document=**} {
+      allow read, write: if request.auth != null;
+    }
+  }
+}
