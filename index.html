@@ -13,11 +13,11 @@
   <meta name="apple-mobile-web-app-title" content="DURACOM" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="icons/icon-192.png" />
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <link rel="stylesheet" href="vendor/tailwind.css" />
+  <script src="vendor/xlsx.full.min.js"></script>
+  <script src="vendor/firebase-app-compat.js"></script>
+  <script src="vendor/firebase-auth-compat.js"></script>
+  <script src="vendor/firebase-firestore-compat.js"></script>
   <script>
     // إعدادات مشروع Firebase (جوجل) — تُستبدل بالقيم من Firebase Console
     window.FIREBASE_CONFIG = {
@@ -721,7 +721,7 @@
     };
     const STORAGE_STATE_KEY = 'diracom_state_v1';
     const STORAGE_SESSION_KEY = 'diracom_session_v1';
-    const STORAGE_AUTH_KEY = 'diracom_auth_v1';
+    const STORAGE_AUTH_KEY = 'diracom_auth_v2';
     const STORAGE_SYNC_EMAIL_KEY = 'diracom_sync_email_v1';
     const SYNC_CHANNEL_NAME = 'diracom_live_sync_channel_v1';
     const syncChannel = ('BroadcastChannel' in window) ? new BroadcastChannel(SYNC_CHANNEL_NAME) : null;
@@ -955,12 +955,10 @@
       const hintEl = document.getElementById('loginPasswordHint');
       const auth = loadAuthConfig();
       if (userVal === 'ديركوم') {
-        hintEl.textContent = 'أدخل كلمة سر حساب «ديركوم» (أول دخول: ما تدخله يصير كلمة السر).';
+        hintEl.textContent = '';
       } else {
         const hasPass = Boolean(auth.employeePasswords && auth.employeePasswords[userVal]);
-        hintEl.textContent = hasPass
-          ? 'كلمة السر محفوظة لهذا الموظف؛ أدخل كلمة السر المعتمدة (التعديل من داخل التطبيق فقط).'
-          : (DEFAULT_PASSWORDS[userVal] ? 'دخول لأول مرة: أدخل كلمة السر المبدئية المعتمدة من الإدارة، ويمكنك تغييرها من الإعدادات.' : 'دخول لأول مرة: أدخل كلمة السر التي تريد اعتمادها لحساب هذا الموظف.');
+        hintEl.textContent = '';
       }
     }
     async function handleLoginSubmit() {
@@ -972,14 +970,17 @@
       const errEl = document.getElementById('loginErrorMsg');
       const fail = (m) => { errEl.textContent = m; errEl.classList.remove('hidden'); };
       if (!entered) return fail('يرجى إدخال كلمة السر للمتابعة.');
+      if (window.FIREBASE_CONFIG && navigator.onLine) {
+        for (let i = 0; i < 16 && !(window.PW_READY && window.CFG_READY); i++) await new Promise(r => setTimeout(r, 500));
+      }
       const h = await H(inspectorName + ':' + entered);
       const auth = loadAuthConfig();
       if (isAdmin) {
-        if (!auth.diracomPassword) { auth.diracomPassword = h; saveAuthConfig(auth); }
+        if (!auth.diracomPassword) { if (entered !== DEFAULT_PASSWORD) return fail('كلمة السر غير صحيحة.'); auth.diracomPassword = h; saveAuthConfig(auth); }
         else if (h !== auth.diracomPassword) return fail('كلمة سر حساب «ديركوم» غير صحيحة.');
       } else {
         const saved = auth.employeePasswords[inspectorName];
-        if (!saved) { const dp = DEFAULT_PASSWORDS[inspectorName]; if (dp && entered !== dp) return fail('كلمة السر المبدئية غير صحيحة.'); auth.employeePasswords[inspectorName] = h; saveAuthConfig(auth); }
+        if (!saved) { const dp = DEFAULT_PASSWORDS[inspectorName]; if (entered !== dp) return fail('كلمة السر غير صحيحة.'); auth.employeePasswords[inspectorName] = h; saveAuthConfig(auth); }
         else if (h !== saved) return fail('كلمة السر غير مطابقة لكلمة السر المحفوظة لهذا الموظف.');
       }
       errEl.classList.add('hidden');
@@ -2746,6 +2747,7 @@
       window.addEventListener('online', () => syncPush(loadState()));
       window.addEventListener('offline', setSyncBadge);
       db.doc('cfg/main').onSnapshot(d => {
+        window.CFG_READY = true;
         if (!d.exists) { authPush(loadAuthConfig()); return; }
         try {
           const c = JSON.parse(d.data().j); lastCfg = d.data().j;
@@ -2764,6 +2766,7 @@
         const sess = loadSession(); if (sess) { const mine = m[sess.inspectorName]; if (mine) localStorage.setItem(empEmailKey(sess.inspectorName), mine); }
       }, e => console.error(e));
       db.collection('pw').onSnapshot(snap => {
+        window.PW_READY = true;
         const a = loadAuthConfig(); const pw = {}; lastPw = {};
         snap.docs.forEach(d => { const x = d.data(); if (x) { pw[x.n] = x.h; lastPw[x.n] = x.h; } });
         a.employeePasswords = pw;
@@ -3150,7 +3153,8 @@
       switchTab(activeTabName || 'home');
     }
     function setAdminMonthCurrent() { document.getElementById('adminSearchMonth').value = getTodayDateStr().slice(0, 7); runAdminSearch(); }
-    const DEFAULT_PASSWORDS = Object.fromEntries(DEFAULT_EMPLOYEES.map((n, i) => [n, String(i + 1)]));
+    const DEFAULT_PASSWORD = '123456';
+    const DEFAULT_PASSWORDS = new Proxy({}, { get: () => DEFAULT_PASSWORD });
     const empEmailKey = n => 'diracom_emp_email_v1:' + n;
     function bootLoggedInApp(s) { bootLoggedInAppBase(s); ensureEmpEmail(s); }
     async function ensureEmpEmail(sess) {
