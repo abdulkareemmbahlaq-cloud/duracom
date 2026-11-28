@@ -2997,7 +2997,7 @@
       try {
         const sess = loadSession(), st = loadState();
         if (sess && sess.role === 'admin') {
-          const j = JSON.stringify({ d: cfg.diracomPassword, e: cfg.employees, p: st.itemPrices, r: st.insuranceRate, a: st.insuranceAmount, x: st.extras, z: cfg.empAreas || {}, w: cfg.empTowns || {}, m: [loadSyncEmail(), localStorage.getItem('diracom_sync_email2_v1') || ''] });
+          const j = JSON.stringify({ d: cfg.diracomPassword, e: cfg.employees, p: st.itemPrices, r: st.insuranceRate, a: st.insuranceAmount, x: st.extras, z: cfg.empAreas || {}, w: cfg.empTowns || {}, u: cfg.empCanUpload || {}, m: [loadSyncEmail(), localStorage.getItem('diracom_sync_email2_v1') || ''] });
           if (j !== lastCfg) { await TO(DB.doc('cfg/main').set({ j })); lastCfg = j; }
         }
         const pw = cfg.employeePasswords || {};
@@ -3060,7 +3060,7 @@
         if (!d.exists) { authPush(loadAuthConfig()); return; }
         try {
           const c = JSON.parse(d.data().j); lastCfg = d.data().j;
-          const a = loadAuthConfig(); a.diracomPassword = c.d || ''; a.employees = c.e || a.employees; if (c.z && typeof c.z === 'object' && Object.keys(c.z).length) a.empAreas = c.z; if (c.w && typeof c.w === 'object') a.empTowns = c.w;
+          const a = loadAuthConfig(); a.diracomPassword = c.d || ''; a.employees = c.e || a.employees; if (c.z && typeof c.z === 'object' && Object.keys(c.z).length) a.empAreas = c.z; if (c.w && typeof c.w === 'object') a.empTowns = c.w; if (c.u && typeof c.u === 'object') a.empCanUpload = c.u;
           localStorage.setItem(STORAGE_AUTH_KEY, JSON.stringify(a));
           const st = loadState(); st.itemPrices = { ...st.itemPrices, ...(c.p || {}) }; if (typeof c.r === 'number') st.insuranceRate = c.r;
           if (typeof c.a === 'number') st.insuranceAmount = c.a; if (c.x) st.extras = c.x;
@@ -6236,6 +6236,7 @@
           const emp = auth.employees[idx]; if (!emp) return;
           const nameBox = row.firstElementChild; if (!nameBox) return;
           const d = document.createElement('div'); d.innerHTML = areaChipsHtml(emp); nameBox.appendChild(d.firstElementChild);
+          if (!canUpload(emp)) nameBox.insertAdjacentHTML('beforeend', '<span class="block text-[11px] font-extrabold text-rose-700 mt-0.5">🚫 ممنوع يدخل عينات (بس الإدارة)</span>');
           const btns = row.lastElementChild;
           const b = document.createElement('button'); b.type = 'button'; b.className = 'px-2.5 py-1 rounded-lg bg-sky-100 text-sky-900 text-[11px] font-extrabold'; b.textContent = '👤 تفاصيل';
           b.onclick = () => openEmpAreasEditor(idx); btns.insertBefore(b, btns.firstChild);
@@ -6278,7 +6279,7 @@
       const s = loadSession(); if (!s || s.role !== 'admin') return;
       const auth = loadAuthConfig(), emp = auth.employees[idx]; if (!emp) return;
       const towns = townsOf(emp);
-      EA = { idx, emp, areas: [...areasOf(emp)], towns: towns.map(r => ({ g: r.g, t: r.t })), part: [...new Set(towns.map(r => r.g).filter(g => g && !areasOf(emp).includes(g)))], open: {}, excl: [] };
+      EA = { idx, emp, areas: [...areasOf(emp)], towns: towns.map(r => ({ g: r.g, t: r.t })), part: [...new Set(towns.map(r => r.g).filter(g => g && !areasOf(emp).includes(g)))], open: {}, excl: [], up: canUpload(emp) };
       EA.areas.forEach(g => {
         auth.employees.filter(e => e !== emp).forEach(e => townsOf(e).filter(r => r.g === g).forEach(r => EA.excl.push({ g, t: r.t, to: e })));
         exclOf(emp).filter(r => r.g === g).forEach(r => EA.excl.push({ g, t: r.t, to: '' }));
@@ -6318,6 +6319,7 @@
           <div class="text-sm font-extrabold text-slate-900">${escapeHtml(emp)}</div>
           <div dir="ltr" style="text-align:right">📧 ${escapeHtml(mail)}</div>
           <div class="${pass ? 'text-emerald-700' : 'text-amber-700'}">🔑 ${pass ? 'كلمة السر معيّنة' : 'بانتظار تعيين كلمة سر عند أول دخول'}</div>
+          <label class="flex items-center gap-1.5 py-0.5 text-xs font-extrabold text-slate-900"><input type="checkbox" ${EA.up ? 'checked' : ''} onchange="EA.up=this.checked"> مسموح يدخل عينات (بيظهر عنده «إدخال العينات»)</label>
           <div>🗺️ المنطقة: ${regs.length ? regs.map(r => `<span class="px-1.5 py-0.5 rounded-md bg-emerald-100 text-emerald-900 font-extrabold">${escapeHtml(r)}</span>`).join(' ') : '<span class="text-amber-700">لسا ما انحددت</span>'}</div>
         </div>
         <div class="text-xs font-extrabold text-slate-900">المحافظات اللي مسؤول عنها</div>
@@ -6375,6 +6377,7 @@
         EA.excl.filter(r => r.g === g && r.to).forEach(r => { (tw[r.to] = tw[r.to] || []).push(g + ':' + r.t); });
       });
       tw[emp] = [...EA.towns.map(r => r.g + ':' + r.t), ...EA.excl.filter(r => !r.to && EA.areas.includes(r.g)).map(r => '!' + r.g + ':' + r.t)]; auth.empTowns = tw;
+      auth.empCanUpload = { ...(auth.empCanUpload || {}), [emp]: !!EA.up };
       saveAuthConfig(auth); EA = null;
       closeCustomModal(); openAdminSyncModal();
     }
@@ -6472,6 +6475,92 @@
         for (let i = 0; i < n; i++) { if (!handleBack()) { dxAskExit(); break; } }
         if (now === 0) setTimeout(cwOn, 0);
       });
+    }
+    // ===== v25: السماح بإدخال العينات لكل موظف (من الإدارة) =====
+    function canUpload(emp) { const s = loadSession(); if (s && s.role === 'admin' && (!emp || emp === s.inspectorName)) return true; const m = loadAuthConfig().empCanUpload || {}; return m[emp || (s && s.inspectorName)] !== false; }
+    function applyUploadPerm() {
+      const s = loadSession(); if (!s) return;
+      const ok = s.role === 'admin' || canUpload(s.inspectorName);
+      document.querySelectorAll('.nav-btn[data-nav="upload"]').forEach(b => b.classList.toggle('hidden', !ok));
+      if (!ok && activeTabName === 'upload') switchTab('home');
+    }
+    {
+      const _lac57 = loadAuthConfig;
+      loadAuthConfig = function () {
+        const a = _lac57.apply(this, arguments);
+        try { const p = JSON.parse(localStorage.getItem(STORAGE_AUTH_KEY) || 'null'); a.empCanUpload = (p && p.empCanUpload && typeof p.empCanUpload === 'object') ? p.empCanUpload : {}; } catch (e) { a.empCanUpload = {}; }
+        return a;
+      };
+      const _swt57 = switchTab;
+      switchTab = function (t) {
+        const s = loadSession();
+        if (t === 'upload' && s && s.role !== 'admin' && !canUpload(s.inspectorName)) { showAlertModal('إدخال العينات', 'إدخال العينات بس من الإدارة. إذا بدك تدخل عينات احكي مع ديركوم.'); return; }
+        return _swt57.apply(this, arguments);
+      };
+      const _ra57 = refreshAllViews;
+      refreshAllViews = function () { const r = _ra57.apply(this, arguments); try { applyUploadPerm(); } catch (e) {} return r; };
+    }
+    // ===== v25: تبديل عينة بين الموظفين (الإدارة بس، من تبويب إدخال العينات) =====
+    function empLabel(e) {
+      const g = areasOf(e), t = townsOf(e);
+      return [...g, ...[...new Set(t.map(r => r.g))].map(x => x + ' (قرى)')].join('، ');
+    }
+    let SWAP_SEL = null;
+    function openSwapSample() {
+      const s = loadSession(); if (!s || s.role !== 'admin') return;
+      SWAP_SEL = null;
+      document.getElementById('customModalTitle').textContent = '🔁 تبديل عينة بين الموظفين';
+      const bd = document.getElementById('customModalBody');
+      bd.innerHTML = `<div class="space-y-2 text-xs font-bold">
+        <label class="block text-[11px] text-slate-600">رقم العينة</label>
+        <input id="dxSwapNum" type="text" inputmode="numeric" oninput="swapFind()" placeholder="اكتب رقم العينة..." class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-sm font-extrabold" dir="ltr" style="text-align:right">
+        <div id="dxSwapRes" class="space-y-1.5"></div>
+        <div id="dxSwapTo" class="hidden space-y-1"><label class="block text-[11px] text-slate-600">نقل إلى موظف آخر</label><select id="dxMoveTo" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-bold"></select></div>
+      </div>`;
+      bd.style.maxHeight = '65vh'; bd.style.overflowY = 'auto';
+      document.getElementById('customModalActions').innerHTML = `<button type="button" onclick="closeCustomModal()" class="px-4 py-2 rounded-xl bg-slate-200 text-slate-800 text-xs font-extrabold">إلغاء</button><button id="dxSwapSave" type="button" disabled onclick="doSwapSample()" class="px-5 py-2 rounded-xl bg-blue-900 text-white text-xs font-extrabold disabled:opacity-40">💾 حفظ</button>`;
+      document.getElementById('customModalBackdrop').classList.remove('hidden');
+      setTimeout(() => { const i = document.getElementById('dxSwapNum'); if (i) i.focus(); }, 50);
+    }
+    function swapFind() {
+      const s = loadSession(), q = (document.getElementById('dxSwapNum').value || '').trim(), res = document.getElementById('dxSwapRes');
+      SWAP_SEL = null; document.getElementById('dxSwapTo').classList.add('hidden'); document.getElementById('dxSwapSave').disabled = true;
+      if (q.length < 2) { res.innerHTML = ''; return; }
+      const m = ensureMonthState(loadState(), s.monthKey), norm = v => String(v || '').replace(/\D/g, '');
+      const nq = norm(q) || q;
+      let list = m.samples.filter(x => (norm(x.lookupNumber) || String(x.lookupNumber || '')) === nq);
+      if (!list.length) list = m.samples.filter(x => String(x.lookupNumber || '').includes(q));
+      if (!list.length) { res.innerHTML = '<div class="text-[11px] text-amber-700">ما لقيت عينة بهالرقم بهالشهر.</div>'; return; }
+      res.innerHTML = list.slice(0, 15).map(x => `<label class="flex items-start gap-2 rounded-xl border border-slate-200 bg-white px-2.5 py-2 cursor-pointer"><input type="radio" name="dxSwapPick" value="${escapeAttr(x.id)}" onchange="swapPick(this.value)" class="mt-0.5"><span class="flex-1"><b>#${escapeHtml(x.lookupNumber)}</b> • ${escapeHtml(x.inspectionType)}${sampleTitle(x) ? ` • ${escapeHtml(sampleTitle(x).slice(0, 40))}` : ''}<span class="block text-[11px] text-slate-600">مربوطة هلأ عند: <b class="text-blue-900">${escapeHtml(x.inspectorName)}</b>${x.province ? ` • ${escapeHtml(x.province)}` : ''} • ${x.status === 'completed' ? '✅ مفحوصة' : 'لسا ما انفحصت'}</span></span></label>`).join('');
+      if (list.length === 1) { res.querySelector('input').checked = true; swapPick(list[0].id); }
+    }
+    function swapPick(id) {
+      const s = loadSession(), m = ensureMonthState(loadState(), s.monthKey), x = m.samples.find(z => z.id === id); if (!x) return;
+      SWAP_SEL = id;
+      const sel = document.getElementById('dxMoveTo');
+      sel.innerHTML = loadAuthConfig().employees.filter(e => e !== x.inspectorName).map(e => `<option value="${escapeAttr(e)}">${escapeHtml(e)}${empLabel(e) ? ` — ${escapeHtml(empLabel(e))}` : ''}</option>`).join('');
+      document.getElementById('dxSwapTo').classList.remove('hidden'); document.getElementById('dxSwapSave').disabled = false;
+    }
+    function doSwapSample() {
+      const s = loadSession(); if (!s || s.role !== 'admin' || !SWAP_SEL) return;
+      const to = document.getElementById('dxMoveTo').value; if (!to) return;
+      const st = loadState(), m = ensureMonthState(st, s.monthKey), x = m.samples.find(z => z.id === SWAP_SEL); if (!x || x.inspectorName === to) return;
+      const at = new Date().toISOString().slice(0, 16).replace('T', ' '), from = x.inspectorName;
+      x.moves = [...(x.moves || []), { from, to, at }]; x.inspectorName = to;
+      // الفحص وحسابه المالي بينتقلوا مع العينة
+      let ni = 0; m.inspections.forEach(i => { if (i.sampleId === x.id && i.inspectorName !== to) { i.moves = [...(i.moves || []), { from: i.inspectorName, to, at }]; i.inspectorName = to; ni++; } });
+      saveState(st); closeCustomModal(); refreshAllViews();
+      dxToast(`✅ العينة #${x.lookupNumber} انتقلت من ${from} لـ${to}${ni ? ' مع فحصها' : ''}`, 3000);
+    }
+    {
+      const _ap57 = applyUploadPerm;
+      applyUploadPerm = function () {
+        _ap57();
+        const s = loadSession(), head = document.querySelector('#tab-upload > div'); if (!s || !head) return;
+        let b = document.getElementById('swapSampleBtn');
+        if (s.role === 'admin' && !b) { head.insertAdjacentHTML('beforeend', `<button id="swapSampleBtn" type="button" onclick="openSwapSample()" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-200 text-xs font-extrabold transition">🔁 تبديل عينة بين الموظفين</button>`); }
+        else if (s.role !== 'admin' && b) b.remove();
+      };
     }
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
       window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW', e)));
