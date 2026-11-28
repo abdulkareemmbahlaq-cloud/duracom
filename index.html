@@ -4985,7 +4985,7 @@
         const num = cleanCell(row[0]); if (!num) continue;
         const rec = {}; head.forEach((h, k) => { if (h) rec[h] = cleanCell(row[k]); });
         const items = []; let j = i + 2;
-        while (j < aoa.length && !aoa[j].some(c => String(c).trim())) j++;
+        { let k = j; while (k < aoa.length && k < j + 6 && !isHead(aoa[k]) && !(low(aoa[k][0]) === 'work order' && low(aoa[k][1]) === 'work unit')) k++; if (k < aoa.length && low(aoa[k][0]) === 'work order' && low(aoa[k][1]) === 'work unit') j = k; else while (j < aoa.length && !aoa[j].some(c => String(c).trim())) j++; }
         if (j < aoa.length && low(aoa[j][0]) === 'work order' && low(aoa[j][1]) === 'work unit') {
           const ih = aoa[j].map(x => String(x ?? '').trim()); j++;
           while (j < aoa.length && cleanCell(aoa[j][0]) && !isHead(aoa[j])) { const it = {}; ih.forEach((h, k) => { if (h) it[h] = cleanCell(aoa[j][k]); }); items.push(it); j++; }
@@ -5463,14 +5463,20 @@
         finally { SAVING = false; if (btn) { btn.disabled = false; btn.innerHTML = old; } }
       };
     }
-    // ===== v14b: فحص الأعطال مع تمديد داخلي: بس اسم المشترك ورقم التركيبة والشركة الفنية من الإكسل =====
+    // ===== v14b: فحص الأعطال مع تمديد داخلي: رقم الجوال وزر اتصال =====
     {
       const _oifiX = openInspectionFormInternal;
       openInspectionFormInternal = function (a) {
         _oifiX(a);
         if (!isInternalExtensionFaultType(normalizeInspectionTypeName(a.inspectionType || currentManualInspectionType || ''))) return;
-        document.getElementById('extFaultExtraDetailsBox')?.classList.add('hidden');
-        document.querySelectorAll('#formAutoFieldsGrid > *').forEach(el => { if (/Box Name|رقم الصندوق/.test(el.textContent || '')) el.classList.add('hidden'); });
+        const s = a.sample, grid = document.getElementById('formAutoFieldsGrid'); if (!grid) return;
+        const rr = (s && s.rawRow) || {}, k = findColumnKeyByNames(Object.keys(rr), ['رقم الجوال', 'جوال', 'رقم الهاتف', 'هاتف', 'موبايل', 'mobile', 'phone', 'contact number', 'contact', 'رقم المراجعة', 'رقم التواصل']);
+        const ph = String((s && s.contactPhone) || (k ? rr[k] : '') || '').trim();
+        grid.querySelector('#extPhoneTile')?.remove();
+        const tel = ph.replace(/[^\d+]/g, '');
+        const tile = `<div id="extPhoneTile" class="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 flex items-center justify-between gap-2"><div class="min-w-0"><span class="block text-[10px] font-bold text-slate-500">رقم الجوال</span><span class="text-xs font-extrabold text-slate-900" dir="ltr">${escapeHtml(ph || 'غير متوفر')}</span></div>${tel ? `<a href="tel:${escapeAttr(tel)}" class="shrink-0 px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-extrabold">📞 اتصال</a>` : ''}</div>`;
+        const con = [...grid.children].find(el => /الشركة الفنية/.test(el.textContent || ''));
+        if (con) con.insertAdjacentHTML('afterend', tile); else grid.insertAdjacentHTML('afterbegin', tile);
       };
     }
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
