@@ -5172,6 +5172,7 @@
       return false;
     }
     window.addEventListener('popstate', () => {
+      if (window.DX_NAV) return;
       BACK_ARMED = false;
       if (window.__dxExiting && Date.now() < window.__dxExiting) { history.back(); return; }
       if (handleBack()) { armBack(); return; }
@@ -5917,7 +5918,7 @@
       if (!(await camStart())) { if (!isOpen('dxCam')) return; el.classList.add('hidden'); camStopTracks(); camOpenOld(); }
     };
     // ===== v20: زر الرجوع زي التطبيقات الحقيقية (CloseWatcher بأندرويد) =====
-    if (window.CloseWatcher) {
+    if (false && window.CloseWatcher) { // v24: بطّلناه، صار الرجوع بخانات التاريخ وقت اللمس
       let CW = null, EXITING = 0;
       const mkCW = () => {
         if (CW || Date.now() < EXITING) return;
@@ -6125,7 +6126,9 @@
       return (_townReC[t] = new RegExp(`(?:^|[^\\u0621-\\u064a])(?:ال)?${st}[اه]?(?![\\u0621-\\u064a])${tail}`));
     }
     function parseTown(e) { const i = String(e).indexOf(':'); return i > 0 ? { g: e.slice(0, i), t: e.slice(i + 1) } : { g: '', t: String(e) }; }
-    function townsOf(emp) { const m = loadAuthConfig().empTowns || {}, n = nzAr(emp); const k = Object.keys(m).find(x => nzAr(x) === n); return k ? (m[k] || []).map(parseTown) : []; }
+    function rawTownsOf(emp) { const m = loadAuthConfig().empTowns || {}, n = nzAr(emp); const k = Object.keys(m).find(x => nzAr(x) === n); return k ? (m[k] || []) : []; }
+    function townsOf(emp) { return rawTownsOf(emp).filter(x => !String(x).startsWith('!')).map(parseTown); }
+    function exclOf(emp) { return rawTownsOf(emp).filter(x => String(x).startsWith('!')).map(x => parseTown(String(x).slice(1))); }
     // قرى خاصة: إذا اسم القرية موجود بأي خانة بالعينة (ومحافظتها نفس محافظة العينة)، العينة لصاحب القرية
     function townOwner(x, gov) {
       const a = loadAuthConfig(), txt = nzAr(Object.values(x.rawRow || {}).join(' | ') + ' | ' + ((x.src && x.src.sheet) || ''));
@@ -6172,7 +6175,12 @@
       }
       const tw = townOwner(x, base && base.gov);
       if (tw) return { gov: (base && base.gov) || tw.gov || areasOf(tw.emp)[0] || '', emp: tw.emp, from: 'قرية ' + tw.town, town: tw.town };
-      if (base && base.emp) return base;
+      if (base && base.emp) {
+        const txt = nzAr(Object.values(rr).join(' | ') + ' | ' + ((x.src && x.src.sheet) || ''));
+        const ex = exclOf(base.emp).find(r => (!r.g || r.g === base.gov) && townRe(r.t).test(txt));
+        if (ex) return { amb: { govs: [base.gov], from: 'ما عدا ' + ex.t }, gov: base.gov };
+        return base;
+      }
       if (base) return { amb: { govs: [base.gov], from: base.from }, gov: base.gov };
       return amb ? { amb } : null;
     }
@@ -6216,7 +6224,7 @@
       const chip = (t, c) => `<span class="px-1.5 py-0.5 rounded-md ${c} text-[11px] font-extrabold">${escapeHtml(t)}</span>`;
       const regs = regionsOf([...g, ...Object.keys(byG)]);
       if (!g.length && !tw.length) return `<span class="block text-[11px] font-extrabold text-amber-700">📍 لسا ما انحددله محافظات</span>`;
-      return `<span class="flex flex-wrap items-center gap-1 mt-1">📍 ${g.map(x => chip(x + ' (كاملة)', 'bg-sky-50 text-sky-900 border border-sky-200')).join('')}${Object.entries(byG).map(([gv, ts]) => chip(`${gv}: ${ts.join('، ')}`, 'bg-violet-50 text-violet-900 border border-violet-200')).join('')}<span class="text-slate-400 text-[11px]">←</span>${regs.map(r => chip(r, 'bg-emerald-100 text-emerald-900')).join('')}</span>`;
+      return `<span class="flex flex-wrap items-center gap-1 mt-1">📍 ${g.map(x => { const a = loadAuthConfig(), ex = [...a.employees.filter(e => e !== emp).flatMap(e => townsOf(e).filter(r => r.g === x).map(r => r.t)), ...exclOf(emp).filter(r => r.g === x).map(r => r.t)]; return chip(x + (ex.length ? ` (كاملة ما عدا ${ex.join('، ')})` : ' (كاملة)'), 'bg-sky-50 text-sky-900 border border-sky-200'); }).join('')}${Object.entries(byG).map(([gv, ts]) => chip(`${gv}: ${ts.join('، ')}`, 'bg-violet-50 text-violet-900 border border-violet-200')).join('')}<span class="text-slate-400 text-[11px]">←</span>${regs.map(r => chip(r, 'bg-emerald-100 text-emerald-900')).join('')}</span>`;
     }
     {
       const _oas54 = openAdminSyncModal;
@@ -6270,7 +6278,11 @@
       const s = loadSession(); if (!s || s.role !== 'admin') return;
       const auth = loadAuthConfig(), emp = auth.employees[idx]; if (!emp) return;
       const towns = townsOf(emp);
-      EA = { idx, emp, areas: [...areasOf(emp)], towns: towns.map(r => ({ g: r.g, t: r.t })), part: [...new Set(towns.map(r => r.g).filter(g => g && !areasOf(emp).includes(g)))], open: {} };
+      EA = { idx, emp, areas: [...areasOf(emp)], towns: towns.map(r => ({ g: r.g, t: r.t })), part: [...new Set(towns.map(r => r.g).filter(g => g && !areasOf(emp).includes(g)))], open: {}, excl: [] };
+      EA.areas.forEach(g => {
+        auth.employees.filter(e => e !== emp).forEach(e => townsOf(e).filter(r => r.g === g).forEach(r => EA.excl.push({ g, t: r.t, to: e })));
+        exclOf(emp).filter(r => r.g === g).forEach(r => EA.excl.push({ g, t: r.t, to: '' }));
+      });
       closeAdminSyncModal(); eaRender();
     }
     function eaGovs() { return [...EA.areas, ...EA.part.filter(g => !EA.areas.includes(g))]; }
@@ -6293,10 +6305,10 @@
             <button type="button" onclick="eaMode('${escapeAttr(g)}',0)" class="flex-1 px-2 py-1 rounded-lg ${!whole ? 'bg-violet-700 text-white' : 'bg-white text-slate-700 border border-slate-300'}">قرى معينة${mineT.length ? ` (${mineT.length})` : ''}</button>
           </div>
           ${whole && o ? `<div class="text-[10px] font-bold text-amber-700">كانت مع ${escapeHtml(o)}، وبتنتقل لـ${escapeHtml(emp)} لما تحفظ.</div>` : ''}
-          ${whole && others.length ? `<div class="text-[10px] font-bold text-slate-600">ما عدا قرى ${others.map(e => `${escapeHtml(e)}: ${townsOf(e).filter(r => r.g === g).map(r => escapeHtml(r.t)).join('، ')}`).join(' • ')}</div>` : ''}
+          ${whole ? eaExclHtml(g, auth, emp, list) : ''}
           ${!whole ? `<div class="space-y-1.5"><p class="text-[10px] font-bold text-slate-500">اختار القرى اللي إله. الباقي بضل مع صاحب المحافظة${o ? ` (${escapeHtml(o)})` : ''}.</p>
             <div class="grid grid-cols-2 gap-1 max-h-56 overflow-y-auto bg-white rounded-lg border border-slate-200 p-1.5">${list.map(t => { const to = tOwner(g, t), on = mineT.some(r => townStem(r.t) === townStem(t)); return `<label class="flex items-center gap-1 text-[11px] font-bold"><input type="checkbox" ${on ? 'checked' : ''} onchange="eaTown('${escapeAttr(g)}',this.value,this.checked)" value="${escapeAttr(t)}"><span>${escapeHtml(t)}${to ? ` <span class="text-[10px] text-amber-700">(${escapeHtml(to)})</span>` : ''}</span></label>`; }).join('')}</div>
-            <div class="flex gap-1"><input id="dxNewTown" type="text" placeholder="قرية مش بالقائمة..." class="flex-1 rounded-md border border-slate-300 px-2 py-1 text-[11px] font-bold"><button type="button" onclick="eaAddTown('${escapeAttr(g)}')" class="px-2 py-1 rounded-md bg-violet-700 text-white text-[11px] font-extrabold">+ أضف</button></div></div>` : ''}
+            <div class="flex gap-1"><input id="dxNewTown${PROVINCES.indexOf(g)}" type="text" placeholder="قرية مش بالقائمة..." class="flex-1 rounded-md border border-slate-300 px-2 py-1 text-[11px] font-bold"><button type="button" onclick="eaAddTown('${escapeAttr(g)}')" class="px-2 py-1 rounded-md bg-violet-700 text-white text-[11px] font-extrabold">+ أضف</button></div></div>` : ''}
         </div>`;
       };
       const free = PROVINCES.filter(p => !govs.includes(p));
@@ -6316,16 +6328,35 @@
       document.getElementById('customModalActions').innerHTML = `<button type="button" onclick="closeCustomModal();openAdminSyncModal()" class="px-4 py-2 rounded-xl bg-slate-200 text-slate-800 text-xs font-extrabold">إلغاء</button><button type="button" onclick="saveEmpAreasEditor()" class="px-5 py-2 rounded-xl bg-blue-900 text-white text-xs font-extrabold">حفظ</button>`;
       document.getElementById('customModalBackdrop').classList.remove('hidden');
     }
-    function eaAddGov() { const g = document.getElementById('dxAddGov').value; if (g && !EA.areas.includes(g)) { EA.areas.push(g); EA.part = EA.part.filter(x => x !== g); } eaRender(); }
-    function eaRemoveGov(g) { EA.areas = EA.areas.filter(x => x !== g); EA.part = EA.part.filter(x => x !== g); EA.towns = EA.towns.filter(r => r.g !== g); eaRender(); }
+    function eaExclHtml(g, auth, emp, list) {
+      const ex = EA.excl.map((r, i) => ({ r, i })).filter(o => o.r.g === g);
+      const opts = to => `<option value="">ما حدا (بتطلع بالملخص للمراجعة)</option>` + auth.employees.filter(e => e !== emp).map(e => `<option value="${escapeAttr(e)}" ${e === to ? 'selected' : ''}>لـ ${escapeHtml(e)}</option>`).join('');
+      const free = list.filter(t => !ex.some(o => townStem(o.r.t) === townStem(t)));
+      return `<div class="rounded-lg bg-white border border-slate-200 p-1.5 space-y-1">
+        <div class="text-[11px] font-extrabold text-rose-800">🚫 ما عدا هالقرى${ex.length ? ` (${ex.length})` : ''}</div>
+        ${ex.map(({ r, i }) => `<div class="flex items-center gap-1 text-[11px] font-bold"><b class="min-w-[4.5rem]">${escapeHtml(r.t)}</b><span class="text-slate-400">←</span><select onchange="EA.excl[${i}].to=this.value" class="flex-1 rounded-md border border-slate-300 bg-white px-1 py-0.5 text-[11px] font-bold">${opts(r.to)}</select><button type="button" onclick="EA.excl.splice(${i},1);eaRender()" class="px-1.5 py-0.5 rounded bg-red-100 text-red-800 font-extrabold">✕</button></div>`).join('')}
+        <div class="flex gap-1"><select id="dxExSel${PROVINCES.indexOf(g)}" class="flex-1 rounded-md border border-slate-300 bg-white px-1 py-1 text-[11px] font-bold"><option value="">اختار قرية…</option>${free.map(t => `<option value="${escapeAttr(t)}">${escapeHtml(t)}</option>`).join('')}</select><input id="dxExNew${PROVINCES.indexOf(g)}" type="text" placeholder="أو اكتبها" class="w-24 rounded-md border border-slate-300 px-1.5 py-1 text-[11px] font-bold"><button type="button" onclick="eaAddExcl('${escapeAttr(g)}')" class="px-2 py-1 rounded-md bg-rose-700 text-white text-[11px] font-extrabold">+ ما عدا</button></div>
+      </div>`;
+    }
+    function eaAddExcl(g) {
+      const k = PROVINCES.indexOf(g), t = (document.getElementById('dxExNew' + k).value || '').trim() || document.getElementById('dxExSel' + k).value; if (!t) return;
+      if (!EA.excl.some(r => r.g === g && townStem(r.t) === townStem(t))) {
+        const auth = loadAuthConfig(), to = auth.employees.find(e => e !== EA.emp && townsOf(e).some(r => r.g === g && townStem(r.t) === townStem(t))) || '';
+        EA.excl.push({ g, t, to });
+      }
+      eaRender();
+    }
+    function eaInitExcl(g) { const auth = loadAuthConfig(); EA.excl = EA.excl.filter(r => r.g !== g); auth.employees.filter(e => e !== EA.emp).forEach(e => townsOf(e).filter(r => r.g === g).forEach(r => EA.excl.push({ g, t: r.t, to: e }))); }
+    function eaAddGov() { const g = document.getElementById('dxAddGov').value; if (g && !EA.areas.includes(g)) { EA.areas.push(g); EA.part = EA.part.filter(x => x !== g); eaInitExcl(g); } eaRender(); }
+    function eaRemoveGov(g) { EA.excl = EA.excl.filter(r => r.g !== g); EA.areas = EA.areas.filter(x => x !== g); EA.part = EA.part.filter(x => x !== g); EA.towns = EA.towns.filter(r => r.g !== g); eaRender(); }
     function eaMode(g, whole) {
-      if (whole) { if (!EA.areas.includes(g)) EA.areas.push(g); EA.part = EA.part.filter(x => x !== g); EA.towns = EA.towns.filter(r => r.g !== g); }
-      else { EA.areas = EA.areas.filter(x => x !== g); if (!EA.part.includes(g)) EA.part.push(g); }
+      if (whole) { if (!EA.areas.includes(g)) { EA.areas.push(g); eaInitExcl(g); } EA.part = EA.part.filter(x => x !== g); EA.towns = EA.towns.filter(r => r.g !== g); }
+      else { EA.excl = EA.excl.filter(r => r.g !== g); EA.areas = EA.areas.filter(x => x !== g); if (!EA.part.includes(g)) EA.part.push(g); }
       eaRender();
     }
     function eaTown(g, t, on) { EA.towns = EA.towns.filter(r => !(r.g === g && townStem(r.t) === townStem(t))); if (on) EA.towns.push({ g, t }); }
     function eaAddTown(g) {
-      const inp = document.getElementById('dxNewTown'), v = (inp && inp.value || '').trim(); if (!v) return;
+      const inp = document.getElementById('dxNewTown' + PROVINCES.indexOf(g)), v = (inp && inp.value || '').trim(); if (!v) return;
       if (!EA.towns.some(r => r.g === g && townStem(r.t) === townStem(v))) EA.towns.push({ g, t: v });
       const m = seenTowns(); m[g] = m[g] || []; if (!m[g].some(t => townStem(t) === townStem(v))) { m[g].push(v); localStorage.setItem('dx_seen_towns', JSON.stringify(m)); }
       eaRender();
@@ -6338,7 +6369,12 @@
       m[emp] = [...EA.areas]; auth.empAreas = m;
       // القرى اللي اختارها لهاد الموظف بتنشال من غيره، وقرى غيره بمحافظة صارت كاملة لهاد بتضل (استثناء)
       Object.keys(tw).forEach(e => { if (e !== emp) tw[e] = (tw[e] || []).filter(x => { const r = parseTown(x); return !EA.towns.some(y => y.g === r.g && townStem(y.t) === townStem(r.t)); }); });
-      tw[emp] = EA.towns.map(r => r.g + ':' + r.t); auth.empTowns = tw;
+      // «ما عدا» بالمحافظات الكاملة: القرى المستثناة بتروح للموظف المختار، أو بتضل بدون صاحب
+      EA.areas.forEach(g => {
+        Object.keys(tw).forEach(e => { if (e !== emp) tw[e] = (tw[e] || []).filter(x => { const r = parseTown(String(x).replace(/^!/, '')); return r.g !== g || String(x).startsWith('!'); }); });
+        EA.excl.filter(r => r.g === g && r.to).forEach(r => { (tw[r.to] = tw[r.to] || []).push(g + ':' + r.t); });
+      });
+      tw[emp] = [...EA.towns.map(r => r.g + ':' + r.t), ...EA.excl.filter(r => !r.to && EA.areas.includes(r.g)).map(r => '!' + r.g + ':' + r.t)]; auth.empTowns = tw;
       saveAuthConfig(auth); EA = null;
       closeCustomModal(); openAdminSyncModal();
     }
@@ -6390,6 +6426,42 @@
         if (note) { const box = document.getElementById('customModalBody').firstElementChild; if (box) box.insertAdjacentHTML('afterbegin', note); }
         return r;
       };
+    }
+    // ===== v24: زر رجوع الأندرويد: كل خطوة جوا التطبيق إلها خانة بالتاريخ، بتنحط وقت لمسة المستخدم =====
+    // (كروم بتخطى خانات التاريخ اللي انحطت بدون لمسة، عشان هيك منحطها بس بعد لمسة)
+    {
+      window.DX_NAV = true;
+      const LAYERS = ['dxCam', 'dxDict', 'txOv', 'edAsk', 'photoViewer', 'photoEditor', 'videoEditor', 'xpGal', 'customModalBackdrop', 'xlView', 'adminSyncModal'];
+      const depth = () => {
+        if (!isOpen('appShell')) return LAYERS.filter(isOpen).length;
+        let d = LAYERS.filter(isOpen).length;
+        try { if (formIsOpen()) d++; } catch (e) {}
+        if (activeTabName && activeTabName !== 'home') d++;
+        if (typeof EA !== 'undefined' && EA && isOpen('customModalBackdrop')) d++;
+        return d;
+      };
+      const idx = () => (history.state && history.state.dxn) || 0;
+      let CUR = idx(), SKIP = 0, SYNC_T = 0;
+      const exiting = () => window.__dxExiting && Date.now() < window.__dxExiting;
+      function dxSync() {
+        if (exiting()) return;
+        const want = 1 + depth(); CUR = idx();
+        const act = !navigator.userActivation || navigator.userActivation.isActive;
+        if (want > CUR && act) { for (let n = CUR + 1; n <= want; n++) { try { history.pushState({ dxn: n }, ''); } catch (e) {} } CUR = want; }
+        else if (want < CUR) { SKIP++; CUR = want; history.go(want - idx()); }
+      }
+      window.dxSync = dxSync;
+      const _hb24 = handleBack;
+      handleBack = function () { if (typeof EA !== 'undefined' && EA && isOpen('customModalBackdrop')) { EA = null; closeCustomModal(); openAdminSyncModal(); return true; } return _hb24(); };
+      BACK_ARMED = true; // القديم بطّل يحط خانات
+      ['click', 'pointerup', 'touchend', 'keydown'].forEach(ev => document.addEventListener(ev, () => armBack(), { capture: true, passive: true }));
+      armBack = function () { clearTimeout(SYNC_T); SYNC_T = setTimeout(dxSync, 60); };
+      window.addEventListener('popstate', () => {
+        if (SKIP > 0) { SKIP--; CUR = idx(); return; }
+        if (exiting()) { history.back(); return; }
+        const now = idx(), n = Math.max(1, CUR - now); CUR = now;
+        for (let i = 0; i < n; i++) { if (!handleBack()) { dxAskExit(); break; } }
+      });
     }
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
       window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW', e)));
