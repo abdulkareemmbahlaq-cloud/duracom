@@ -5083,6 +5083,7 @@
         const r = await _hef2.apply(this, arguments);
         if (!file || !sess) return r;
         const nb = ensureMonthState(loadState(), sess.monthKey).batches.find(b => !before.has(b.id) && b.fileName === file.name);
+        if (nb && (isRepeatFaultType(nb.inspectionType) || isInternalExtensionFaultType(nb.inspectionType))) { const st = loadState(), mm = ensureMonthState(st, sess.monthKey); let ch = 0; mm.samples.forEach(x => { if (x.batchId === nb.id && /^[2-9]\d{7,8}$/.test(String(x.lookupNumber || '').trim())) { x.lookupNumber = '0' + String(x.lookupNumber).trim(); ch++; } if (x.batchId === nb.id && x.contactPhone) x.contactPhone = fixPhone(x.contactPhone); }); if (ch) { saveState(st, true); refreshAllViews(); } }
         if (nb) { try { const n = await extractExcelImages(file, nb.id); if (n) { const fb = document.getElementById('uploadFeedbackMessage'); fb.insertAdjacentHTML('beforeend', `<div>📷 انربطت ${n} صورة من الملف بعيناتها.</div>`); } } catch (e) { console.warn('xi', e); } }
         return r;
       };
@@ -5463,15 +5464,25 @@
         finally { SAVING = false; if (btn) { btn.disabled = false; btn.innerHTML = old; } }
       };
     }
-    // ===== v14b: فحص الأعطال مع تمديد داخلي: رقم الجوال وزر اتصال =====
+    // الرقم إذا ما بلّش بـ 0 بنضيفله 0
+    function fixPhone(v) {
+      const raw = String(v ?? '').trim(); if (!raw) return '';
+      let d = raw.replace(/\D/g, '');
+      if (/^(970|972)\d{9}$/.test(d)) d = '0' + d.slice(3);
+      if (/^[1-9]\d{7,8}$/.test(d)) d = '0' + d;
+      return d || raw;
+    }
+    // ===== v14b: فحص الأعطال مع تمديد داخلي والأعطال المكررة: رقم الجوال وزر اتصال =====
     {
       const _oifiX = openInspectionFormInternal;
       openInspectionFormInternal = function (a) {
         _oifiX(a);
-        if (!isInternalExtensionFaultType(normalizeInspectionTypeName(a.inspectionType || currentManualInspectionType || ''))) return;
+        const _t = normalizeInspectionTypeName(a.inspectionType || currentManualInspectionType || '');
+        if (!isInternalExtensionFaultType(_t) && !isRepeatFaultType(_t)) return;
         const s = a.sample, grid = document.getElementById('formAutoFieldsGrid'); if (!grid) return;
         const rr = (s && s.rawRow) || {}, k = findColumnKeyByNames(Object.keys(rr), ['رقم الجوال', 'جوال', 'رقم الهاتف', 'هاتف', 'موبايل', 'mobile', 'phone', 'contact number', 'contact', 'رقم المراجعة', 'رقم التواصل']);
-        const ph = String((s && s.contactPhone) || (k ? rr[k] : '') || '').trim();
+        let ph = fixPhone((s && s.contactPhone) || (k ? rr[k] : '') || '');
+        if (!ph && s && /^0?[2-9]\d{7,8}$/.test(String(s.lookupNumber || '').replace(/\D/g, ''))) ph = fixPhone(s.lookupNumber);
         grid.querySelector('#extPhoneTile')?.remove();
         const tel = ph.replace(/[^\d+]/g, '');
         const tile = `<div id="extPhoneTile" class="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 flex items-center justify-between gap-2"><div class="min-w-0"><span class="block text-[10px] font-bold text-slate-500">رقم الجوال</span><span class="text-xs font-extrabold text-slate-900" dir="ltr">${escapeHtml(ph || 'غير متوفر')}</span></div>${tel ? `<a href="tel:${escapeAttr(tel)}" class="shrink-0 px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-extrabold">📞 اتصال</a>` : ''}</div>`;
