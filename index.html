@@ -426,14 +426,14 @@
               <h3 class="text-sm sm:text-base font-extrabold text-blue-950">🔁 الأعطال المكررة</h3>
               <p class="text-[11px] text-slate-500 font-semibold">فحص الأعطال المكررة مع عرض تبرير المقاول (Issue Summary) وتواريخ الفتح والإغلاق وزر الاتصال المباشر</p>
             </div>
-            <div class="flex items-center gap-1.5 w-full sm:w-auto">
-              <input id="repeatSearchInput" type="text" oninput="renderRepeatFaultsTab()" placeholder="ابحث برقم المشترك أو اسم المشترك..." class="flex-1 sm:w-64 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold" />
-              <label title="رفع ملف ردود الشركة الفنية (إكسل)" class="shrink-0 px-2.5 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-600 text-white text-[11px] font-extrabold cursor-pointer whitespace-nowrap">📥 ردود الشركة<input type="file" accept=".xlsx,.xls,.csv" onchange="handleCompanyResponsesFile(event)" class="hidden" /></label>
-            </div>
+            <input id="repeatSearchInput" type="text" oninput="renderRepeatFaultsTab()" placeholder="ابحث برقم المشترك أو اسم المشترك..." class="w-full sm:w-64 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold" />
           </div>
         </div>
         <p id="companyRespFeedback" class="hidden text-xs font-extrabold rounded-xl px-3 py-2 border"></p>
-        <button type="button" onclick="startManual('repeat')" class="px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-extrabold">➕ إدخال فحص يدوي</button>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="startManual('repeat')" class="px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-extrabold">➕ إدخال فحص يدوي</button>
+          <label title="رفع ملف إكسل ردود الشركة الفنية" class="px-3 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-600 text-white text-xs font-extrabold cursor-pointer">📥 رد الشركة الفنية<input type="file" accept=".xlsx,.xls,.csv" onchange="handleCompanyResponsesFile(event)" class="hidden" /></label>
+        </div>
         <div id="repeatSamplesList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
       </section>
       <!-- تبويب: فحوصات أخرى (للموظف الميداني) -->
@@ -576,11 +576,11 @@
         <!-- التفاصيل الإضافية الخاصة بالأعطال المكررة -->
         <div id="repeatFaultExtraDetailsBox" class="hidden border border-indigo-200 rounded-xl p-2.5 bg-indigo-50/40 space-y-2">
           <button type="button" onclick="toggleRepeatExtraDetailsCard()" class="w-full flex items-center justify-between text-xs font-extrabold text-indigo-950">
-            <span>📋 التفاصيل الإضافية (تاريخ الفتح والإغلاق)</span>
+            <span>📋 التفاصيل الإضافية (تبرير المقاول Issue Summary وتاريخ الفتح والإغلاق)</span>
             <span id="repeatExtraToggleLabel" class="px-2 py-0.5 rounded-md bg-white border border-indigo-300 text-[11px]">إظهار</span>
           </button>
           <div id="repeatExtraDetailsBody" class="hidden space-y-2 pt-2 border-t border-indigo-200">
-            <div class="hidden">
+            <div>
               <label for="repeatContractorJustificationInput" class="block text-[11px] font-bold text-slate-700 mb-1">تبرير الشركة الفنية / المقاول (Issue Summary)</label>
               <textarea id="repeatContractorJustificationInput" rows="3" placeholder="تبرير المقاول المستخرج من الملف (Issue Summary)..." class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-900"></textarea>
             </div>
@@ -640,7 +640,7 @@
         <div id="repeatCompanyResponseBox" class="hidden space-y-1.5">
           <label for="repeatCompanyResponseInput" class="block text-xs font-extrabold text-slate-800">رد الشركة الفنية</label>
           <textarea id="repeatCompanyResponseInput" rows="3" placeholder="رد الشركة الفنية..." class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold"></textarea>
-          <p id="repeatCompanyResponseWarn" class="hidden text-[11px] font-extrabold text-amber-800 bg-amber-50 border border-amber-300 rounded-lg px-2.5 py-1.5">⚠️ ما في رد للشركة الفنية لهالعينة لأنه ملف الردود ما انرفع (أو رقمها مش موجود فيه). بتقدر تكمّل الفحص عادي، وبس ترفع ملف «📥 ردود الشركة» بيتعبّى.</p>
+          <p id="repeatCompanyResponseWarn" class="hidden text-[11px] font-extrabold text-amber-800 bg-amber-50 border border-amber-300 rounded-lg px-2.5 py-1.5">⚠️ ما في رد للشركة الفنية لهالعينة (ملف الردود ما انرفع أو رقمها مش فيه). كمّل الفحص عادي وبينحفظ كل إشي، بس ما بيصير نهائي إلا لما ينرفع ملف «📥 رد الشركة الفنية» ويتعبّى الرد.</p>
         </div>
         <!-- الملاحظات / رد الجودة / المشاكل -->
         <div class="space-y-1.5">
@@ -1435,8 +1435,7 @@
     async function deleteBatchById(batchId) {
       const session = loadSession();
       if (!session) return;
-      const _b = (ensureMonthState(loadState(), session.monthKey).batches || []).find(b => b.id === batchId);
-      if (!canTouch(_b)) return;
+      if (session.role !== 'admin') return;
       const ok = await showConfirmModal('حذف ملف', 'هل تريد حذف هذا الملف وجميع عيناته من الشهر الحالي؟', 'حذف', 'إلغاء');
       if (!ok) return;
       const state = loadState();
@@ -1449,13 +1448,7 @@
     async function confirmClearAllMonthBatches() {
       const session = loadSession();
       if (!session) return;
-      if (session.role !== 'admin') {
-        const okE = await showConfirmModal('مسح ملفاتي', 'رح تنمسح كل ملفاتك وعيناتك وفحوصاتك لهالشهر (مش تبعت غيرك). متأكد؟', 'مسح', 'إلغاء');
-        if (!okE) return;
-        const stE = loadState(), mE = ensureMonthState(stE, session.monthKey), me = session.inspectorName;
-        mE.batches = mE.batches.filter(b => b.inspectorName !== me); mE.samples = mE.samples.filter(x => x.inspectorName !== me); mE.inspections = mE.inspections.filter(i => i.inspectorName !== me);
-        saveState(stE, true); refreshAllViews(); return;
-      }
+      if (session.role !== 'admin') return;
       const ok = await showConfirmModal('مسح كل الملفات', 'هل تريد مسح جميع الملفات والعينات والفحوصات للشهر الحالي؟', 'مسح الكل', 'إلغاء');
       if (!ok) return;
       const state = loadState();
@@ -1497,6 +1490,7 @@
       const totalCount = scopedSamples.length + scopedInspections.filter(ins => !ins.sampleId).length;
       document.getElementById('headerCompletionBadge').textContent = `منفّذ ${completedCount} / ${totalCount}`;
       document.getElementById('uploadMonthSubtitle').textContent = `الشهر النشط: ${session.monthKey}`;
+      document.getElementById('clearMonthBtn')?.classList.toggle('hidden', session.role !== 'admin');
       renderBatchesList(session, mState);
       renderMissingItemsNotifications(session, mState);
       renderActiveTabContent();
@@ -1517,7 +1511,7 @@
             <span class="font-extrabold text-slate-900">${escapeHtml(b.fileName)}</span>
             <span class="text-slate-600 font-semibold"> — ${escapeHtml(b.inspectionType)} (${b.samplesCount} عينة • ${escapeHtml(b.inspectorName)} • ${escapeHtml(b.province)})</span>
           </div>
-          ${canTouch(b) ? `<button type="button" onclick="deleteBatchById('${escapeAttr(b.id)}')" class="px-2.5 py-1 rounded-lg bg-red-100 hover:bg-red-200 text-red-800 font-extrabold text-[11px]">مسح</button>` : ''}
+          ${session.role === 'admin' ? `<button type="button" onclick="deleteBatchById('${escapeAttr(b.id)}')" class="px-2.5 py-1 rounded-lg bg-red-100 hover:bg-red-200 text-red-800 font-extrabold text-[11px]">مسح</button>` : ''}
         </div>
       `).join('');
     }
@@ -1682,10 +1676,10 @@
               <p class="text-[11px] font-bold text-slate-600">رمز الآيسام: ${escapeHtml(exId)} • الشركة: ${escapeHtml(s.contractorName)}</p>
             </div>
             <button type="button" onclick="openSampleInspectionForm('${escapeAttr(s.id)}')" class="px-3 py-2 rounded-xl bg-blue-900 hover:bg-blue-800 text-white text-xs font-extrabold shrink-0">
-              ${isDone ? 'تعديل' : (s.status === 'postponed' ? 'متابعة الفحص' : 'فحص')}
+              ${isDone ? 'تعديل' : (s.status === 'postponed' || s.status === 'awaiting' ? 'متابعة الفحص' : 'فحص')}
             </button>
             ${!isDone && canTouch(s) ? `<button type="button" onclick="markNotDone('${escapeAttr(s.id)}')" class="px-2.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-extrabold">⛔ لم يتم</button><button type="button" onclick="postponeSample('${escapeAttr(s.id)}')" class="px-2.5 py-1.5 rounded-xl bg-violet-700 hover:bg-violet-600 text-white text-xs font-extrabold">⏸️ تأجيل الرد</button>` : ''}
-            ${canTouch(s) ? `<button type="button" onclick="deleteSampleRec('${escapeAttr(s.id)}')" class="px-2.5 py-2 rounded-xl bg-red-100 hover:bg-red-200 text-red-800 text-xs font-extrabold shrink-0">🗑️</button>` : ''}
+            ${isDone && canTouch(s) ? `<button type="button" onclick="deleteDoneSample('${escapeAttr(s.id)}')" class="px-2.5 py-2 rounded-xl bg-red-100 hover:bg-red-200 text-red-800 text-xs font-extrabold shrink-0">🗑️</button>` : ''}
           </div>
         `;
       }).join('');
@@ -1762,10 +1756,10 @@
           <div class="flex flex-wrap items-center justify-end gap-1.5 shrink-0 max-w-[60%]">
             ${callBtn}
             <button type="button" onclick="openSampleInspectionForm('${escapeAttr(s.id)}')" class="px-3 py-1.5 rounded-xl bg-blue-900 hover:bg-blue-800 text-white text-xs font-extrabold">
-              ${isDone ? 'عرض/تعديل' : (s.status === 'postponed' ? 'متابعة الفحص' : 'بدء الفحص')}
+              ${isDone ? 'عرض/تعديل' : (s.status === 'postponed' || s.status === 'awaiting' ? 'متابعة الفحص' : 'بدء الفحص')}
             </button>
             ${!isDone && canTouch(s) ? `<button type="button" onclick="markNotDone('${escapeAttr(s.id)}')" class="px-2.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-extrabold">⛔ لم يتم</button><button type="button" onclick="postponeSample('${escapeAttr(s.id)}')" class="px-2.5 py-1.5 rounded-xl bg-violet-700 hover:bg-violet-600 text-white text-xs font-extrabold">⏸️ تأجيل الرد</button>` : ''}
-            ${canTouch(s) ? `<button type="button" onclick="deleteSampleRec('${escapeAttr(s.id)}')" class="px-2.5 py-1.5 rounded-xl bg-red-100 hover:bg-red-200 text-red-800 text-xs font-extrabold">🗑️</button>` : ''}
+            ${isDone && canTouch(s) ? `<button type="button" onclick="deleteDoneSample('${escapeAttr(s.id)}')" class="px-2.5 py-1.5 rounded-xl bg-red-100 hover:bg-red-200 text-red-800 text-xs font-extrabold">🗑️</button>` : ''}
           </div>
         </div>
       `;
@@ -2473,7 +2467,7 @@
         };
       } else if (isRepeat) {
         extraDetails = {
-          contractorJustification: (document.getElementById('repeatCompanyResponseInput')?.value || '').trim(),
+          contractorJustification: (document.getElementById('repeatContractorJustificationInput')?.value || '').trim(),
           companyResponse: (document.getElementById('repeatCompanyResponseInput')?.value || '').trim(),
           actualOpenDate: (document.getElementById('repeatActualOpenDateInput')?.value || '').trim(),
           actualCloseDate: (document.getElementById('repeatActualCloseDateInput')?.value || '').trim()
@@ -2520,6 +2514,7 @@
         lines.push(`اسم المشترك: ${sample.subscriberName}`);
       }
       if (isRepeat) {
+        if (extraDetails.contractorJustification) lines.push(`تبرير المقاول (Issue Summary): ${extraDetails.contractorJustification}`);
         if (extraDetails.companyResponse) lines.push(`رد الشركة الفنية: ${extraDetails.companyResponse}`);
         if (extraDetails.actualOpenDate) lines.push(`تاريخ الفتح (Actual Open Date): ${extraDetails.actualOpenDate}`);
         if (extraDetails.actualCloseDate) lines.push(`تاريخ الإغلاق (Actual Close Date): ${extraDetails.actualCloseDate}`);
@@ -2576,10 +2571,15 @@
         missingItems: missingItems,
         savedAt: new Date().toISOString()
       };
+      if (!SAVE_AS_DRAFT && sample && isRepeat && !sample.manual && !extraDetails.companyResponse) {
+        const ts = sample && mState.samples.find(x => x.id === sample.id);
+        if (ts) { ts.draft = recordObj; ts.status = 'awaiting'; currentEditingInspectionId = recordObj.id; saveState(state, true); refreshAllViews(); showAlertModal('انحفظ — بانتظار رد الشركة الفنية', 'انحفظ كل اللي دخلته (الأجوبة والصور والملاحظات)، بس العينة مش نهائية لحد ما ينرفع ملف ردود الشركة الفنية ويتعبّى ردها. بتضل ظاهرة بالإشعارات بالرئيسية.'); }
+        return;
+      }
       if (SAVE_AS_DRAFT) {
         SAVE_AS_DRAFT = false;
         const ts = sample && mState.samples.find(x => x.id === sample.id);
-        if (ts) { ts.draft = recordObj; ts.status = 'postponed'; currentEditingInspectionId = recordObj.id; saveState(state, true); refreshAllViews(); showAlertModal('تم الحفظ المؤقت', 'انحفظت بياناتك، والعينة ضلّت «مؤجلة» بالرئيسية لحد ما تكبس «✅ إرسال وحفظ التلخيص».'); }
+        if (ts) { ts.draft = recordObj; if (ts.status !== 'awaiting') ts.status = 'postponed'; currentEditingInspectionId = recordObj.id; saveState(state, true); refreshAllViews(); showAlertModal('تم الحفظ المؤقت', 'انحفظت بياناتك، والعينة ضلّت «مؤجلة» بالرئيسية لحد ما تكبس «✅ إرسال وحفظ التلخيص».'); }
         return;
       }
       if (sample) {
@@ -2899,7 +2899,7 @@
     let SAVE_AS_DRAFT = false;
     function saveDraftForm() { SAVE_AS_DRAFT = true; return saveInspectionForm().finally(() => { SAVE_AS_DRAFT = false; }); }
     function statusBadge(s, sz) {
-      const m = { completed: ['منفّذة', 'bg-emerald-100 text-emerald-800'], notdone: ['⛔ لم يتم', 'bg-red-100 text-red-800'], postponed: ['⏸️ مؤجلة', 'bg-violet-100 text-violet-800'] }[s.status] || ['متبقية', 'bg-amber-100 text-amber-800'];
+      const m = { awaiting: ['⏳ بانتظار رد الشركة', 'bg-sky-100 text-sky-800'], completed: ['منفّذة', 'bg-emerald-100 text-emerald-800'], notdone: ['⛔ لم يتم', 'bg-red-100 text-red-800'], postponed: ['⏸️ مؤجلة', 'bg-violet-100 text-violet-800'] }[s.status] || ['متبقية', 'bg-amber-100 text-amber-800'];
       return `<span class="px-2 py-0.5 rounded-full ${sz} font-extrabold ${m[1]}">${m[0]}</span>`;
     }
     function askNote(title, hint, cur) {
@@ -2911,6 +2911,18 @@
         document.getElementById('customModalBackdrop').classList.remove('hidden');
         setTimeout(() => document.getElementById('noteAskIn')?.focus(), 50);
       });
+    }
+    async function deleteDoneSample(id) {
+      const sess = loadSession(); if (!sess) return;
+      const s0 = ensureMonthState(loadState(), sess.monthKey).samples.find(x => x.id === id);
+      if (!s0 || s0.status !== 'completed' || !canTouch(s0)) return;
+      const ok = await showConfirmModal('حذف الفحص المنفّذ', s0.manual ? 'هاي عينة يدوية: رح تنحذف هي وفحصها. متأكد؟' : 'رح ينحذف الفحص اللي نفّذته، والعينة نفسها بتضل (لأنها من ملف الإكسل) وبترجع «متبقية». متأكد؟', 'حذف', 'إلغاء');
+      if (!ok) return;
+      const st = loadState(), m = ensureMonthState(st, sess.monthKey);
+      m.inspections = m.inspections.filter(i => i.sampleId !== id);
+      if (s0.manual) m.samples = m.samples.filter(x => x.id !== id);
+      else { const s = m.samples.find(x => x.id === id); if (s) s.status = 'pending'; }
+      saveState(st, true); refreshAllViews();
     }
     async function markNotDone(id) {
       const sess = loadSession(); if (!sess) return;
@@ -2937,8 +2949,10 @@
       const nd = sc.filter(x => x.status === 'notdone'), pp = sc.filter(x => x.status === 'postponed');
       const row = (x, note, btn) => `<div class="rounded-xl bg-white border border-slate-200 p-2.5 flex items-center justify-between gap-2"><div class="min-w-0"><div class="text-xs font-extrabold text-slate-900">#${escapeHtml(x.lookupNumber)} <span class="text-[11px] font-bold text-blue-900">${escapeHtml(x.inspectionType)}</span></div><p class="text-[11px] font-bold text-slate-600">📝 ${escapeHtml(note || '')}${session.role === 'admin' ? ' • ' + escapeHtml(x.inspectorName) : ''}</p></div>${canTouch(x) ? `<button type="button" onclick="openSampleInspectionForm('${escapeAttr(x.id)}')" class="px-3 py-1.5 rounded-xl bg-blue-900 text-white text-xs font-extrabold shrink-0">${btn}</button>` : ''}</div>`;
       const sec = (list, title, cls, badge, fn) => list.length ? `<div class="rounded-2xl border-2 ${cls} p-3.5 space-y-2"><div class="flex items-center justify-between"><h3 class="text-xs sm:text-sm font-extrabold">${title}</h3><span class="px-2.5 py-0.5 rounded-full ${badge} text-white text-[11px] font-extrabold">${list.length}</span></div><div class="grid grid-cols-1 md:grid-cols-2 gap-2">${list.map(fn).join('')}</div></div>` : '';
-      box.innerHTML = sec(pp, '⏸️ عينات مؤجلة — بانتظار «إرسال وحفظ»', 'border-violet-400 bg-violet-50 text-violet-950', 'bg-violet-700', x => row(x, x.postponeNote, 'متابعة')) +
-        sec(nd, '⛔ عينات لم تتم', 'border-red-400 bg-red-50 text-red-950', 'bg-red-600', x => row(x, x.notDoneNote, 'بدء الفحص'));
+      const aw = sc.filter(x => x.status === 'awaiting');
+      const notes = [...pp.map(x => ({ x, note: '⏸️ مؤجلة: ' + (x.postponeNote || '') })), ...aw.map(x => ({ x, note: '⏳ بانتظار رد الشركة الفنية (ارفع ملف الردود)' }))];
+      box.innerHTML = sec(notes, '🔔 الإشعارات — أشياء لسا ما انتهت', 'border-violet-400 bg-violet-50 text-violet-950', 'bg-violet-700', o => row(o.x, o.note, 'متابعة')) +
+        sec(nd, '⛔ أشياء لم تتم', 'border-red-400 bg-red-50 text-red-950', 'bg-red-600', x => row(x, 'السبب: ' + (x.notDoneNote || ''), 'بدء الفحص'));
     }
     {
       const _rht = renderHomeTab;
@@ -2966,15 +2980,20 @@
         const nums = Object.keys(map);
         if (!nums.length) { say(false, 'ما لقيت عمود رقم المشترك وعمود رد الشركة الفنية بالملف. الأعمدة اللي لقيتها: ' + [...new Set(cols)].join('، ')); return; }
         const st = loadState(), m = ensureMonthState(st, sess.monthKey);
-        let filled = 0; const used = new Set();
+        let filled = 0, finalized = 0; const used = new Set();
         m.samples.forEach(x => {
           if (!isRepeatFaultType(x.inspectionType) || !canTouch(x)) return;
           const n = digitsOnly(x.lookupNumber); if (!n || !map[n]) return;
           x.extraDetails = { ...(x.extraDetails || {}), companyResponse: map[n] }; filled++; used.add(n);
+          if (x.status === 'awaiting' && x.draft) {
+            const rec = { ...x.draft, extraDetails: { ...(x.draft.extraDetails || {}), companyResponse: map[n] } };
+            m.inspections = m.inspections.filter(i => i.sampleId !== x.id); m.inspections.push(rec);
+            x.status = 'completed'; delete x.draft; finalized++;
+          }
         });
         saveState(st, true); refreshAllViews();
         const notFound = nums.length - used.size;
-        say(true, `تم ربط ${filled} عينة برد الشركة الفنية من الملف «${file.name}» (${nums.length} رد بالملف${notFound ? `، منهم ${notFound} رقم ما إلهم عينة بالأعطال المكررة لهالشهر` : ''}).`);
+        say(true, `تم ربط ${filled} عينة برد الشركة الفنية من الملف «${file.name}» (${nums.length} رد بالملف${notFound ? `، منهم ${notFound} رقم ما إلهم عينة بالأعطال المكررة لهالشهر` : ''})${finalized ? ` — وصار ${finalized} فحص نهائي كان بانتظار الرد` : ''}.`);
       } catch (e) { console.error(e); say(false, 'تعذر قراءة الملف. تأكد إنه ملف إكسل سليم.'); }
     }
     // ===== محرر الصور =====
@@ -3196,7 +3215,7 @@
         const fromFile = rep && !!a.sample;
         crIn.readOnly = fromFile; crIn.classList.toggle('bg-slate-100', fromFile);
         document.getElementById('repeatCompanyResponseWarn').classList.toggle('hidden', !(fromFile && !crIn.value));
-        document.getElementById('draftSaveBtn').classList.toggle('hidden', !(a.sample && a.sample.status === 'postponed'));
+        document.getElementById('draftSaveBtn').classList.toggle('hidden', !(a.sample && (a.sample.status === 'postponed' || a.sample.status === 'awaiting')));
       };
     }
     function applyManualFields(a) {
