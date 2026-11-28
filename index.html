@@ -689,7 +689,7 @@
               <span class="text-[11px] font-semibold text-slate-500">(حتى 10 صور أو فيديوهات، الفيديو لحد <span class="vidMaxSec">20</span> ثانية)</span>
             </label>
             <div class="flex flex-wrap gap-1.5">
-              <label class="px-3 py-1.5 rounded-lg bg-blue-900 text-white text-xs font-extrabold cursor-pointer">📷 الكاميرا (صورة أو فيديو)<input type="file" accept="image/*,video/*" capture="environment" onchange="handleMediaChange(event)" class="hidden" /></label>
+              <button type="button" onclick="pickCamera()" class="px-3 py-1.5 rounded-lg bg-blue-900 text-white text-xs font-extrabold">📷 الكاميرا (صورة أو فيديو)</button><input id="camImgIn" type="file" accept="image/*" capture="environment" onchange="handleMediaChange(event)" class="hidden" /><input id="camVidIn" type="file" accept="video/*" capture="environment" onchange="handleMediaChange(event)" class="hidden" />
               <label class="px-3 py-1.5 rounded-lg bg-slate-700 text-white text-xs font-extrabold cursor-pointer">🖼️ من المعرض<input type="file" accept="image/*,video/*" multiple onchange="handleMediaChange(event)" class="hidden" /></label>
             </div>
             <input id="formAttachmentsInput" type="file" accept="image/*" multiple onchange="handleAttachmentsChange(event)" style="display:none" class="text-xs font-bold file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:bg-blue-900 file:text-white file:font-extrabold" />
@@ -5030,15 +5030,15 @@
     const colMapKey = t => 'dx_colmap:' + normalizeInspectionTypeName(t);
     function samplesFromMap(rows, map, meta) {
       const g = (r, k) => (k ? cleanCell(r[k]) : '');
-      return rows.filter(r => g(r, map.num)).map((r, i) => ({ id: `smp_${Date.now()}_${i}_${Math.random().toString(36).slice(2, 6)}`, monthKey: meta.monthKey, inspectionType: meta.inspectionType, lookupNumber: g(r, map.num), subscriberName: g(r, map.sub), contactPhone: '', contractorName: normalizeContractorName(g(r, map.con)), inspectorName: meta.inspectorName, province: meta.province, status: 'pending', rawRow: r, extraDetails: { exchangeName: g(r, map.sub), exchangeId: g(r, map.num), boxName: '', contractorJustification: '', techReply: '', actualOpenDate: '', actualCloseDate: '', faultEntries: [], companyResponse: '' } }));
+      return rows.filter(r => g(r, map.num)).map((r, i) => ({ id: `smp_${Date.now()}_${i}_${Math.random().toString(36).slice(2, 6)}`, monthKey: meta.monthKey, inspectionType: meta.inspectionType, lookupNumber: g(r, map.num), subscriberName: g(r, map.sub), contactPhone: g(r, map.tel), contractorName: normalizeContractorName(g(r, map.con)), inspectorName: meta.inspectorName, province: meta.province, status: 'pending', rawRow: r, extraDetails: { ontSerial: g(r, map.ont), thirdBox: g(r, map.fuse), exchangeName: g(r, map.sub), exchangeId: g(r, map.num), boxName: g(r, map.box), contractorJustification: '', techReply: '', actualOpenDate: '', actualCloseDate: '', faultEntries: [], companyResponse: '' } }));
     }
     function askColumnMap(fileName, type, cols) {
       return new Promise(resolve => {
         window.__cmMap = null; modalResolveCallback = r => resolve(r === 'ok' ? window.__cmMap : null);
         const sel = (id, l, req) => `<div><label for="${id}" class="block text-[11px] font-extrabold text-slate-700 mb-1">${l}${req ? ' <span class="text-red-600">*</span>' : ''}</label><select id="${id}" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold"><option value="">${req ? '— اختار —' : '— مش موجود —'}</option>${cols.map(c => `<option value="${escapeAttr(c)}">${escapeHtml(c)}</option>`).join('')}</select></div>`;
         document.getElementById('customModalTitle').textContent = '🧩 ساعدني أقرأ الملف';
-        document.getElementById('customModalBody').innerHTML = `<p>ما قدرت أعرف أعمدة الملف <strong>«${escapeHtml(fileName)}»</strong> (${escapeHtml(type)}). حدّدلي الأعمدة، وبتذكرها للملفات الجاية من نفس النوع:</p>${sel('cmNum', 'عمود رقم العينة', 1)}${sel('cmCon', 'عمود الشركة الفنية')}${sel('cmSub', 'عمود الاسم (المشترك / الحادث / المشروع)')}<p id="cmMsg" class="text-xs font-bold text-red-700"></p>`;
-        document.getElementById('customModalActions').innerHTML = `<button type="button" onclick="resolveCustomModal(null)" class="px-3 py-2 rounded-xl bg-slate-100 text-xs font-extrabold">إلغاء</button><button type="button" onclick="(()=>{const v=i=>document.getElementById(i).value;if(!v('cmNum')){document.getElementById('cmMsg').textContent='لازم تختار عمود الرقم.';return;}window.__cmMap={num:v('cmNum'),con:v('cmCon'),sub:v('cmSub')};resolveCustomModal('ok');})()" class="px-4 py-2 rounded-xl bg-blue-900 text-white text-xs font-extrabold">قراءة الملف</button>`;
+        document.getElementById('customModalBody').innerHTML = `<p>ما قدرت أعرف أعمدة الملف <strong>«${escapeHtml(fileName)}»</strong> (${escapeHtml(type)}). حدّدلي الأعمدة، وبتذكرها للملفات الجاية من نفس النوع:</p>${sel('cmNum', 'عمود رقم العينة', 1)}${sel('cmCon', 'عمود الشركة الفنية')}${sel('cmSub', 'عمود الاسم (المشترك / الحادث / المشروع)')}${sel('cmTel', 'عمود رقم الهاتف / المراجعة')}${sel('cmOnt', 'عمود Ont Serial')}${sel('cmBox', 'عمود Box Name')}${sel('cmFuse', 'عمود Box Fuse / Box Screw')}<p id="cmMsg" class="text-xs font-bold text-red-700"></p>`;
+        document.getElementById('customModalActions').innerHTML = `<button type="button" onclick="resolveCustomModal(null)" class="px-3 py-2 rounded-xl bg-slate-100 text-xs font-extrabold">إلغاء</button><button type="button" onclick="(()=>{const v=i=>document.getElementById(i).value;if(!v('cmNum')){document.getElementById('cmMsg').textContent='لازم تختار عمود الرقم.';return;}window.__cmMap={num:v('cmNum'),con:v('cmCon'),sub:v('cmSub'),tel:v('cmTel'),ont:v('cmOnt'),box:v('cmBox'),fuse:v('cmFuse')};resolveCustomModal('ok');})()" class="px-4 py-2 rounded-xl bg-blue-900 text-white text-xs font-extrabold">قراءة الملف</button>`;
         document.getElementById('customModalBackdrop').classList.remove('hidden');
       });
     }
@@ -5094,8 +5094,373 @@
         const pics = (a && a.sample && a.sample.extraDetails && a.sample.extraDetails.excelPics) || []; if (!pics.length) return;
         let box = document.getElementById('infoExtrasBox');
         if (!box) { const cw = document.getElementById('formComplianceButtons')?.parentElement; if (!cw) return; cw.insertAdjacentHTML('beforebegin', `<div id="infoExtrasBox" class="border border-slate-200 rounded-xl p-2.5 bg-slate-50/60 space-y-2"><div class="text-xs font-extrabold text-slate-800">📋 التفاصيل الإضافية</div><div class="space-y-2 pt-2 border-t border-slate-200"></div></div>`); box = document.getElementById('infoExtrasBox'); }
-        box.lastElementChild.insertAdjacentHTML('beforeend', `<div class="space-y-1"><div class="text-[11px] font-extrabold text-slate-700">📷 صور العينة من ملف الإكسل (${pics.length})</div><div class="grid grid-cols-3 sm:grid-cols-4 gap-1.5">${pics.map(id => `<img data-pid="${escapeAttr(id)}" alt="" class="w-full aspect-square object-cover rounded-lg border border-slate-300 bg-slate-100 cursor-pointer" />`).join('')}</div></div>`);
-        fillPhotoThumbs(box);
+        box.lastElementChild.insertAdjacentHTML('afterbegin', `<button type="button" onclick="openExcelPics('${escapeAttr(a.sample.id)}')" class="w-full py-2.5 rounded-xl bg-blue-900 text-white text-xs font-extrabold">🖼️ عرض الصور (${pics.length})</button>`);
+      };
+    }
+    // ===== v14: التنبيه قبل الخروج من العينة دايماً =====
+    function formJustSent() { const b = document.getElementById('generatedSummaryBox'); return !!b && !b.classList.contains('hidden') && !formDirty(); }
+    confirmLeaveForm = function (go) {
+      if (LEAVE_OK || !formIsOpen() || formJustSent()) return go();
+      LEAVE_GO = go;
+      document.getElementById('customModalTitle').textContent = '⚠️ بدك تطلع من العينة؟';
+      document.getElementById('customModalBody').innerHTML = '<p>إنت لسا جوا العينة وما بعتّها. شو بدك تعمل؟</p><p class="text-[11px] text-slate-500">«حفظ وخروج» بيحفظ كل اللي عملته، وبتلاقيها بالإشعارات بالرئيسية ترجع منها لنفس النقطة.</p>';
+      document.getElementById('customModalActions').innerHTML = '<button type="button" onclick="leaveDo(\'drop\')" class="px-3 py-2 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-extrabold">خروج بدون حفظ</button><button type="button" onclick="leaveDo(\'save\')" class="px-3 py-2 rounded-xl bg-violet-700 text-white text-xs font-extrabold">💾 حفظ وخروج</button><button type="button" onclick="LEAVE_GO=null;closeCustomModal()" class="px-4 py-2 rounded-xl bg-blue-900 text-white text-xs font-extrabold">متابعة العينة</button>';
+      document.getElementById('customModalBackdrop').classList.remove('hidden');
+    };
+    {
+      const _swt14 = switchTab;
+      switchTab = function (tabName) {
+        if (formIsOpen() && !LEAVE_OK && !formJustSent()) { confirmLeaveForm(() => switchTab(tabName)); return; }
+        return _swt14(tabName);
+      };
+      const _osf14 = openSampleInspectionForm;
+      openSampleInspectionForm = function (id) {
+        if (formIsOpen() && !LEAVE_OK && currentEditingSampleId !== id && !formJustSent()) { confirmLeaveForm(() => openSampleInspectionForm(id)); return; }
+        return _osf14.apply(this, arguments);
+      };
+      ['openAdminSyncModal', 'switchAccountSession', 'showBatchTableFromList'].forEach(n => {
+        if (typeof window[n] !== 'function') return; const f = window[n];
+        window[n] = function () { const a = arguments; if (formIsOpen() && !LEAVE_OK && !formJustSent() && n === 'switchAccountSession') { confirmLeaveForm(() => f.apply(this, a)); return; } return f.apply(this, a); };
+      });
+    }
+    // ===== v14: زر رجوع الجوال ما بطلّع من العينة ولا من الصورة =====
+    const isOpen = id => { const e = document.getElementById(id); return !!e && !e.classList.contains('hidden'); };
+    let BACK_ARMED = false;
+    function armBack() { if (BACK_ARMED) return; try { history.pushState({ dx: 1 }, ''); BACK_ARMED = true; } catch (e) {} }
+    function dxToast(t, ms) {
+      let el = document.getElementById('dxToast');
+      if (!el) { el = document.createElement('div'); el.id = 'dxToast'; el.className = 'fixed bottom-6 left-1/2 -translate-x-1/2 z-[400] px-4 py-2.5 rounded-2xl bg-slate-900/95 text-white text-xs font-extrabold shadow-xl pointer-events-none transition-opacity'; document.body.appendChild(el); }
+      el.textContent = t; el.style.opacity = '1'; clearTimeout(el._t); el._t = setTimeout(() => { el.style.opacity = '0'; }, ms || 1800);
+    }
+    function handleBack() {
+      if (isOpen('dxDict')) { dictClose(); return true; }
+      if (isOpen('txOv')) { txClose(); return true; }
+      if (isOpen('edAsk')) { document.getElementById('edAsk').classList.add('hidden'); return true; }
+      if (isOpen('photoViewer')) { closePhotoViewer(); return true; }
+      if (isOpen('photoEditor')) { edAsk('photo'); return true; }
+      if (isOpen('videoEditor')) { edAsk('video'); return true; }
+      if (isOpen('xpGal')) { document.getElementById('xpGal').classList.add('hidden'); return true; }
+      if (isOpen('customModalBackdrop')) { if (typeof modalResolveCallback === 'function') resolveCustomModal(null); else closeCustomModal(); return true; }
+      if (isOpen('xlView')) { closeBatchTable(); return true; }
+      if (isOpen('adminSyncModal')) { try { closeAdminSyncModal(); } catch (e) { document.getElementById('adminSyncModal').classList.add('hidden'); } return true; }
+      if (formIsOpen()) { cancelInspectionForm(); return true; }
+      if (!isOpen('appShell')) return false;
+      if (activeTabName && activeTabName !== 'home') { switchTab('home'); return true; }
+      return false;
+    }
+    window.addEventListener('popstate', () => {
+      BACK_ARMED = false;
+      if (handleBack()) { armBack(); return; }
+      dxToast('اكبس رجوع كمان مرة للخروج من التطبيق', 2200);
+      setTimeout(armBack, 2300);
+    });
+    window.addEventListener('load', () => setTimeout(armBack, 300));
+    document.addEventListener('pointerdown', armBack, { capture: true, passive: true });
+    function edAsk(kind) {
+      let el = document.getElementById('edAsk');
+      if (!el) { el = document.createElement('div'); el.id = 'edAsk'; el.className = 'hidden fixed inset-0 z-[80] bg-black/60 flex items-center justify-center p-4'; document.body.appendChild(el); }
+      const isP = kind === 'photo', w = isP ? 'الصورة' : 'الفيديو';
+      el.innerHTML = `<div class="w-full max-w-xs rounded-2xl bg-white p-4 space-y-3 text-center"><div class="text-sm font-extrabold text-slate-900">شو بدك تعمل ب${w}؟</div><div class="grid gap-2"><button type="button" onclick="document.getElementById('edAsk').classList.add('hidden');${isP ? 'peFinish(true)' : 'veFinish(true)'}" class="py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-extrabold">✅ تم، احفظ ${w}</button><button type="button" onclick="document.getElementById('edAsk').classList.add('hidden')" class="py-2.5 rounded-xl bg-blue-900 text-white text-sm font-extrabold">متابعة التعديل</button><button type="button" onclick="document.getElementById('edAsk').classList.add('hidden');${isP ? 'peFinish(false)' : 'veFinish(false)'}" class="py-2.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm font-extrabold">🗑️ إلغاء ${w}</button></div></div>`;
+      el.classList.remove('hidden');
+    }
+    // ===== v14: الكاميرا: صورة أو فيديو (كل واحد بزره عشان الفيديو يشتغل) =====
+    function pickCamera() {
+      document.getElementById('customModalTitle').textContent = '📷 الكاميرا';
+      document.getElementById('customModalBody').innerHTML = `<div class="grid grid-cols-2 gap-2.5"><button type="button" onclick="closeCustomModal();document.getElementById('camImgIn').click()" class="py-6 rounded-2xl bg-blue-900 text-white text-sm font-extrabold">📷<br>صورة</button><button type="button" onclick="closeCustomModal();document.getElementById('camVidIn').click()" class="py-6 rounded-2xl bg-rose-700 text-white text-sm font-extrabold">🎥<br>فيديو</button></div><p class="text-[11px] text-slate-500 text-center">الفيديو لحد ${VIDEO_MAX_SEC} ثانية</p>`;
+      document.getElementById('customModalActions').innerHTML = '<button type="button" onclick="closeCustomModal()" class="px-3 py-2 rounded-xl bg-slate-100 text-xs font-extrabold">إلغاء</button>';
+      document.getElementById('customModalBackdrop').classList.remove('hidden');
+    }
+    // ===== v14: نافذة الكتابة (زي الواتساب) للصور والفيديو =====
+    const TX = { cb: null, del: null, color: '#ffffff', s: 1 };
+    const TX_COLORS = ['#ffffff', '#000000', '#ef4444', '#facc15', '#22c55e', '#3b82f6', '#f97316', '#a855f7'];
+    function txOpen(init, onDone, onDelete) {
+      let el = document.getElementById('txOv');
+      if (!el) {
+        el = document.createElement('div'); el.id = 'txOv'; el.className = 'hidden fixed inset-0 z-[75] bg-black/75 flex flex-col';
+        el.innerHTML = `<div class="flex items-center gap-2 p-2"><button type="button" onclick="txClose()" class="px-3 py-1.5 rounded-lg bg-white/15 text-white text-xs font-extrabold">إلغاء</button><button type="button" id="txDel" onclick="txDelete()" class="px-3 py-1.5 rounded-lg bg-red-600 text-white text-xs font-extrabold">🗑️ حذف</button><span class="flex-1"></span><button type="button" onclick="txSize(-1)" class="w-9 h-9 rounded-full bg-white/15 text-white text-xs font-extrabold">A−</button><button type="button" onclick="txSize(1)" class="w-9 h-9 rounded-full bg-white/15 text-white text-base font-extrabold">A+</button><button type="button" onclick="txDone()" class="px-4 py-1.5 rounded-lg bg-emerald-600 text-white text-sm font-extrabold">✅ تم</button></div><div class="flex-1 flex items-center justify-center p-4"><textarea id="txIn" rows="3" dir="auto" placeholder="اكتب هون..." class="w-full max-w-lg bg-transparent text-center font-extrabold outline-none resize-none" style="text-shadow:0 0 3px #000,0 0 3px #000"></textarea></div><div id="txCols" class="flex items-center justify-center gap-2 p-3"></div><p class="text-center text-[11px] font-bold text-white/70 pb-3">بعد «تم» بتقدر تسحب الكتابة بإصبعك لأي مكان، وتكبس عليها لتعدّلها، أو تسحبها على 🗑️ لتحذفها</p>`;
+        document.body.appendChild(el);
+      }
+      TX.cb = onDone; TX.del = onDelete || null; TX.color = (init && init.color) || TX.color; TX.s = (init && init.s) || 1;
+      document.getElementById('txDel').classList.toggle('hidden', !onDelete);
+      const inp = document.getElementById('txIn'); inp.value = (init && init.t) || '';
+      txPaint(); el.classList.remove('hidden'); setTimeout(() => inp.focus(), 60);
+    }
+    function txPaint() {
+      const inp = document.getElementById('txIn'); inp.style.color = TX.color; inp.style.fontSize = Math.round(26 * TX.s) + 'px';
+      document.getElementById('txCols').innerHTML = TX_COLORS.map(c => `<button type="button" onclick="TX.color='${c}';txPaint()" style="background:${c}" class="w-8 h-8 rounded-full border-2 ${TX.color === c ? 'border-emerald-400 scale-125' : 'border-white/60'}"></button>`).join('');
+    }
+    function txSize(d) { TX.s = Math.max(0.5, Math.min(3, +(TX.s + d * 0.25).toFixed(2))); txPaint(); }
+    function txClose() { document.getElementById('txOv')?.classList.add('hidden'); TX.cb = null; TX.del = null; }
+    function txDone() { const t = document.getElementById('txIn').value.trim(), cb = TX.cb; const r = { t, color: TX.color, s: TX.s }; txClose(); if (cb) cb(r); }
+    function txDelete() { const d = TX.del; txClose(); if (d) d(); }
+    function trashEl(parent) {
+      let t = parent.querySelector('.dxTrash');
+      if (!t) { t = document.createElement('div'); t.className = 'dxTrash hidden absolute bottom-4 left-1/2 -translate-x-1/2 w-14 h-14 rounded-full bg-black/60 border-2 border-white/70 flex items-center justify-center text-2xl z-10 transition-transform'; t.textContent = '🗑️'; parent.style.position = parent.style.position || 'relative'; parent.appendChild(t); }
+      return t;
+    }
+    function overTrash(t, e) { const r = t.getBoundingClientRect(); return e.clientX > r.left - 20 && e.clientX < r.right + 20 && e.clientY > r.top - 20 && e.clientY < r.bottom + 20; }
+    // ===== v14: محرر الصور الجديد =====
+    const P2 = { base: null, strokes: [], texts: [], geo: null, draw: false, hist: [], drag: null, cur: null, ptrs: {} };
+    function p2Font(W, H, s) { return Math.max(16, Math.round(Math.max(W, H) / 16 * (s || 1))); }
+    function p2GeoFs(W, H) { return Math.max(20, Math.round(Math.max(W, H) / 24)); }
+    function drawTexts(ctx, W, H, list) {
+      list.forEach(it => {
+        const fs = p2Font(W, H, it.s); ctx.font = `800 ${fs}px Cairo, Arial, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = 'rtl';
+        String(it.t).split('\n').forEach((ln, k, arr) => {
+          const y = it.y * H + (k - (arr.length - 1) / 2) * fs * 1.15;
+          ctx.lineWidth = Math.max(3, fs / 7); ctx.lineJoin = 'round'; ctx.strokeStyle = it.color === '#000000' ? '#ffffff' : '#000000'; ctx.strokeText(ln, it.x * W, y);
+          ctx.fillStyle = it.color; ctx.fillText(ln, it.x * W, y);
+        });
+      });
+    }
+    function drawGeo(ctx, W, H, txt) {
+      const fs = p2GeoFs(W, H), h = Math.round(fs * 1.8);
+      ctx.font = `800 ${fs}px Arial, sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.direction = 'ltr';
+      ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fillRect(0, H - h, Math.min(W, ctx.measureText(txt).width + fs * 1.2), h);
+      ctx.fillStyle = '#ffffff'; ctx.fillText(txt, Math.round(fs * 0.6), H - h / 2);
+    }
+    function textHit(ctx, W, H, list, px, py) {
+      for (let i = list.length - 1; i >= 0; i--) {
+        const it = list[i]; if (it.geo) continue; const fs = p2Font(W, H, it.s); ctx.font = `800 ${fs}px Cairo, Arial, sans-serif`;
+        const lines = String(it.t).split('\n'), w = Math.max(...lines.map(l => ctx.measureText(l).width)), h = fs * 1.15 * lines.length;
+        const pad = fs * 0.5;
+        if (Math.abs(px - it.x * W) <= w / 2 + pad && Math.abs(py - it.y * H) <= h / 2 + pad) return i;
+      }
+      return -1;
+    }
+    function p2Render() {
+      const c = document.getElementById('peCanvas'), ctx = c.getContext('2d'), W = c.width, H = c.height;
+      ctx.drawImage(P2.base, 0, 0);
+      P2.strokes.forEach(s => { ctx.strokeStyle = s.c; ctx.lineWidth = s.w; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); s.p.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); if (s.p.length === 1) ctx.lineTo(s.p[0][0] + 0.1, s.p[0][1] + 0.1); ctx.stroke(); });
+      drawTexts(ctx, W, H, P2.texts);
+      if (P2.geo) drawGeo(ctx, W, H, `📍 ${P2.geo.lat}, ${P2.geo.lng}`);
+    }
+    function p2Push() { P2.hist.push(JSON.stringify({ s: P2.strokes, t: P2.texts, g: P2.geo })); if (P2.hist.length > 40) P2.hist.shift(); }
+    peUndo = function () { if (P2.hist.length < 2) return; P2.hist.pop(); const o = JSON.parse(P2.hist[P2.hist.length - 1]); P2.strokes = o.s; P2.texts = o.t; P2.geo = o.g; PE.geo = P2.geo; p2Render(); };
+    peSetMode = function (m) {
+      document.getElementById('peTextRow').classList.add('hidden');
+      if (m === 'text') { txOpen({ color: PE.color === '#ef4444' ? '#ffffff' : PE.color }, r => { if (!r.t) return; P2.texts.push({ t: r.t, color: r.color, s: r.s, x: 0.5, y: 0.45 }); p2Push(); p2Render(); }); return; }
+      P2.draw = m === 'draw' ? !P2.draw : false;
+      const b = document.getElementById('peDrawBtn'); b.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold ' + (P2.draw ? 'bg-white text-slate-900' : 'bg-slate-700');
+      b.textContent = P2.draw ? '✏️ رسم (شغّال)' : '✏️ رسم';
+      document.getElementById('peTextBtn').className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-slate-700';
+    };
+    function p2Init() {
+      const c = document.getElementById('peCanvas'); if (c.dataset.p2) return; c.dataset.p2 = '1';
+      const wrap = c.parentElement, trash = trashEl(wrap);
+      const pos = e => { const r = c.getBoundingClientRect(); return { x: (e.clientX - r.left) * c.width / r.width, y: (e.clientY - r.top) * c.height / r.height }; };
+      c.addEventListener('pointerdown', e => {
+        e.preventDefault(); e.stopImmediatePropagation(); P2.ptrs[e.pointerId] = { x: e.clientX, y: e.clientY };
+        const ids = Object.keys(P2.ptrs);
+        if (ids.length === 2 && P2.drag) { const [a, b] = ids.map(i => P2.ptrs[i]); P2.drag.pd = Math.hypot(a.x - b.x, a.y - b.y); P2.drag.ps = P2.texts[P2.drag.i].s || 1; P2.drag.moved = true; return; }
+        if (ids.length > 1) return;
+        const p = pos(e), i = textHit(c.getContext('2d'), c.width, c.height, P2.texts, p.x, p.y);
+        try { c.setPointerCapture(e.pointerId); } catch (er) {}
+        if (i >= 0) { P2.drag = { i, sx: p.x, sy: p.y, ox: P2.texts[i].x, oy: P2.texts[i].y, moved: false }; return; }
+        if (P2.draw) { P2.cur = { c: PE.color, w: peWidth(), p: [[p.x, p.y]] }; P2.strokes.push(P2.cur); p2Render(); }
+      }, true);
+      c.addEventListener('pointermove', e => {
+        if (!P2.ptrs[e.pointerId]) return; e.preventDefault(); P2.ptrs[e.pointerId] = { x: e.clientX, y: e.clientY };
+        const d = P2.drag;
+        if (d) {
+          const ids = Object.keys(P2.ptrs);
+          if (ids.length === 2 && d.pd) { const [a, b] = ids.map(i => P2.ptrs[i]); P2.texts[d.i].s = Math.max(0.4, Math.min(4, d.ps * Math.hypot(a.x - b.x, a.y - b.y) / d.pd)); p2Render(); return; }
+          const p = pos(e); if (Math.hypot(p.x - d.sx, p.y - d.sy) > c.width / 80) d.moved = true;
+          if (!d.moved) return;
+          trash.classList.remove('hidden'); const ov = overTrash(trash, e); trash.style.transform = ov ? 'translateX(-50%) scale(1.3)' : 'translateX(-50%)'; d.ov = ov;
+          P2.texts[d.i].x = Math.max(0, Math.min(1, d.ox + (p.x - d.sx) / c.width)); P2.texts[d.i].y = Math.max(0, Math.min(1, d.oy + (p.y - d.sy) / c.height)); p2Render(); return;
+        }
+        if (P2.cur) { const p = pos(e); P2.cur.p.push([p.x, p.y]); p2Render(); }
+      }, true);
+      const end = e => {
+        delete P2.ptrs[e.pointerId]; if (Object.keys(P2.ptrs).length) return;
+        const d = P2.drag; P2.drag = null; trash.classList.add('hidden'); trash.style.transform = 'translateX(-50%)';
+        if (d) {
+          if (d.ov) { P2.texts.splice(d.i, 1); p2Push(); p2Render(); return; }
+          if (d.moved) { p2Push(); return; }
+          const it = P2.texts[d.i];
+          txOpen(it, r => { if (!r.t) { P2.texts.splice(d.i, 1); } else Object.assign(it, { t: r.t, color: r.color, s: r.s }); p2Push(); p2Render(); }, () => { P2.texts.splice(d.i, 1); p2Push(); p2Render(); });
+          return;
+        }
+        if (P2.cur) { P2.cur = null; p2Push(); }
+      };
+      c.addEventListener('pointerup', end, true); c.addEventListener('pointercancel', end, true);
+    }
+    editPhoto = function (file) {
+      return new Promise((resolve, reject) => {
+        const img = new Image(), u = URL.createObjectURL(file);
+        img.onload = () => {
+          const sc = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.getElementById('peCanvas'); PE.geo = null;
+          c.width = Math.max(1, Math.round(img.width * sc)); c.height = Math.max(1, Math.round(img.height * sc));
+          const b = document.createElement('canvas'); b.width = c.width; b.height = c.height; b.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
+          Object.assign(P2, { base: b, strokes: [], texts: [], geo: null, draw: false, hist: [], drag: null, cur: null, ptrs: {} });
+          p2Init(); p2Render(); p2Push(); PE.resolve = resolve; pePaintColors(); peSetMode('none');
+          document.getElementById('photoEditor').classList.remove('hidden');
+        };
+        img.onerror = () => { URL.revokeObjectURL(u); reject(new Error('bad')); };
+        img.src = u;
+      });
+    };
+    peAddCoords = function () {
+      const btn = document.getElementById('peGeoBtn');
+      if (!navigator.geolocation) { showAlertModal('الإحداثيات', 'الجهاز أو المتصفح ما بدعم تحديد الموقع.'); return; }
+      btn.disabled = true; btn.textContent = '⏳ لحظة...';
+      navigator.geolocation.getCurrentPosition(pos => {
+        btn.disabled = false; btn.textContent = '📍 إحداثية';
+        const { latitude: lat, longitude: lng, accuracy: acc } = pos.coords;
+        P2.geo = PE.geo = { lat: +lat.toFixed(6), lng: +lng.toFixed(6), acc: Math.round(acc || 0) }; p2Push(); p2Render();
+      }, err => {
+        btn.disabled = false; btn.textContent = '📍 إحداثية';
+        showAlertModal('الإحداثيات', err && err.code === 1 ? 'لازم تسمح للتطبيق يوصل للموقع من إعدادات الجوال أو المتصفح.' : 'ما قدرنا نحدد الموقع. تأكد إن الـ GPS شغال وجرب كمان مرة.');
+      }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 30000 });
+    };
+    {
+      const _pf = peFinish;
+      peFinish = function (ok) { document.getElementById('edAsk')?.classList.add('hidden'); txClose(); if (ok) p2Render(); return _pf(ok); };
+    }
+    // ===== v14: الفيديو: نفس طريقة الكتابة والسحب =====
+    veDraw = function (ctx, W, H, items) {
+      drawTexts(ctx, W, H, items.filter(i => !i.geo).map(i => ({ t: i.text, color: i.color, s: i.s, x: i.x, y: i.y })));
+      const g = items.find(i => i.geo); if (g) drawGeo(ctx, W, H, g.text);
+    };
+    veToggleText = function () {
+      document.getElementById('veTextRow').classList.add('hidden');
+      txOpen({ color: VE.color === '#ef4444' ? '#ffffff' : VE.color }, r => { if (!r.t) return; VE.items.push({ text: r.t, color: r.color, s: r.s, x: 0.5, y: 0.45 }); veRender(); });
+    };
+    veInit = function () {
+      const { c } = veEls(); if (c.dataset.v2) return; c.dataset.v2 = '1'; c.dataset.ready = '1';
+      const trash = trashEl(c.parentElement); let d = null;
+      const pos = e => { const r = c.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height }; };
+      const list = () => VE.items.filter(i => !i.geo).map(i => ({ t: i.text, s: i.s, x: i.x, y: i.y }));
+      c.addEventListener('pointerdown', e => {
+        e.preventDefault(); const p = pos(e), tl = list(), ti = textHit(c.getContext('2d'), c.width, c.height, tl, p.x * c.width, p.y * c.height);
+        if (ti < 0) return; const it = VE.items.filter(i => !i.geo)[ti];
+        try { c.setPointerCapture(e.pointerId); } catch (er) {}
+        d = { it, sx: p.x, sy: p.y, ox: it.x, oy: it.y, moved: false };
+      });
+      c.addEventListener('pointermove', e => {
+        if (!d) return; e.preventDefault(); const p = pos(e);
+        if (Math.hypot(p.x - d.sx, p.y - d.sy) > 0.012) d.moved = true; if (!d.moved) return;
+        trash.classList.remove('hidden'); d.ov = overTrash(trash, e); trash.style.transform = d.ov ? 'translateX(-50%) scale(1.3)' : 'translateX(-50%)';
+        d.it.x = Math.max(0, Math.min(1, d.ox + p.x - d.sx)); d.it.y = Math.max(0, Math.min(1, d.oy + p.y - d.sy)); veRender();
+      });
+      const end = () => {
+        const x = d; d = null; trash.classList.add('hidden'); if (!x) return;
+        if (x.ov) { VE.items = VE.items.filter(i => i !== x.it); veRender(); return; }
+        if (x.moved) return;
+        txOpen({ t: x.it.text, color: x.it.color, s: x.it.s || 1 }, r => { if (!r.t) VE.items = VE.items.filter(i => i !== x.it); else Object.assign(x.it, { text: r.t, color: r.color, s: r.s }); veRender(); }, () => { VE.items = VE.items.filter(i => i !== x.it); veRender(); });
+      };
+      c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end);
+      const box = document.getElementById('veColors'); box.innerHTML = '';
+    };
+    {
+      const _vf = veFinish;
+      veFinish = function (ok) { document.getElementById('edAsk')?.classList.add('hidden'); txClose(); return _vf(ok); };
+    }
+    // ===== v14: الكتابة بالصوت: بتسمعك، وبتعرضلك النص قبل ما يدخل =====
+    const DICT = { rec: null, target: '', fin: '', live: false, stage: '' };
+    function dictUI() {
+      let el = document.getElementById('dxDict');
+      if (!el) { el = document.createElement('div'); el.id = 'dxDict'; el.className = 'hidden fixed inset-0 z-[320] bg-slate-900/70 flex items-end sm:items-center justify-center p-3'; document.body.appendChild(el); }
+      return el;
+    }
+    function dictRender(interim) {
+      const el = dictUI();
+      if (DICT.stage === 'listen') {
+        el.innerHTML = `<div class="w-full max-w-md rounded-2xl bg-white p-4 space-y-3 text-center"><div class="flex items-center justify-center gap-2"><span class="relative flex w-14 h-14"><span class="absolute inline-flex w-full h-full rounded-full bg-red-400 opacity-75 animate-ping"></span><span class="relative inline-flex w-14 h-14 rounded-full bg-red-600 text-white text-2xl items-center justify-center">🎙️</span></span></div><div class="text-sm font-extrabold text-red-700">عم بسمعك... احكي</div><div id="dictLive" class="min-h-[48px] rounded-xl bg-slate-50 border border-slate-200 p-2.5 text-sm font-bold text-slate-800 text-right">${escapeHtml((DICT.fin + ' ' + (interim || '')).trim()) || '<span class="text-slate-400">النص بيبين هون وإنت بتحكي</span>'}</div><div class="grid grid-cols-2 gap-2"><button type="button" onclick="dictClose()" class="py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-extrabold">إلغاء</button><button type="button" onclick="dictStop()" class="py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-extrabold">✅ خلصت</button></div></div>`;
+      } else {
+        el.innerHTML = `<div class="w-full max-w-md rounded-2xl bg-white p-4 space-y-3"><div class="text-sm font-extrabold text-slate-900">راجع النص قبل ما يدخل على الملاحظات</div><textarea id="dictTxt" rows="4" dir="auto" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold">${escapeHtml(DICT.fin.trim())}</textarea><p class="text-[11px] font-bold text-slate-500">بتقدر تعدّل عليه. اكبس «تم» عشان يدخل.</p><div class="grid grid-cols-3 gap-2"><button type="button" onclick="dictClose()" class="py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-extrabold">إلغاء</button><button type="button" onclick="dictStart()" class="py-2.5 rounded-xl bg-rose-600 text-white text-sm font-extrabold">🎙️ أعيد</button><button type="button" onclick="dictInsert()" class="py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-extrabold">✅ تم</button></div></div>`;
+      }
+      el.classList.remove('hidden');
+    }
+    function dictStart() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) { showAlertModal('الكتابة بالصوت', 'الكتابة بالصوت مش مدعومة بهالمتصفح. جرب Chrome.'); return; }
+      try { DICT.rec && DICT.rec.abort(); } catch (e) {}
+      DICT.fin = ''; DICT.stage = 'listen'; DICT.live = true; dictRender('');
+      const go = () => {
+        const rec = new SR(); DICT.rec = rec; rec.lang = 'ar-PS'; rec.interimResults = true; rec.continuous = true;
+        rec.onresult = e => { let it = ''; for (let i = e.resultIndex; i < e.results.length; i++) { const r = e.results[i]; if (r.isFinal) DICT.fin = (DICT.fin + ' ' + r[0].transcript).trim(); else it += r[0].transcript; } const lv = document.getElementById('dictLive'); if (lv && DICT.stage === 'listen') lv.textContent = (DICT.fin + ' ' + it).trim(); };
+        rec.onerror = ev => { if (ev && (ev.error === 'not-allowed' || ev.error === 'service-not-allowed')) { DICT.live = false; dictClose(); showAlertModal('الميكروفون', 'لازم تسمح للتطبيق يستعمل الميكروفون من إعدادات المتصفح.'); } };
+        rec.onend = () => { if (DICT.live && DICT.stage === 'listen') { try { go(); } catch (e) {} } };
+        rec.start();
+      };
+      try { go(); } catch (e) { DICT.live = false; dictClose(); showAlertModal('الميكروفون', 'تعذر تشغيل الميكروفون.'); }
+    }
+    function dictStop() {
+      DICT.live = false; const lv = document.getElementById('dictLive'); if (lv && lv.textContent && !DICT.fin) DICT.fin = lv.textContent.replace('النص بيبين هون وإنت بتحكي', '');
+      try { DICT.rec && DICT.rec.stop(); } catch (e) {}
+      setTimeout(() => { DICT.stage = 'review'; dictRender(); }, 350);
+    }
+    function dictClose() { DICT.live = false; DICT.stage = ''; try { DICT.rec && DICT.rec.abort(); } catch (e) {} document.getElementById('dxDict')?.classList.add('hidden'); }
+    function dictInsert() {
+      const t = (document.getElementById('dictTxt')?.value || '').trim(), ta = document.getElementById(DICT.target);
+      if (t && ta) { ta.value = ta.value ? ta.value.trim() + ' ' + t : t; ta.dispatchEvent(new Event('input', { bubbles: true })); }
+      dictClose(); if (t) dxToast('✅ انضاف النص');
+    }
+    startDictation = function (targetId) { DICT.target = targetId; dictStart(); };
+    // ===== v14: التقييم العام أول سؤال، وحواف الشاشة بتتلوّن =====
+    function paintFrame() {
+      let f = document.getElementById('compFrame');
+      if (!f) { f = document.createElement('div'); f.id = 'compFrame'; f.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:30;transition:box-shadow .25s'; document.body.appendChild(f); }
+      const col = formIsOpen() ? ({ 'مطابق': '22,163,74', 'غير مطابق': '220,38,38', 'مطابق بحاجة إلى بعض التصويب': '217,119,6' }[formComplianceValue] || '') : '';
+      f.style.boxShadow = col ? `inset 0 0 0 6px rgba(${col},0.95), inset 0 0 40px 10px rgba(${col},0.35)` : 'none';
+    }
+    {
+      const _soc = selectOverallCompliance;
+      selectOverallCompliance = function (v) { _soc(v); paintFrame(); };
+      const _oifi14 = openInspectionFormInternal;
+      openInspectionFormInternal = function (a) {
+        const cw = document.getElementById('formComplianceButtons')?.parentElement, box = document.getElementById('isamCustomFieldsBox');
+        if (cw && box && box.contains(cw)) box.before(cw);
+        _oifi14(a);
+        if (cw && box && isIsamFilterType(normalizeInspectionTypeName(a.inspectionType || currentManualInspectionType || ''))) { const g = box.firstElementChild; if (g) g.after(cw); cw.classList.remove('hidden'); }
+        paintFrame();
+      };
+      new MutationObserver(paintFrame).observe(document.getElementById('inspectionFormSection'), { attributes: true, attributeFilter: ['class'] });
+    }
+    // ===== v14: صور الإكسل: زر «عرض الصور» بيفتح الصور مصغرة =====
+    function openExcelPics(sid) {
+      const s = findSampleById(sid), pics = (s && s.extraDetails && s.extraDetails.excelPics) || []; if (!pics.length) return;
+      let g = document.getElementById('xpGal');
+      if (!g) { g = document.createElement('div'); g.id = 'xpGal'; g.className = 'hidden fixed inset-0 z-[250] bg-white flex flex-col'; document.body.appendChild(g); }
+      g.innerHTML = `<div class="shrink-0 bg-slate-900 text-white px-3 py-2 flex items-center justify-between"><span class="text-sm font-extrabold">🖼️ صور العينة #${escapeHtml(s.lookupNumber)} (${pics.length})</span><button type="button" onclick="document.getElementById('xpGal').classList.add('hidden')" class="px-3 py-1.5 rounded-xl bg-white/15 text-xs font-extrabold">← رجوع</button></div><div class="flex-1 overflow-auto p-2"><div class="grid grid-cols-3 sm:grid-cols-4 gap-1.5">${pics.map(id => `<img data-pid="${escapeAttr(id)}" alt="" onclick="if(this.src)openPhotoViewer(this.src)" class="w-full aspect-square object-cover rounded-lg border border-slate-300 bg-slate-100 cursor-pointer" />`).join('')}</div><p class="text-[11px] font-bold text-slate-500 text-center mt-2">اكبس على أي صورة لتكبرها</p></div>`;
+      g.classList.remove('hidden'); fillPhotoThumbs(g);
+    }
+    // ===== v14: حفظ وإرسال أسرع =====
+    syncPush = async function (st) {
+      if (!DB) { setSyncBadge(); return false; }
+      const cur = flatState(st), pend = loadPend();
+      for (const id of Object.keys(pend.u)) if (cur[id]) dirty[id] = cur[id];
+      for (const id of Object.keys(pend.d)) if (!cur[id]) delDirty[id] = 1;
+      if (window.LAST_RECS_SNAP) for (const [id, x] of Object.entries(cur)) if (lastRec[id] !== x.j) dirty[id] = x;
+      for (const id of Object.keys(dirty)) if (!cur[id]) delete dirty[id];
+      for (const id of Object.keys(lastRec)) if (!cur[id]) delDirty[id] = 1;
+      setSyncBadge();
+      if (!navigator.onLine) return false;
+      const pool = async (arr, n, fn) => { let k = 0; await Promise.all(Array.from({ length: Math.min(n, arr.length) }, async () => { while (k < arr.length) { const x = arr[k++]; try { await fn(x); } catch (e) { console.error(e); } } })); };
+      try {
+        await pool(Object.entries(dirty), 6, async ([id, x]) => { await TO(DB.doc('recs/' + id).set(x)); lastRec[id] = x.j; if (dirty[id] === x) delete dirty[id]; const p = loadPend(); delete p.u[id]; savePend(p); });
+        await pool(Object.keys(delDirty), 6, async id => { await TO(DB.doc('recs/' + id).delete()); delete lastRec[id]; delete delDirty[id]; const p = loadPend(); delete p.d[id]; savePend(p); });
+        setSyncBadge();
+        await pool([...picQ], 3, async id => { const d = await idbGet(id); if (d) await putPic(id, d); picQ = picQ.filter(x => x !== id); localStorage.setItem('dx_pq', JSON.stringify(picQ)); });
+        lastOk = Date.now();
+      } catch (e) { console.error(e); }
+      const sess = loadSession();
+      if (sess && sess.role === 'admin') await authPush(loadAuthConfig());
+      setSyncBadge();
+      return !Object.keys(dirty).length && !Object.keys(delDirty).length && !picQ.length;
+    };
+    {
+      let SAVING = false;
+      const _sif14 = saveInspectionForm;
+      saveInspectionForm = async function () {
+        if (SAVING) return; SAVING = true;
+        const btn = document.querySelector('button[onclick="saveInspectionForm()"]'), old = btn && btn.innerHTML;
+        if (btn) { btn.disabled = true; btn.innerHTML = '⏳ جاري الحفظ...'; }
+        await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
+        try { const r = await _sif14.apply(this, arguments); if (!SAVE_AS_DRAFT && !document.getElementById('generatedSummaryBox').classList.contains('hidden')) dxToast('✅ انحفظت العينة، وعم تنبعت بالخلفية'); return r; }
+        finally { SAVING = false; if (btn) { btn.disabled = false; btn.innerHTML = old; } }
       };
     }
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
