@@ -86,6 +86,29 @@
       <canvas id="peCanvas" style="touch-action:none;max-width:100%;max-height:100%" class="bg-white"></canvas>
     </div>
   </div>
+  <div id="videoEditor" class="hidden fixed inset-0 z-[60] bg-slate-950 flex flex-col">
+    <div class="flex flex-wrap items-center gap-1.5 p-2 bg-slate-900 text-white">
+      <div class="flex flex-col gap-1">
+        <button type="button" onclick="veToggleText()" class="px-3 py-1.5 rounded-lg bg-white text-slate-900 text-xs font-extrabold">🔤 كتابة</button>
+        <button type="button" id="veGeoBtn" onclick="veAddCoords()" class="px-3 py-1.5 rounded-lg bg-sky-700 text-xs font-extrabold">📍 إحداثية</button>
+      </div>
+      <div id="veColors" class="flex items-center gap-1"></div>
+      <button type="button" onclick="veUndo()" class="px-3 py-1.5 rounded-lg bg-slate-700 text-xs font-extrabold">↩️ تراجع</button>
+      <span class="flex-1"></span>
+      <button type="button" onclick="veFinish(false)" class="px-3 py-1.5 rounded-lg bg-slate-700 text-xs font-extrabold">إلغاء الفيديو</button>
+      <button type="button" id="veSaveBtn" onclick="veFinish(true)" class="px-4 py-1.5 rounded-lg bg-emerald-600 text-xs font-extrabold">✅ حفظ</button>
+    </div>
+    <div id="veTextRow" class="hidden flex items-center gap-1.5 p-2 bg-slate-800">
+      <input id="veTextInput" type="text" placeholder="اكتب النص، وبعدين اكبس على الفيديو مكان ما بدك تحطه" class="flex-1 rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-900" />
+    </div>
+    <div id="veStatus" class="hidden p-2 bg-amber-500 text-slate-950 text-xs font-extrabold text-center"></div>
+    <div class="flex-1 overflow-auto flex items-center justify-center p-2">
+      <div class="relative inline-block max-w-full max-h-full">
+        <video id="veVideo" playsinline muted loop class="block max-w-full" style="max-height:75vh"></video>
+        <canvas id="veOverlay" class="absolute inset-0 w-full h-full" style="touch-action:none"></canvas>
+      </div>
+    </div>
+  </div>
   <!-- نافذة الإعدادات والمزامنة وإدارة الموظفين (لحساب ديركوم) -->
   <div id="adminSyncModal" class="hidden fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
     <div class="w-full max-w-2xl rounded-2xl bg-white border border-slate-200 shadow-2xl p-4 sm:p-6 space-y-5 my-auto max-h-[92vh] overflow-y-auto">
@@ -106,6 +129,7 @@
         <input id="syncEmailInput2" type="email" placeholder="إيميل ثاني (اختياري)" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-900" />
         <p id="syncStatusLabel" class="text-[11px] font-bold text-emerald-700"></p>
       </div>
+      <div id="adminCleanupBox"></div>
       <!-- النسخ الاحتياطي -->
       <div class="rounded-xl border border-violet-200 bg-violet-50/50 p-3.5 space-y-2.5">
         <div class="text-xs font-extrabold text-violet-950">💾 النسخة الاحتياطية (باكب)</div>
@@ -660,11 +684,12 @@
           <div class="flex flex-wrap items-center justify-between gap-2">
             <label for="formAttachmentsInput" class="text-xs font-extrabold text-slate-800">
               إرفاق صور <span id="attachmentRequiredStar" class="hidden text-red-600">*</span>
-              <span class="text-[11px] font-semibold text-slate-500">(حتى 10 صور، حد أقصى 100 MB للصورة)</span>
+              <span class="text-[11px] font-semibold text-slate-500">(حتى 10 صور أو فيديوهات، الفيديو لحد <span class="vidMaxSec">20</span> ثانية)</span>
             </label>
             <div class="flex flex-wrap gap-1.5">
               <label class="px-3 py-1.5 rounded-lg bg-blue-900 text-white text-xs font-extrabold cursor-pointer">📷 تصوير<input type="file" accept="image/*" capture="environment" onchange="handleAttachmentsChange(event)" class="hidden" /></label>
               <label class="px-3 py-1.5 rounded-lg bg-slate-700 text-white text-xs font-extrabold cursor-pointer">🖼️ من المعرض<input type="file" accept="image/*" multiple onchange="handleAttachmentsChange(event)" class="hidden" /></label>
+              <label class="px-3 py-1.5 rounded-lg bg-rose-700 text-white text-xs font-extrabold cursor-pointer">🎥 فيديو<input id="formVideoInput" type="file" accept="video/*" capture="environment" onchange="handleVideoChange(event)" class="hidden" /></label>
             </div>
             <input id="formAttachmentsInput" type="file" accept="image/*" multiple onchange="handleAttachmentsChange(event)" style="display:none" class="text-xs font-bold file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:bg-blue-900 file:text-white file:font-extrabold" />
           </div>
@@ -1051,6 +1076,7 @@
       const inp = 'w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold';
       const em = localStorage.getItem(empEmailKey(_s.inspectorName)) || '';
       document.getElementById('customModalTitle').textContent = '⚙️ الإعدادات';
+      setTimeout(() => { const b = document.getElementById('customModalBody'); if (b && !b.querySelector('#cleanupYear')) { b.insertAdjacentHTML('beforeend', '<div class="mt-3">' + cleanupSectionHtml() + '</div>'); cleanupFillMonths(); } }, 0);
       document.getElementById('customModalBody').innerHTML = `<div class="space-y-1.5"><div class="text-xs font-extrabold text-blue-950">📧 إيميل المزامنة</div><input id="empEmailIn" type="email" dir="ltr" value="${escapeAttr(em)}" placeholder="name@example.com" class="${inp}" /><p id="empEmailMsg" class="text-xs font-bold text-red-700"></p><p class="text-[11px] text-slate-500">${DB ? '✅ المزامنة السحابية متصلة.' : '⚠️ المزامنة غير متصلة: تأكد من الإنترنت.'}</p></div><div class="space-y-1.5 pt-2 border-t border-slate-200"><div class="text-xs font-extrabold text-blue-950">🔐 تغيير كلمة السر</div><input id="stOld" type="password" placeholder="كلمة السر الحالية" class="${inp}" /><input id="stNew" type="password" placeholder="كلمة السر الجديدة" class="${inp}" /><p id="stMsg" class="text-xs font-bold text-red-700"></p></div>`;
       document.getElementById('customModalActions').innerHTML = '<button type="button" onclick="closeCustomModal()" class="px-3 py-2 rounded-xl bg-slate-100 text-xs font-extrabold">إغلاق</button><button type="button" onclick="saveEmpEmail()" class="px-3 py-2 rounded-xl bg-emerald-700 text-white text-xs font-extrabold">حفظ الإيميل</button><button type="button" onclick="saveMyPassword()" class="px-4 py-2 rounded-xl bg-blue-900 text-white text-xs font-extrabold">تغيير كلمة السر</button>';
       document.getElementById('customModalBackdrop').classList.remove('hidden');
@@ -1130,6 +1156,7 @@
       if (!session || session.role !== 'admin') return;
       const auth = loadAuthConfig();
       document.getElementById('syncEmailInput').value = loadSyncEmail();
+      document.getElementById('adminCleanupBox').innerHTML = cleanupSectionHtml(); cleanupFillMonths();
       document.getElementById('syncEmailInput2').value = localStorage.getItem('diracom_sync_email2_v1') || '';
       document.getElementById('diracomNewPassInput').value = '';
       document.getElementById('newEmployeeNameInput').value = '';
@@ -2391,7 +2418,7 @@
       }
       box.innerHTML = formAttachments.map((att, idx) => `
         <div class="relative w-24 h-24 rounded-xl overflow-hidden border-2 border-slate-200 bg-slate-100 shadow-sm">
-          ${att.id ? `<img data-pid="${escapeAttr(att.id)}" alt="..." class="w-full h-full object-cover" />` : `<span class="text-[10px] p-1 block">${escapeHtml(att.name)}</span>`}
+          ${att.id ? (att.kind === 'video' ? `<video data-vid="${escapeAttr(att.id)}" muted playsinline preload="metadata" class="w-full h-full object-cover bg-black"></video><span class="pointer-events-none absolute inset-0 flex items-center justify-center text-white text-2xl drop-shadow">▶️</span>` : `<img data-pid="${escapeAttr(att.id)}" alt="..." class="w-full h-full object-cover" />`) : `<span class="text-[10px] p-1 block">${escapeHtml(att.name)}</span>`}
           <button type="button" onclick="event.stopPropagation();removeAttachmentAt(${idx})" class="absolute top-1 left-1 w-6 h-6 rounded-full bg-red-600 text-white text-xs font-extrabold shadow">✕</button>
         </div>
       `).join('');
@@ -2755,7 +2782,7 @@
         sheetRows.forEach((r, i) => {
           const row = ws.addRow(headers.map(h => r[h] ?? ''));
           const pics = (insList[i].attachments || []).filter(a => a.id);
-          pics.forEach((a, k) => { const c = row.getCell(headers.length + k + 1); c.value = { text: '📷 صورة ' + (k + 1), hyperlink: PHOTO_PAGE_URL + '#' + a.id }; c.font = { color: { argb: 'FF1D4ED8' }, underline: true, name: 'Arial', size: 10 }; });
+          pics.forEach((a, k) => { const c = row.getCell(headers.length + k + 1); c.value = { text: (a.kind === 'video' ? '🎥 فيديو ' : '📷 صورة ') + (k + 1), hyperlink: PHOTO_PAGE_URL + '#' + a.id }; c.font = { color: { argb: 'FF1D4ED8' }, underline: true, name: 'Arial', size: 10 }; });
           row.eachCell({ includeEmpty: true }, (c, col) => {
             c.border = border; c.alignment = { vertical: 'top', horizontal: 'right', wrapText: true };
             if (!c.font || !c.font.underline) c.font = { name: 'Arial', size: 10 };
@@ -2906,6 +2933,80 @@
     }
     let picQ = (() => { try { return JSON.parse(localStorage.getItem('dx_pq') || '[]'); } catch (e) { return []; } })();
     const IDB = new Promise(r => { try { const q = indexedDB.open('dx_photos', 1); q.onupgradeneeded = () => q.result.createObjectStore('p'); q.onsuccess = () => r(q.result); q.onerror = () => r(null); } catch (e) { r(null); } });
+    async function idbDel(k) { const d = await IDB; if (!d) return; return new Promise(r => { const tx = d.transaction('p', 'readwrite'); tx.objectStore('p').delete(k); tx.oncomplete = () => r(); tx.onerror = () => r(); }); }
+    // ===== توفير المساحة: حذف صور/بيانات حسب السنة والشهر =====
+    function cleanupSectionHtml() {
+      const keys = Object.keys(loadState().months || {}).filter(k => /^\d{4}-\d{2}$/.test(k)).sort();
+      const years = [...new Set(keys.map(k => k.slice(0, 4)))];
+      const sel = 'rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-bold text-slate-900';
+      const isAdm = (loadSession() || {}).role === 'admin';
+      return `<div class="rounded-xl border border-red-200 bg-red-50/60 p-3.5 space-y-2.5">
+        <div class="text-xs font-extrabold text-red-900">🧹 توفير المساحة</div>
+        <p class="text-[11px] font-semibold text-slate-600">${isAdm ? 'بيحذف من كل الموظفين' : 'بيحذف من بياناتك إنت بس'}، من التطبيق ومن قاعدة البيانات على جوجل. الحذف نهائي.</p>
+        ${years.length ? `<div class="flex flex-wrap gap-2">
+          <select id="cleanupYear" onchange="cleanupFillMonths()" class="${sel}">${years.map(y => `<option value="${y}">${y}</option>`).join('')}</select>
+          <select id="cleanupMonth" class="${sel}"></select>
+          <select id="cleanupWhat" class="${sel}"><option value="media">الصور والفيديوهات بس</option><option value="all">كل البيانات (العينات والفحوصات والملفات والصور)</option></select>
+          <button type="button" onclick="cleanupPreview()" class="px-4 py-2 rounded-xl bg-red-700 hover:bg-red-600 text-white text-xs font-extrabold">🗑️ حذف</button>
+        </div><p id="cleanupMsg" class="text-[11px] font-bold text-red-800"></p>` : '<p class="text-[11px] font-bold text-slate-500">ما في بيانات محفوظة.</p>'}
+      </div>`;
+    }
+    function cleanupFillMonths() {
+      const y = document.getElementById('cleanupYear')?.value, m = document.getElementById('cleanupMonth'); if (!y || !m) return;
+      const keys = Object.keys(loadState().months || {}).filter(k => k.startsWith(y + '-')).sort();
+      m.innerHTML = `<option value="">كل سنة ${y}</option>` + keys.map(k => `<option value="${k}">${monthLabel(k)}</option>`).join('');
+    }
+    document.addEventListener('focusin', e => { if (e.target && e.target.id === 'cleanupMonth' && !e.target.options.length) cleanupFillMonths(); });
+    function cleanupTargets() {
+      const y = document.getElementById('cleanupYear').value, m = document.getElementById('cleanupMonth').value, what = document.getElementById('cleanupWhat').value;
+      const st = loadState(), keys = Object.keys(st.months || {}).filter(k => m ? k === m : k.startsWith(y + '-'));
+      const atts = [];
+      keys.forEach(k => { const ms = st.months[k]; (ms.inspections || []).forEach(i => (i.attachments || []).forEach(a => { if (a.id) atts.push(a); })); (ms.samples || []).forEach(sm => ((sm.draft && sm.draft.attachments) || []).forEach(a => { if (a.id) atts.push(a); })); });
+      const recs = keys.reduce((n, k) => n + (st.months[k].samples || []).length + (st.months[k].inspections || []).length, 0);
+      return { keys, what, atts, recs, label: m ? monthLabel(m) : 'سنة ' + y, mb: atts.reduce((n, a) => n + (Number(a.sizeMb) || 0), 0) };
+    }
+    function cleanupPreview() {
+      if (!document.getElementById('cleanupMonth').options.length) cleanupFillMonths();
+      const t = cleanupTargets();
+      if (!t.keys.length) { document.getElementById('cleanupMsg').textContent = 'ما في بيانات بهالفترة.'; return; }
+      if (t.what === 'media' && !t.atts.length) { document.getElementById('cleanupMsg').textContent = 'ما في صور أو فيديوهات بهالفترة.'; return; }
+      if (DB && !navigator.onLine) { document.getElementById('cleanupMsg').textContent = 'لازم يكون في إنترنت عشان ينحذفوا من جوجل كمان.'; return; }
+      window.CLEANUP_T = t;
+      if (typeof closeAdminSyncModal === 'function') closeAdminSyncModal();
+      document.getElementById('customModalTitle').textContent = '🗑️ تأكيد الحذف';
+      document.getElementById('customModalBody').innerHTML = `<div class="space-y-2 text-xs font-bold text-slate-800">
+        <p>الفترة: <b dir="ltr">${escapeHtml(t.label)}</b></p>
+        <p>${t.what === 'all' ? `رح ينحذف <b>كل شي</b>: ${t.recs} عينة وفحص، و${t.atts.length} صورة/فيديو.` : `رح ينحذف ${t.atts.length} صورة/فيديو، والفحوصات بتضل.`}</p>
+        <p>المساحة اللي رح تتوفر تقريباً: <b>${t.mb.toFixed(1)} MB</b></p>
+        <p class="text-red-700">الحذف نهائي من التطبيق ومن جوجل، وما بيرجع.</p></div>`;
+      document.getElementById('customModalActions').innerHTML = '<button type="button" onclick="closeCustomModal()" class="px-3 py-2 rounded-xl bg-slate-100 text-xs font-extrabold">إلغاء</button><button type="button" id="cleanupGo" onclick="cleanupRun()" class="px-3 py-2 rounded-xl bg-red-700 text-white text-xs font-extrabold">نعم، احذف</button>';
+      document.getElementById('customModalBackdrop').classList.remove('hidden');
+    }
+    async function deletePicEverywhere(id) {
+      await idbDel(id); picQ = picQ.filter(x => x !== id); localStorage.setItem('dx_pq', JSON.stringify(picQ));
+      if (!DB) return;
+      const x = (await TOL(DB.doc('pics/' + id).get())).data() || {};
+      for (let i = 0; i < (x.n || 0); i++) await TOL(DB.doc('pics/' + id + '_c' + i).delete());
+      await TOL(DB.doc('pics/' + id).delete());
+    }
+    async function cleanupRun() {
+      const t = window.CLEANUP_T; if (!t) return;
+      const btn = document.getElementById('cleanupGo'); btn.disabled = true;
+      let done = 0, failed = 0;
+      for (const a of t.atts) { btn.textContent = `⏳ ${done + 1}/${t.atts.length}`; try { await deletePicEverywhere(a.id); done++; } catch (e) { failed++; } }
+      const st = loadState();
+      if (t.what === 'all') t.keys.forEach(k => { delete st.months[k]; });
+      else {
+        const gone = new Set(t.atts.map(a => a.id));
+        t.keys.forEach(k => { const ms = st.months[k]; if (!ms) return;
+          const fix = list => (list || []).forEach(a => { if (a.id && gone.has(a.id)) { delete a.id; a.removed = true; } });
+          (ms.inspections || []).forEach(i => fix(i.attachments)); (ms.samples || []).forEach(sm => sm.draft && fix(sm.draft.attachments)); });
+      }
+      saveState(st); await syncPush(st);
+      if (typeof refreshAllViews === 'function') refreshAllViews();
+      window.CLEANUP_T = null;
+      showAlertModal('تم الحذف', `${t.what === 'all' ? 'انحذفت كل بيانات ' : 'انحذفت صور وفيديوهات '}${t.label}. (${done} ملف${failed ? `، وفشل ${failed}، جرّب كمان مرة` : ''})`);
+    }
     async function idbGet(k) { const d = await IDB; if (!d) return null; return new Promise(r => { const q = d.transaction('p').objectStore('p').get(k); q.onsuccess = () => r(q.result || null); q.onerror = () => r(null); }); }
     async function idbSet(k, v) { const d = await IDB; if (!d) return; return new Promise(r => { const tx = d.transaction('p', 'readwrite'); tx.objectStore('p').put(v, k); tx.oncomplete = () => r(); tx.onerror = () => r(); }); }
     function compressImg(file) {
@@ -2957,11 +3058,28 @@
         im.addEventListener('dblclick', () => { const z = im.dataset.z === '1'; im.dataset.z = z ? '' : '1'; im.className = z ? 'max-w-full max-h-full object-contain select-none' : 'max-w-none select-none'; v.querySelector('#pvScroll').classList.toggle('items-center', z); v.querySelector('#pvScroll').classList.toggle('justify-center', z); });
       }
       const im = v.querySelector('#pvImg'); im.dataset.z = ''; im.className = 'max-w-full max-h-full object-contain select-none';
+      const pv = v.querySelector('#pvVid'); if (pv) { pv.pause(); pv.classList.add('hidden'); }
       const sc = v.querySelector('#pvScroll'); sc.classList.add('items-center', 'justify-center');
       im.src = src; v.classList.remove('hidden');
     }
-    function closePhotoViewer() { const v = document.getElementById('photoViewer'); if (v) { v.classList.add('hidden'); v.querySelector('#pvImg').src = ''; } }
+    function closePhotoViewer() { const v = document.getElementById('photoViewer'); if (v) { v.classList.add('hidden'); v.querySelector('#pvImg').src = ''; const pv = v.querySelector('#pvVid'); if (pv) pv.pause(); } }
+    function dataUrlToBlobUrl(d) {
+      const i = d.indexOf(','), mime = d.slice(5, d.indexOf(';')), bin = atob(d.slice(i + 1)), u8 = new Uint8Array(bin.length);
+      for (let k = 0; k < bin.length; k++) u8[k] = bin.charCodeAt(k);
+      return URL.createObjectURL(new Blob([u8], { type: mime }));
+    }
+    function openVideoViewer(url) {
+      openPhotoViewer('data:,'); const v = document.getElementById('photoViewer');
+      v.querySelector('#pvImg').classList.add('hidden');
+      let vv = v.querySelector('#pvVid'); if (!vv) { vv = document.createElement('video'); vv.id = 'pvVid'; vv.controls = true; vv.playsInline = true; vv.className = 'max-w-full max-h-full'; v.querySelector('#pvScroll').appendChild(vv); }
+      vv.classList.remove('hidden'); vv.src = url; vv.play().catch(() => {});
+    }
     function fillPhotoThumbs(root) {
+      (root || document).querySelectorAll('video[data-vid]:not([data-filled])').forEach(async vd => {
+        vd.dataset.filled = '1'; const d = await getPhoto(vd.dataset.vid); if (!d) return;
+        const url = dataUrlToBlobUrl(d); vd.src = url + '#t=0.1';
+        if (!vd.controls) { vd.parentElement.onclick = () => openVideoViewer(url); vd.parentElement.classList.add('cursor-pointer'); }
+      });
       (root || document).querySelectorAll('img[data-pid]:not([data-filled])').forEach(async im => {
         im.dataset.filled = '1'; const d = await getPhoto(im.dataset.pid);
         if (d) { im.src = d; im.onclick = () => openPhotoViewer(d); im.classList.add('cursor-zoom-in'); } else { im.alt = 'الصورة غير متوفرة بعد'; }
@@ -3166,6 +3284,114 @@
         showAlertModal('الإحداثيات', err && err.code === 1 ? 'لازم تسمح للتطبيق يوصل للموقع من إعدادات الجوال أو المتصفح.' : 'ما قدرنا نحدد الموقع. تأكد إن الـ GPS شغال وجرب كمان مرة.');
       }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 30000 });
     }
+    // ===== فيديو: كتابة + إحداثية =====
+    const VIDEO_MAX_SEC = 20;
+    const VE = { items: [], color: '#ef4444', textMode: false, file: null, url: '', resolve: null, geo: null };
+    function veEls() { return { v: document.getElementById('veVideo'), c: document.getElementById('veOverlay') }; }
+    function veDraw(ctx, W, H, items) {
+      items.forEach(it => {
+        const fs = Math.max(14, Math.round(Math.max(W, H) / (it.geo ? 30 : 18)));
+        ctx.font = `800 ${fs}px Arial, sans-serif`; ctx.textBaseline = 'middle';
+        if (it.geo) {
+          ctx.textAlign = 'left'; ctx.direction = 'ltr'; const h = Math.round(fs * 1.9);
+          ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(0, H - h, Math.min(W, ctx.measureText(it.text).width + fs * 1.2), h);
+          ctx.fillStyle = '#ffffff'; ctx.fillText(it.text, Math.round(fs * 0.6), H - h / 2);
+        } else {
+          ctx.textAlign = 'center'; ctx.lineWidth = Math.max(2, fs / 8); ctx.strokeStyle = it.color === '#000000' ? '#ffffff' : '#000000';
+          ctx.strokeText(it.text, it.x * W, it.y * H); ctx.fillStyle = it.color; ctx.fillText(it.text, it.x * W, it.y * H);
+        }
+      });
+    }
+    function veRender() {
+      const { v, c } = veEls(); if (!v.videoWidth) return;
+      c.width = v.videoWidth; c.height = v.videoHeight; const ctx = c.getContext('2d'); ctx.clearRect(0, 0, c.width, c.height); veDraw(ctx, c.width, c.height, VE.items);
+    }
+    function veToggleText() { VE.textMode = true; document.getElementById('veTextRow').classList.remove('hidden'); document.getElementById('veTextInput').focus(); }
+    function veUndo() { VE.items.pop(); if (!VE.items.some(i => i.geo)) VE.geo = null; veRender(); }
+    function veStatus(t) { const el = document.getElementById('veStatus'); el.textContent = t || ''; el.classList.toggle('hidden', !t); }
+    function veAddCoords() {
+      const btn = document.getElementById('veGeoBtn');
+      if (!navigator.geolocation) { showAlertModal('الإحداثيات', 'الجهاز أو المتصفح ما بدعم تحديد الموقع.'); return; }
+      btn.disabled = true; btn.textContent = '⏳ لحظة...';
+      navigator.geolocation.getCurrentPosition(pos => {
+        btn.disabled = false; btn.textContent = '📍 إحداثية';
+        VE.geo = { lat: +pos.coords.latitude.toFixed(6), lng: +pos.coords.longitude.toFixed(6), acc: Math.round(pos.coords.accuracy || 0) };
+        VE.items = VE.items.filter(i => !i.geo); VE.items.push({ geo: true, text: `📍 ${VE.geo.lat}, ${VE.geo.lng}` }); veRender();
+      }, err => {
+        btn.disabled = false; btn.textContent = '📍 إحداثية';
+        showAlertModal('الإحداثيات', err && err.code === 1 ? 'لازم تسمح للتطبيق يوصل للموقع من إعدادات الجوال أو المتصفح.' : 'ما قدرنا نحدد الموقع. تأكد إن الـ GPS شغال وجرب كمان مرة.');
+      }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 30000 });
+    }
+    function veInit() {
+      const { c } = veEls(); if (c.dataset.ready) return; c.dataset.ready = '1';
+      c.addEventListener('pointerdown', e => {
+        if (!VE.textMode) return; const t = document.getElementById('veTextInput').value.trim(); if (!t) { document.getElementById('veTextInput').focus(); return; }
+        const r = c.getBoundingClientRect(); VE.items.push({ text: t, color: VE.color, x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height });
+        document.getElementById('veTextInput').value = ''; veRender();
+      });
+      const box = document.getElementById('veColors');
+      box.innerHTML = ['#ef4444', '#facc15', '#22c55e', '#3b82f6', '#ffffff', '#000000'].map(col => `<button type="button" data-col="${col}" class="w-6 h-6 rounded-full border-2 border-slate-500" style="background:${col}"></button>`).join('');
+      box.querySelectorAll('button').forEach(b => b.onclick = () => { VE.color = b.dataset.col; box.querySelectorAll('button').forEach(x => x.style.outline = x === b ? '2px solid #34d399' : ''); });
+    }
+    function editVideo(file) {
+      return new Promise(resolve => {
+        veInit(); VE.items = []; VE.geo = null; VE.textMode = false; VE.file = file; VE.resolve = resolve;
+        if (VE.url) URL.revokeObjectURL(VE.url); VE.url = URL.createObjectURL(file);
+        const { v } = veEls(); v.src = VE.url; v.onloadedmetadata = () => { veRender(); v.play().catch(() => {}); };
+        v.onerror = () => { VE.resolve = null; document.getElementById('videoEditor').classList.add('hidden'); showAlertModal('فيديو غير مدعوم', 'ما قدرنا نفتح هالفيديو على هالجهاز.'); resolve(null); };
+        document.getElementById('veTextRow').classList.add('hidden'); veStatus(''); document.getElementById('veSaveBtn').disabled = false;
+        document.getElementById('videoEditor').classList.remove('hidden');
+      });
+    }
+    function veEncode() {
+      return new Promise((resolve, reject) => {
+        const src = document.createElement('video'); src.src = VE.url; src.playsInline = true; src.muted = false; src.crossOrigin = 'anonymous';
+        src.onloadedmetadata = async () => {
+          const sc = Math.min(1, 1280 / Math.max(src.videoWidth, src.videoHeight));
+          const W = Math.round(src.videoWidth * sc / 2) * 2, H = Math.round(src.videoHeight * sc / 2) * 2;
+          const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const ctx = cv.getContext('2d');
+          const stream = cv.captureStream(25);
+          try { const ac = new (window.AudioContext || window.webkitAudioContext)(); const node = ac.createMediaElementSource(src), dest = ac.createMediaStreamDestination(); node.connect(dest); dest.stream.getAudioTracks().forEach(t => stream.addTrack(t)); } catch (e) {}
+          const types = ['video/mp4;codecs=avc1,mp4a', 'video/mp4', 'video/webm;codecs=vp8,opus', 'video/webm'];
+          const mime = types.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '';
+          let rec; try { rec = new MediaRecorder(stream, Object.assign({ videoBitsPerSecond: 1600000, audioBitsPerSecond: 64000 }, mime ? { mimeType: mime } : {})); } catch (e) { reject(e); return; }
+          const chunks = []; rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+          rec.onstop = () => resolve(new Blob(chunks, { type: (rec.mimeType || mime || 'video/webm').split(';')[0] }));
+          const limit = Math.min(VIDEO_MAX_SEC, isFinite(src.duration) ? src.duration : VIDEO_MAX_SEC);
+          let stopped = false; const stop = () => { if (stopped) return; stopped = true; try { src.pause(); } catch (e) {} if (rec.state !== 'inactive') rec.stop(); };
+          const tick = () => {
+            if (stopped) return; ctx.drawImage(src, 0, 0, W, H); veDraw(ctx, W, H, VE.items);
+            veStatus(`⏳ جاري تجهيز الفيديو... ${Math.min(100, Math.round(src.currentTime / limit * 100))}%`);
+            if (src.currentTime >= limit || src.ended) { stop(); return; } requestAnimationFrame(tick);
+          };
+          src.onended = stop; rec.start(1000);
+          try { await src.play(); } catch (e) { src.muted = true; await src.play(); }
+          requestAnimationFrame(tick);
+        };
+        src.onerror = () => reject(new Error('bad'));
+      });
+    }
+    async function veFinish(ok) {
+      const done = VE.resolve; if (!done) return;
+      const { v } = veEls();
+      if (!ok) { VE.resolve = null; v.pause(); document.getElementById('videoEditor').classList.add('hidden'); done(null); return; }
+      document.getElementById('veSaveBtn').disabled = true; v.pause();
+      try {
+        const blob = await veEncode(); VE.resolve = null; veStatus('');
+        document.getElementById('videoEditor').classList.add('hidden'); done(blob);
+      } catch (e) { document.getElementById('veSaveBtn').disabled = false; veStatus(''); showAlertModal('الفيديو', 'ما قدرنا نجهّز الفيديو على هالجهاز.'); }
+    }
+    function blobToDataUrl(b) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(b); }); }
+    async function handleVideoChange(event) {
+      const f = (event.target.files || [])[0]; event.target.value = ''; if (!f) return;
+      if (formAttachments.length >= 10) { showAlertModal('حد المرفقات', 'يمكن إرفاق ما يصل إلى 10 صور أو فيديوهات كحد أقصى.'); return; }
+      const blob = await editVideo(f); if (!blob) return;
+      const d = await blobToDataUrl(blob);
+      const id = 'vd_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+      await idbSet(id, d); picQ.push(id); localStorage.setItem('dx_pq', JSON.stringify(picQ));
+      formAttachments.push(Object.assign({ id, kind: 'video', name: f.name, sizeMb: Number((blob.size / 1048576).toFixed(2)) }, VE.geo ? { geo: VE.geo } : {}));
+      renderAttachmentsPreview(); syncPush(loadState());
+    }
     function peFinish(ok) {
       const done = PE.resolve; PE.resolve = null;
       document.getElementById('photoEditor').classList.add('hidden');
@@ -3215,7 +3441,7 @@
       if (ins.adminEdit) h += row('✏️ ملاحظة', 'تم التعديل عليها من قبل الإدارة (' + ins.adminEdit.at + ')');
       if (ins.missingItems && ins.missingItems.length) h += row('⚠️ ناقص', ins.missingItems.join('، '));
       const at = ins.attachments || [];
-      h += `<div class="pt-2 font-extrabold">الصور (${at.length})</div><div class="grid grid-cols-2 gap-2">` + at.map(a => a.id ? `<div><img data-pid="${escapeAttr(a.id)}" alt="جاري التحميل..." class="w-full rounded-lg border bg-slate-100 min-h-16" />${a.geo ? `<a href="https://maps.google.com/?q=${a.geo.lat},${a.geo.lng}" target="_blank" rel="noopener" class="block text-[10px] font-extrabold text-sky-700 mt-0.5" dir="ltr">📍 ${a.geo.lat}, ${a.geo.lng}</a>` : ''}</div>` : `<span class="text-[11px]">${escapeHtml(a.name)} (غير محفوظة)</span>`).join('') + '</div>';
+      h += `<div class="pt-2 font-extrabold">الصور (${at.length})</div><div class="grid grid-cols-2 gap-2">` + at.map(a => a.id ? `<div>${a.kind === 'video' ? `<video data-vid="${escapeAttr(a.id)}" controls playsinline preload="metadata" class="w-full rounded-lg border bg-black min-h-16"></video>` : `<img data-pid="${escapeAttr(a.id)}" alt="جاري التحميل..." class="w-full rounded-lg border bg-slate-100 min-h-16" />`}${a.geo ? `<a href="https://maps.google.com/?q=${a.geo.lat},${a.geo.lng}" target="_blank" rel="noopener" class="block text-[10px] font-extrabold text-sky-700 mt-0.5" dir="ltr">📍 ${a.geo.lat}, ${a.geo.lng}</a>` : ''}</div>` : `<span class="text-[11px]">${escapeHtml(a.name)} ${a.removed ? '(🗑️ انحذفت لتوفير المساحة)' : '(غير محفوظة)'}</span>`).join('') + '</div>';
       openBox('تفاصيل الفحص', h);
       fillPhotoThumbs(document.getElementById('customModalBody'));
     }

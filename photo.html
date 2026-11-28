@@ -43,6 +43,14 @@
         const parts = await Promise.all(Array.from({ length: x.n }, (_, i) => db.doc('pics/' + id + '_c' + i).get().then(s => (s.data() || {}).d || '')));
         if (parts.every(Boolean)) d = parts.join('');
       }
+      if (d && d.startsWith('data:video/')) {
+        const bin = atob(d.slice(d.indexOf(',') + 1)), u8 = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) u8[k] = bin.charCodeAt(k);
+        const mime = d.slice(5, d.indexOf(';')), url = URL.createObjectURL(new Blob([u8], { type: mime }));
+        const v = document.createElement('video'); v.src = url; v.controls = true; v.playsInline = true; v.style.cssText = 'max-width:100%;max-height:calc(100vh - 52px)';
+        msg.replaceWith(v);
+        const dl = document.getElementById('dl'); dl.href = url; dl.download = id + (mime.includes('mp4') ? '.mp4' : '.webm'); dl.textContent = '⬇️ تنزيل الفيديو'; dl.style.display = '';
+        return;
+      }
       if (!d || !d.startsWith('data:image/')) { msg.textContent = 'الصورة غير موجودة أو لم تُرفع بعد.'; return; }
       const img = document.getElementById('img'); img.src = d; img.style.display = ''; msg.remove();
       img.onclick = () => img.classList.toggle('z');
