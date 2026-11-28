@@ -6410,6 +6410,8 @@
               const left = new Set(m.samples.map(x => x.batchId));
               m.batches = m.batches.filter(bt => left.has(bt.id) || !dropped.some(d => d.x.batchId === bt.id));
             }
+            // الملف كله لموظف واحد؟ خلي الملف باسمه ومحافظته كمان
+            [...new Set(list.map(x => x.batchId))].forEach(bid => { const bt = m.batches.find(z => z.id === bid), xs = m.samples.filter(x => x.batchId === bid); if (!bt || !xs.length) return; const es = [...new Set(xs.map(x => x.inspectorName))], gs = [...new Set(xs.map(x => x.province).filter(Boolean))]; if (es.length === 1) bt.inspectorName = es[0]; if (gs.length) bt.province = gs.join('، '); });
             saveState(st);
             list = m.samples.filter(x => ids.has(x.id)); learnTowns(list);
             const chip = (t, c) => `<span class="px-1.5 py-0.5 rounded-md ${c} text-[11px] font-extrabold">${escapeHtml(t)}</span>`;
@@ -6701,6 +6703,58 @@
         _ap58();
         const s = loadSession(), sw = document.getElementById('swapSampleBtn');
         if (s && s.role === 'admin' && sw && !document.getElementById('addSingleBtn')) sw.insertAdjacentHTML('afterend', `<button id="addSingleBtn" type="button" onclick="openAddSingleSample()" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 text-xs font-extrabold transition">➕ إضافة عينة فردية</button>`);
+      };
+    }
+    // ===== v26: ترتيب أزرار الإدارة بإدخال العينات: تبديل، تحتها إضافة فردية، وتحتهم مسح الشهر أصغر =====
+    {
+      const _ap59 = applyUploadPerm;
+      applyUploadPerm = function () {
+        _ap59();
+        const s = loadSession(), sw = document.getElementById('swapSampleBtn'), ad = document.getElementById('addSingleBtn'), cl = document.getElementById('clearMonthBtn');
+        if (!s || s.role !== 'admin' || !sw || !ad || !cl) return;
+        let col = document.getElementById('upAdminBtns');
+        if (!col) { col = document.createElement('div'); col.id = 'upAdminBtns'; col.className = 'flex flex-col items-stretch gap-1.5'; sw.parentElement.appendChild(col); }
+        if (col.children[0] !== sw || col.children[1] !== ad || col.children[2] !== cl) { col.appendChild(sw); col.appendChild(ad); col.appendChild(cl); }
+        cl.className = 'self-end px-2 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-[10px] font-extrabold transition';
+      };
+    }
+    // ===== v26: جدول «عرض»: الخانات اللي انعدلت بتنعلّم بلون ثاني =====
+    {
+      const _ssf59 = saveSampleFields;
+      saveSampleFields = function (id) {
+        const sess = loadSession(), m0 = ensureMonthState(loadState(), sess.monthKey), s0 = m0.samples.find(x => x.id === id);
+        const before = s0 ? { num: s0.lookupNumber, sub: s0.subscriberName, con: s0.contractorName, tel: s0.contactPhone, rr: { ...(s0.rawRow || {}) } } : null;
+        const r = _ssf59.apply(this, arguments);
+        try {
+          if (!before) return r;
+          const st = loadState(), s = ensureMonthState(st, sess.monthKey).samples.find(x => x.id === id); if (!s) return r;
+          const at = dxNowLocal(), ed = s.edits || {}, mark = (k, old) => { if (!ed[k]) ed[k] = { old: old ?? '', by: sess.inspectorName, at }; else { ed[k].by = sess.inspectorName; ed[k].at = at; } };
+          if (String(before.num ?? '') !== String(s.lookupNumber ?? '')) mark('#', before.num);
+          if (String(before.sub ?? '') !== String(s.subscriberName ?? '')) mark('المشترك', before.sub);
+          if (String(before.con ?? '') !== String(s.contractorName ?? '')) mark('الشركة الفنية', before.con);
+          if (String(before.tel ?? '') !== String(s.contactPhone ?? '')) mark('الجوال', before.tel);
+          Object.keys(s.rawRow || {}).forEach(k => { if (String(before.rr[k] ?? '') !== String(s.rawRow[k] ?? '')) mark(k, before.rr[k]); });
+          if (Object.keys(ed).length) { s.edits = ed; saveState(st, true); if (!document.getElementById('xlView')?.classList.contains('hidden')) showBatchTable(XL_BATCH, XL_HL); }
+        } catch (e) { console.warn(e); }
+        return r;
+      };
+      const _sbt59 = showBatchTable;
+      showBatchTable = function (batchId, hlId) {
+        _sbt59.apply(this, arguments);
+        const v = document.getElementById('xlView'); if (!v) return;
+        const sess = loadSession(), m = ensureMonthState(loadState(), sess.monthKey);
+        const heads = [...v.querySelectorAll('thead th')].map(t => t.textContent.trim());
+        let any = 0;
+        v.querySelectorAll('tbody tr[id^="xlr_"]').forEach(tr => {
+          const x = m.samples.find(y => y.id === tr.id.slice(4)); if (!x || !x.edits) return;
+          [...tr.children].forEach((td, i) => {
+            const e = x.edits[heads[i]] || (Object.entries(x.edits).find(([k]) => String(k).trim() === heads[i]) || [])[1]; if (!e || i < 2) return; any++;
+            td.className = td.className.replace(/\bbg-\S+/g, '') + ' bg-fuchsia-100 text-fuchsia-950 outline outline-1 outline-fuchsia-400';
+            td.title = `عدّلها ${e.by === 'ديركوم' ? 'الإدارة' : e.by} • ${e.at} • كانت: ${xlFmt(e.old) || '(فاضية)'}`;
+            td.insertAdjacentHTML('beforeend', `<span class="block text-[9px] font-extrabold text-fuchsia-700">✎ ${e.by === 'ديركوم' ? 'الإدارة' : escapeHtml(e.by)} • كانت: ${escapeHtml(String(xlFmt(e.old) || '—').slice(0, 30))}</span>`);
+          });
+        });
+        if (any) { const sub = v.firstElementChild?.firstElementChild; sub?.insertAdjacentHTML('beforeend', `<div class="text-[10px] font-extrabold text-fuchsia-100">🟪 الخانات الملوّنة انعدلت (${any})، والملف الأصلي ما انلمس</div>`); }
       };
     }
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
