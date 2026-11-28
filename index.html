@@ -6236,7 +6236,7 @@
           const emp = auth.employees[idx]; if (!emp) return;
           const nameBox = row.firstElementChild; if (!nameBox) return;
           const d = document.createElement('div'); d.innerHTML = areaChipsHtml(emp); nameBox.appendChild(d.firstElementChild);
-          if (!canUpload(emp)) nameBox.insertAdjacentHTML('beforeend', '<span class="block text-[11px] font-extrabold text-rose-700 mt-0.5">🚫 ممنوع يدخل عينات (بس الإدارة)</span>');
+          if (canUpload(emp)) nameBox.insertAdjacentHTML('beforeend', '<span class="block text-[11px] font-extrabold text-emerald-700 mt-0.5">✅ مسموح يدخل عينات</span>');
           const btns = row.lastElementChild;
           const b = document.createElement('button'); b.type = 'button'; b.className = 'px-2.5 py-1 rounded-lg bg-sky-100 text-sky-900 text-[11px] font-extrabold'; b.textContent = '👤 تفاصيل';
           b.onclick = () => openEmpAreasEditor(idx); btns.insertBefore(b, btns.firstChild);
@@ -6826,6 +6826,57 @@
         setTimeout(fin, 1200); // لو ما رجع جواب من كروم، منكمّل باللي معنا
       };
       window.__dictTest = { mergeParts, joinText, norm };
+    }
+    // ===== v26: الموظف بدون صلاحية إدخال: بدل «إدخال العينات» بيصير «📂 ملفات الشهر» (عرض بس) =====
+    function filesOnly() { const s = loadSession(); return !!(s && s.role !== 'admin' && !canUpload(s.inspectorName)); }
+    {
+      // الافتراضي: الموظفين ما بيدخلوا عينات، إلا اللي الإدارة بتسمحله
+      canUpload = function (emp) { if (window.__dxFilesNav) return true; const s = loadSession(); if (s && s.role === 'admin' && (!emp || emp === s.inspectorName)) return true; const m = loadAuthConfig().empCanUpload || {}; return m[emp || (s && s.inspectorName)] === true; };
+      applyUploadPerm = (function (_prev) {
+        return function () {
+          const s = loadSession(); if (!s) return;
+          if (s.role === 'admin') return _prev();
+          const fo = filesOnly(), sec = document.getElementById('tab-upload');
+          document.querySelectorAll('.nav-btn[data-nav="upload"]').forEach(b => { b.classList.remove('hidden'); b.textContent = fo ? '📂 ملفات الشهر' : 'إدخال العينات'; });
+          if (!sec) return;
+          const head = sec.firstElementChild, form = sec.querySelector('.grid'), h2 = head && head.querySelector('h2');
+          if (h2) h2.textContent = fo ? '📂 ملفات هذا الشهر' : '📥 رفع ملفات الإكسل الشهرية وإدارة العينات';
+          [form, document.getElementById('clearMonthBtn'), document.getElementById('uploadFeedbackMessage')].forEach(el => el && el.classList.toggle('dxFo', fo));
+          if (form) form.style.display = fo ? 'none' : ''; const cl = document.getElementById('clearMonthBtn'); if (cl) cl.style.display = fo ? 'none' : '';
+        };
+      })(applyUploadPerm);
+      const _swt61 = switchTab;
+      switchTab = function (t) {
+        // ملفات الشهر مسموحة للكل؛ الرفع نفسه ممنوع تحت
+        if (t === 'upload' && filesOnly()) { let r; window.__dxFilesNav = true; try { r = _swt61.apply(this, arguments); } finally { window.__dxFilesNav = false; } try { applyUploadPerm(); } catch (e) {} return r; }
+        return _swt61.apply(this, arguments);
+      };
+      const _rbl61 = renderBatchesList;
+      renderBatchesList = function (session, mState) {
+        if (!session || session.role === 'admin') return _rbl61.apply(this, arguments);
+        // الموظف بيشوف كل ملف فيه عينات إله، حتى لو انرفع باسم غيره
+        const mine = new Set(mState.samples.filter(x => x.inspectorName === session.inspectorName).map(x => x.batchId));
+        const fake = { ...mState, batches: mState.batches.filter(b => mine.has(b.id) || b.inspectorName === session.inspectorName).map(b => ({ ...b, inspectorName: session.inspectorName, samplesCount: mState.samples.filter(x => x.batchId === b.id && x.inspectorName === session.inspectorName).length })), samples: mState.samples.filter(x => x.inspectorName === session.inspectorName) };
+        _rbl61.call(this, session, fake);
+        if (filesOnly()) document.querySelectorAll('#uploadedBatchesList button[onclick^="deleteBatchById"]').forEach(b => b.remove());
+      };
+      const _hefs61 = handleExcelFilesSelected;
+      handleExcelFilesSelected = function (ev) { if (filesOnly()) { if (ev && ev.target) ev.target.value = ''; showAlertModal('إدخال العينات', 'إدخال العينات بس من الإدارة.'); return; } return _hefs61.apply(this, arguments); };
+    }
+    // ===== v26: الكتابة بالصوت بدون نت =====
+    {
+      const _ds61 = dictStart;
+      dictStart = function () {
+        if (navigator.onLine === false) {
+          const tgt = DICT.target;
+          document.getElementById('customModalTitle').textContent = '🎙️ الكتابة بالصوت بدون نت';
+          document.getElementById('customModalBody').innerHTML = `<div class="space-y-2 text-xs font-bold text-slate-700"><p>ميكروفون التطبيق بيحوّل الصوت لكتابة عن طريق جوجل، فبدو نت.</p><p class="rounded-xl bg-emerald-50 border border-emerald-200 p-2 text-emerald-900">بدون نت: اكبس «افتح الكيبورد» وبعدين اكبس 🎤 اللي بالكيبورد نفسه. كيبورد جوجل (Gboard) بيكتب بالصوت بدون نت إذا العربي نازل عندك أوفلاين.</p><p class="text-[11px] text-slate-500">تنزيل العربي أوفلاين: إعدادات Gboard ← الكتابة الصوتية ← التعرّف على الكلام بلا إنترنت ← العربية.</p></div>`;
+          document.getElementById('customModalActions').innerHTML = `<button type="button" onclick="closeCustomModal()" class="px-4 py-2 rounded-xl bg-slate-200 text-slate-800 text-xs font-extrabold">إغلاق</button><button type="button" onclick="closeCustomModal();const t=document.getElementById('${escapeAttr(tgt)}');if(t){t.focus();t.setSelectionRange(t.value.length,t.value.length);}" class="px-4 py-2 rounded-xl bg-emerald-700 text-white text-xs font-extrabold">⌨️ افتح الكيبورد</button>`;
+          document.getElementById('customModalBackdrop').classList.remove('hidden');
+          return;
+        }
+        return _ds61.apply(this, arguments);
+      };
     }
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
       window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW', e)));
