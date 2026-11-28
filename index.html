@@ -1767,7 +1767,13 @@
         container.innerHTML = `<div class="glass-card p-4 text-xs font-bold text-slate-500 col-span-full">لا توجد عينات أعطال مكررة في هذا الشهر.</div>`;
         return;
       }
-      container.innerHTML = list.map(s => renderSampleCardHtml(s, true)).join('');
+      const by = {}; mState.inspections.forEach(i => { if (i.sampleId) by[i.sampleId] = i; });
+      const rk = s => s.status === 'completed' ? 1 : 0;
+      container.innerHTML = list.slice().sort((a, b) => rk(a) - rk(b)).map(s => {
+        const h = renderSampleCardHtml(s, true), i = by[s.id];
+        if (s.status !== 'completed' || !i || (i.attachments || []).length) return h;
+        return h.replace('<div class="glass-card p-3.5 flex', '<div class="glass-card p-3.5 !border-2 !border-red-400 !bg-red-50 flex').replace(statusBadge(s, 'text-[10px]'), statusBadge(s, 'text-[10px]') + '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-red-600 text-white">📷 بدون صور</span>');
+      }).join('');
     }
     function onOtherInspectionTypeSelected() {
       const selType = document.getElementById('otherInspectionTypeSelect').value;
@@ -2578,7 +2584,7 @@
           if (!goOn) return;
         }
         if (isRepeat && !SAVE_AS_DRAFT && formAttachments.length === 0) {
-          if (!await showConfirmModal('📷 بدون صور', 'هاي العينة ما عليها صور. هل أنت متأكد إنك بدك تحفظها بدون صور؟', 'نعم، حفظ', 'رجوع')) return;
+          if (!await showConfirmModal('📷 ما في صور', 'هاي العينة ما عليها صور. إذا كبست «متابعة على أية حال» بتنحفظ، وبتطلع بالقائمة باللون الأحمر إنها بدون صور.', 'متابعة على أية حال', 'رجوع لإرفاق صور')) return;
         }
       }
       let extraDetails = {};
