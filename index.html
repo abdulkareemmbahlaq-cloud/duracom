@@ -394,15 +394,15 @@
       </section>
       <!-- تبويب: تركيبات (للموظف الميداني) -->
       <section id="tab-field" class="hidden space-y-4">
-        <div class="glass-card p-4 sm:p-5 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
+        <div id="fieldSearchCard" class="glass-card p-2.5 sm:p-5 space-y-2 sm:space-y-3">
+          <div class="dx-fs-head flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 class="text-sm sm:text-base font-extrabold text-blue-950">⚡ تركيبات — البحث السريع للموظف الحالي</h3>
-              <p class="text-[11px] text-slate-500 font-semibold">يشمل: تركيبات الفايبر أو النحاس، حوسبة، حوسبة أعطال، فحص طلبات الفصل، وفحص الأعطال مع تمديد داخلي</p>
+              <h3 class="text-xs sm:text-base font-extrabold text-blue-950">⚡ تركيبات<span class="hidden sm:inline"> — البحث السريع للموظف الحالي</span></h3>
+              <p class="hidden sm:block text-[11px] text-slate-500 font-semibold">يشمل: تركيبات الفايبر أو النحاس، حوسبة، حوسبة أعطال، فحص طلبات الفصل، وفحص الأعطال مع تمديد داخلي</p>
             </div>
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-            <select id="fieldSubTypeFilter" onchange="renderFieldTabSamples()" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold">
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-2.5">
+            <select id="fieldSubTypeFilter" onchange="renderFieldTabSamples()" class="dx-fs-sel rounded-xl border border-slate-300 bg-white px-2 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs font-bold">
               <option value="all">كل أنواع التركيبات والحوسبة والفصل</option>
               <option value="تركيبات الفايبر أو النحاس">تركيبات الفايبر أو النحاس</option>
               <option value="حوسبة">حوسبة</option>
@@ -410,15 +410,19 @@
               <option value="فحص طلبات الفصل">فحص طلبات الفصل</option>
               <option value="فحص الأعطال مع تمديد داخلي">فحص الأعطال مع تمديد داخلي</option>
             </select>
-            <select id="fieldStatusFilter" onchange="renderFieldTabSamples()" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold">
+            <select id="fieldStatusFilter" onchange="renderFieldTabSamples()" class="dx-fs-sel rounded-xl border border-slate-300 bg-white px-2 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs font-bold">
               <option value="all">الكل (متبقي ومنفّذ)</option>
               <option value="pending">المتبقي فقط</option>
               <option value="completed">المنفّذ فقط</option>
             </select>
-            <input id="fieldSearchInput" type="text" oninput="renderFieldTabSamples()" placeholder="ابحث برقم العينة (آخر 3 أو 4 أرقام أو كامل الرقم)..." class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold" />
+            <div class="col-span-2 sm:col-span-1 flex items-center gap-1.5">
+              <input id="fieldSearchInput" type="search" inputmode="numeric" enterkeyhint="search" autocomplete="off" oninput="renderFieldTabSamples()" placeholder="🔎 آخر 3 أو 4 أرقام من رقم العينة" class="flex-1 min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-bold" />
+              <button type="button" id="fieldKbToggle" onmousedown="event.preventDefault()" onclick="fieldKbToggle()" title="تبديل الكيبورد أرقام/حروف" class="shrink-0 px-2 py-2 rounded-xl border border-slate-300 bg-white text-[11px] font-extrabold text-slate-600">أ/1</button>
+              <button type="button" id="fieldSearchDone" onclick="fieldSearchDone()" class="dx-fs-done shrink-0 px-2.5 py-2 rounded-xl bg-blue-900 text-white text-[11px] font-extrabold">تم</button>
+            </div>
           </div>
         </div>
-        <button type="button" onclick="startManual('field')" class="px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-extrabold">➕ إدخال فحص يدوي</button>
+        <button type="button" onclick="startManual('field')" class="dx-fs-manual px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-extrabold">➕ إدخال فحص يدوي</button>
         <div id="fieldSamplesList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
       </section>
       <!-- تبويب: فحص نظافة فلاتر الأيسامات (للموظف الميداني) -->
@@ -6876,6 +6880,110 @@
           return;
         }
         return _ds61.apply(this, arguments);
+      };
+    }
+    // ===== v26: حماية ثانية للبيانات: «سجل الشغل» على الجوال =====
+    // كل عينة أو فحص بينحفظ أو بيتعدل بينكتب كمان بسجل لحاله بقاعدة الجهاز (IndexedDB)، منفصل عن نسخة البيانات الأساسية.
+    // السجل ما بينمسح إلا لما السيرفر يأكد إنه وصله نفس الإشي بالضبط. وإذا سجل اختفى من الجهاز وما وصل السيرفر، بيرجع لحاله.
+    {
+      const _mp62 = markPending;
+      markPending = function (prevSt, nextSt) {
+        _mp62.apply(this, arguments);
+        try {
+          const a = flatState(prevSt || { months: {} }), b = flatState(nextSt), t = Date.now();
+          for (const [id, x] of Object.entries(b)) if (!a[id] || a[id].j !== x.j) idbSet('__j_' + id, { id, t, mk: x.mk, ty: x.t, j: x.j });
+          for (const id of Object.keys(a)) if (!b[id]) idbDel('__j_' + id);
+        } catch (e) { console.warn('journal', e); }
+      };
+      const readJournal = async () => {
+        const d = await IDB; if (!d) return [];
+        return new Promise(r => {
+          const out = []; try {
+            const q = d.transaction('p').objectStore('p').openCursor(IDBKeyRange.bound('__j_', '__j_￿'));
+            q.onsuccess = () => { const c = q.result; if (c) { if (c.value) out.push(c.value); c.continue(); } else r(out); }; q.onerror = () => r(out);
+          } catch (e) { r(out); }
+        });
+      };
+      const worthKeeping = e => { if (e.ty === 'i') return true; if (e.ty !== 's') return false; try { const o = JSON.parse(e.j); return o.status !== 'pending' || !!o.manual; } catch (x) { return false; } };
+      let JC_BUSY = false;
+      async function journalCheck() {
+        if (JC_BUSY || !DXS.ready) return; JC_BUSY = true;
+        try {
+          const sess = loadSession(); if (!sess) return;
+          const entries = await readJournal(); if (!entries.length) { window.__dxJournal = { waiting: 0, restored: 0 }; return; }
+          const srv = {}; if (window.LAST_RECS_SNAP) window.LAST_RECS_SNAP.docs.forEach(d => { const x = d.data(); if (x) srv[d.id] = x.j; });
+          const known = !!window.LAST_RECS_SNAP, st = loadState(), flat = flatState(st), p = loadPend(), map = { b: 'batches', s: 'samples', i: 'inspections' };
+          let restored = 0, waiting = 0; const old = Date.now() - 45 * 864e5;
+          for (const e of entries) {
+            if (srv[e.id] === e.j || (e.id in srv && e.t < old)) { idbDel('__j_' + e.id); continue; }
+            waiting++;
+            if (flat[e.id] || p.d[e.id] || !worthKeeping(e)) continue;
+            if (known && (e.id in srv)) continue; // موجود عند السيرفر بنسخة ثانية (مثلاً انتقل لموظف ثاني)
+            let o; try { o = JSON.parse(e.j); } catch (x) { continue; }
+            if (sess.role !== 'admin' && o.inspectorName && o.inspectorName !== sess.inspectorName) continue;
+            const arr = ensureMonthState(st, e.mk)[map[e.ty]]; if (arr.some(r => r.id === o.id)) continue;
+            arr.push(o); restored++;
+          }
+          window.__dxJournal = { waiting, restored };
+          if (restored) { saveState(st, true); try { refreshAllViews(); } catch (x) {} dxToast(`🛡️ رجّعنا ${restored} سجل كانوا محفوظين على الجوال وبنرفعهم هلأ`, 3500); }
+        } catch (e) { console.warn('journalCheck', e); } finally { JC_BUSY = false; }
+      }
+      window.journalCheck = journalCheck;
+      setTimeout(journalCheck, 4000);
+      setInterval(journalCheck, 120000);
+      let JT = 0; const kick = () => { clearTimeout(JT); JT = setTimeout(journalCheck, 2500); };
+      window.addEventListener('online', kick);
+      const _sp62 = syncPush;
+      syncPush = async function () { const r = await _sp62.apply(this, arguments); kick(); return r; };
+    }
+    // ===== v26: البحث بالتركيبات والكيبورد مفتوح =====
+    // لما الموظف يكتب الرقم على الجوال: بيختفي الشريط العلوي والفلاتر، وبيضل مربع البحث ثابت فوق، والنتائج مباشرة تحته فوق الكيبورد.
+    // الكيبورد أرقام بس (أصغر)، وزر «أ/1» بيحوّل لحروف، وزر «تم» بيسكّر الكيبورد.
+    {
+      const st = document.createElement('style');
+      st.textContent = `
+        .dx-fs-done{display:none}
+        body.dx-typing .dx-fs-done{display:inline-block}
+        body.dx-typing > header, body.dx-typing #appShell > header, body.dx-typing header.sticky{display:none !important}
+        body.dx-typing #fieldSearchCard{position:sticky;top:0;z-index:25;border-radius:0 0 14px 14px;box-shadow:0 6px 14px -8px rgba(0,0,0,.35);padding:8px}
+        body.dx-typing #fieldSearchCard .dx-fs-head, body.dx-typing #fieldSearchCard .dx-fs-sel, body.dx-typing .dx-fs-manual{display:none !important}
+        body.dx-typing #fieldSamplesList{gap:8px}
+        body.dx-typing #dxInstall{display:none !important}
+        body.dx-typing #fieldSamplesList{padding-bottom:var(--dx-kb,0px)}
+        #fieldHitCount{font-size:11px;font-weight:800;color:#475569}`;
+      document.head.appendChild(st);
+      const inp = () => document.getElementById('fieldSearchInput');
+      const small = () => window.matchMedia('(max-width: 767px)').matches;
+      let offT = null;
+      const kb = () => { const vv = window.visualViewport; if (!vv) return 0; return Math.max(0, window.innerHeight - vv.height - vv.offsetTop); };
+      const upd = () => document.documentElement.style.setProperty('--dx-kb', kb() + 'px');
+      const on = () => {
+        clearTimeout(offT); if (!small()) return;
+        if (!document.body.classList.contains('dx-typing')) { document.body.classList.add('dx-typing'); }
+        const card = document.getElementById('fieldSearchCard');
+        setTimeout(() => { upd(); if (card) window.scrollTo({ top: card.getBoundingClientRect().top + window.scrollY - 0, behavior: 'auto' }); }, 60);
+      };
+      const off = () => { offT = setTimeout(() => { if (document.activeElement !== inp()) { document.body.classList.remove('dx-typing'); document.documentElement.style.setProperty('--dx-kb', '0px'); } }, 300); };
+      document.addEventListener('focusin', e => { if (e.target && e.target.id === 'fieldSearchInput') on(); });
+      document.addEventListener('focusout', e => { if (e.target && e.target.id === 'fieldSearchInput') off(); });
+      if (window.visualViewport) window.visualViewport.addEventListener('resize', () => {
+        if (!document.body.classList.contains('dx-typing')) return; upd();
+        // الكيبورد تسكّر بزر الرجوع وهو لسا بالمربع: رجّع الشاشة طبيعي
+        if (kb() < 80 && document.activeElement === inp() && window.__dxKbWasOpen) { document.body.classList.remove('dx-typing'); inp().blur(); }
+        window.__dxKbWasOpen = kb() >= 80;
+      });
+      window.fieldKbToggle = function () { const i = inp(); if (!i) return; i.setAttribute('inputmode', i.getAttribute('inputmode') === 'numeric' ? 'text' : 'numeric'); const b = document.getElementById('fieldKbToggle'); if (b) b.textContent = i.getAttribute('inputmode') === 'numeric' ? 'أ/1' : '123'; i.blur(); setTimeout(() => i.focus(), 50); };
+      window.fieldSearchDone = function () { const i = inp(); if (i) i.blur(); document.body.classList.remove('dx-typing'); };
+      // عدد النتائج جنب البحث
+      const _rf63 = renderFieldTabSamples;
+      renderFieldTabSamples = function () {
+        const r = _rf63.apply(this, arguments);
+        try {
+          const q = (inp() || {}).value || ''; const list = document.getElementById('fieldSamplesList'); let h = document.getElementById('fieldHitCount');
+          if (!h && list) { h = document.createElement('div'); h.id = 'fieldHitCount'; list.parentNode.insertBefore(h, list); }
+          if (h) { const n = list ? [...list.children].filter(c => c.offsetParent !== null || c.style.display !== 'none').length : 0; h.textContent = q.trim() ? (n ? `🔎 ${n} نتيجة لـ «${q.trim()}»` : `🔎 ما في عينة فيها «${q.trim()}»`) : ''; h.style.display = q.trim() ? '' : 'none'; }
+        } catch (e) {}
+        return r;
       };
     }
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
