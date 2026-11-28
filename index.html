@@ -2022,7 +2022,49 @@
         { key: 'g1', label: 'مطابقة المعايير الفنية المعتمدة', options: ['نعم', 'لا', 'لا ينطبق'] }
       ];
     }
-    function openInspectionFormInternal(a) { openInspectionFormBase(a); applyManualFields(a); applyFormExtras(a); }
+    function openInspectionFormInternal(a) {
+      AUTO_KEY = ''; openInspectionFormBase(a); applyManualFields(a); applyFormExtras(a);
+      const k = a && a.sample ? 'dx_auto:s:' + a.sample.id : (a && a.existingInspection && a.existingInspection.id ? 'dx_auto:i:' + a.existingInspection.id : '');
+      setTimeout(() => { if (k) { autoRestore(k); AUTO_KEY = k; } }, 60);
+    }
+    // ===== حفظ تلقائي للعينة أثناء العمل عليها =====
+    let AUTO_KEY = '', AUTO_T = null;
+    function autoSnapshot() {
+      const sec = document.getElementById('inspectionFormSection'); if (!sec || sec.classList.contains('hidden')) return null;
+      const fields = {};
+      sec.querySelectorAll('input[id], textarea[id], select[id]').forEach(el => { if (el.type === 'file') return; fields[el.id] = (el.type === 'checkbox' || el.type === 'radio') ? (el.checked ? '1' : '') : el.value; });
+      return { at: Date.now(), fields, comp: formComplianceValue, ans: { ...formChecklistAnswers }, atts: formAttachments.map(x => ({ ...x })), isam: typeof isamMetaValues === 'object' ? { ...isamMetaValues } : null };
+    }
+    function autoSaveNow() {
+      if (!AUTO_KEY) return; const snap = autoSnapshot(); if (!snap) return;
+      try { localStorage.setItem(AUTO_KEY, JSON.stringify(snap)); } catch (e) {}
+    }
+    function autoSaveSoon() { if (!AUTO_KEY) return; clearTimeout(AUTO_T); AUTO_T = setTimeout(autoSaveNow, 400); }
+    function autoClear() { if (AUTO_KEY) localStorage.removeItem(AUTO_KEY); }
+    function autoRestore(k) {
+      let snap = null; try { snap = JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) {}
+      if (!snap) return;
+      const sec = document.getElementById('inspectionFormSection');
+      Object.entries(snap.fields || {}).forEach(([id, v]) => {
+        const el = document.getElementById(id); if (!el || !sec.contains(el) || el.type === 'file') return;
+        if (el.type === 'checkbox' || el.type === 'radio') el.checked = v === '1'; else el.value = v;
+        if (id.startsWith('cf_') && v) { const b = [...document.querySelectorAll(`[data-cf="${id.slice(3)}"]`)].find(x => x.dataset.v === v); if (b) pickCF(id.slice(3), b); }
+      });
+      if (snap.isam && typeof isamMetaValues === 'object') Object.assign(isamMetaValues, snap.isam);
+      Object.entries(snap.ans || {}).forEach(([key, v]) => { try { selectChecklistOption(key, v); } catch (e) { formChecklistAnswers[key] = v; } });
+      if (snap.comp) { try { selectOverallCompliance(snap.comp); } catch (e) { formComplianceValue = snap.comp; } }
+      if (Array.isArray(snap.atts)) { formAttachments = snap.atts; renderAttachmentsPreview(); }
+      const t = new Date(snap.at), pad = n => String(n).padStart(2, '0');
+      let bar = document.getElementById('autoRestoreBar');
+      if (!bar) { bar = document.createElement('div'); bar.id = 'autoRestoreBar'; sec.insertBefore(bar, sec.children[1] || null); }
+      bar.className = 'rounded-xl border border-sky-300 bg-sky-50 px-3 py-2 text-[11px] font-extrabold text-sky-900 flex items-center justify-between gap-2';
+      bar.innerHTML = `<span>↩️ رجعناك لآخر نقطة وصلتلها (${pad(t.getHours())}:${pad(t.getMinutes())})</span><button type="button" onclick="this.parentElement.remove()" class="text-sky-700">✕</button>`;
+    }
+    document.addEventListener('input', e => { if (e.target.closest && e.target.closest('#inspectionFormSection')) autoSaveSoon(); });
+    document.addEventListener('change', e => { if (e.target.closest && e.target.closest('#inspectionFormSection')) autoSaveSoon(); });
+    document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#inspectionFormSection')) autoSaveSoon(); });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') autoSaveNow(); });
+    window.addEventListener('pagehide', autoSaveNow);
     function openInspectionFormBase({ sample, inspectionType, fromOtherTab, existingInspection }) {
       const session = loadSession();
       if (!session) return;
@@ -2433,7 +2475,7 @@
           <button type="button" onclick="event.stopPropagation();removeAttachmentAt(${idx})" class="absolute top-1 left-1 w-6 h-6 rounded-full bg-red-600 text-white text-xs font-extrabold shadow">✕</button>
         </div>
       `).join('');
-      fillPhotoThumbs(box);
+      fillPhotoThumbs(box); autoSaveSoon();
     }
     function startDictation(targetTextareaId, statusElId) {
       const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -2664,6 +2706,7 @@
           targetSample.extraDetails = { ...(targetSample.extraDetails || {}), ...extraDetails };
         }
       }
+      autoClear();
       saveState(state, true);
       refreshAllViews();
       document.getElementById('generatedSummaryBox').classList.remove('hidden');
@@ -3408,8 +3451,16 @@
     function blobToDataUrl(b) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(b); }); }
     function deviceFileName(ext) {
       const now = new Date(), pad = n => String(n).padStart(2, '0');
-      let num = ''; try { const sm = currentEditingSampleId ? findSampleById(currentEditingSampleId) : null; num = sm && sm.lookupNumber ? String(sm.lookupNumber).replace(/[^\w-]/g, '') + '_' : ''; } catch (e) {}
-      return `DURACOM_${num}${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}.${ext}`;
+      const clean = v => String(v || '').trim().replace(/[\\/:*?"<>|#%&{}$!'@+`=]+/g, '').replace(/\s+/g, '-');
+      const parts = ['DURACOM'];
+      try {
+        const sm = currentEditingSampleId ? findSampleById(currentEditingSampleId) : null, se = loadSession() || {};
+        if (currentManualInspectionType) parts.push(clean(currentManualInspectionType));
+        const num = (sm && sm.lookupNumber) || (typeof roleVal === 'function' && roleVal('num')) || ''; if (num) parts.push(clean(num));
+        const emp = (sm && sm.inspectorName) || se.inspectorName; if (emp) parts.push(clean(emp));
+      } catch (e) {}
+      parts.push(`${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`);
+      return parts.filter(Boolean).join('_') + '.' + ext;
     }
     function saveToDevice(blob, name) {
       try {
