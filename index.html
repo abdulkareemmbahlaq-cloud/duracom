@@ -2997,7 +2997,7 @@
       try {
         const sess = loadSession(), st = loadState();
         if (sess && sess.role === 'admin') {
-          const j = JSON.stringify({ d: cfg.diracomPassword, e: cfg.employees, p: st.itemPrices, r: st.insuranceRate, a: st.insuranceAmount, x: st.extras, z: cfg.empAreas || {}, m: [loadSyncEmail(), localStorage.getItem('diracom_sync_email2_v1') || ''] });
+          const j = JSON.stringify({ d: cfg.diracomPassword, e: cfg.employees, p: st.itemPrices, r: st.insuranceRate, a: st.insuranceAmount, x: st.extras, z: cfg.empAreas || {}, w: cfg.empTowns || {}, m: [loadSyncEmail(), localStorage.getItem('diracom_sync_email2_v1') || ''] });
           if (j !== lastCfg) { await TO(DB.doc('cfg/main').set({ j })); lastCfg = j; }
         }
         const pw = cfg.employeePasswords || {};
@@ -3060,7 +3060,7 @@
         if (!d.exists) { authPush(loadAuthConfig()); return; }
         try {
           const c = JSON.parse(d.data().j); lastCfg = d.data().j;
-          const a = loadAuthConfig(); a.diracomPassword = c.d || ''; a.employees = c.e || a.employees; if (c.z && typeof c.z === 'object' && Object.keys(c.z).length) a.empAreas = c.z;
+          const a = loadAuthConfig(); a.diracomPassword = c.d || ''; a.employees = c.e || a.employees; if (c.z && typeof c.z === 'object' && Object.keys(c.z).length) a.empAreas = c.z; if (c.w && typeof c.w === 'object') a.empTowns = c.w;
           localStorage.setItem(STORAGE_AUTH_KEY, JSON.stringify(a));
           const st = loadState(); st.itemPrices = { ...st.itemPrices, ...(c.p || {}) }; if (typeof c.r === 'number') st.insuranceRate = c.r;
           if (typeof c.a === 'number') st.insuranceAmount = c.a; if (c.x) st.extras = c.x;
@@ -6096,12 +6096,22 @@
     }
     // ===== v24: كل موظف مسؤول عن محافظات، والعينات بتتوزع لحالها حسب المحافظة =====
     const GOV_REGION = { 'جنين': 'شمال', 'نابلس': 'شمال', 'طولكرم': 'شمال', 'قلقيلية': 'شمال', 'طوباس': 'شمال', 'سلفيت': 'شمال', 'رام الله': 'وسط', 'القدس': 'وسط', 'اريحا': 'وسط', 'بيت لحم': 'جنوب', 'الخليل': 'جنوب' };
-    const DEFAULT_EMP_AREAS = { 'مراد شيخة': ['اريحا', 'القدس', 'بيت لحم'], 'عبد الكريم بحلق': ['رام الله'], 'سامر بحلق': ['نابلس', 'سلفيت'], 'بنان ضمرة': ['طولكرم', 'قلقيلية'], 'زياد أبو شرخ': ['الخليل'], 'ماهر ابو الرب': ['جنين', 'طوباس'] };
+    const DEFAULT_EMP_AREAS = { 'مراد شيخة': ['اريحا', 'بيت لحم'], 'عبد الكريم بحلق': ['رام الله', 'القدس'], 'سامر بحلق': ['نابلس', 'سلفيت'], 'بنان ضمرة': ['طولكرم', 'قلقيلية'], 'زياد أبو شرخ': ['الخليل'], 'ماهر ابو الرب': ['جنين', 'طوباس'] };
     const GOV_TOKENS = [
       ['جنين', ['جنين', 'jenin']], ['نابلس', ['نابلس', 'nablus']], ['طولكرم', ['طولكرم', 'طول كرم', 'tulkar']], ['قلقيلية', ['قلقيليه', 'قلقيلي', 'qalqil']],
       ['طوباس', ['طوباس', 'tubas']], ['سلفيت', ['سلفيت', 'salfit']], ['القدس', ['القدس', 'jerusalem', 'al quds', 'alquds']], ['رام الله', ['رام الله', 'رام اله', 'البيره', 'ramallah', 'bireh']],
       ['اريحا', ['اريحا', 'jericho', 'ariha']], ['بيت لحم', ['بيت لحم', 'bethlehem']], ['الخليل', ['الخليل', 'hebron']]
     ];
+    const DEFAULT_EMP_TOWNS = { 'مراد شيخة': ['عناتا', 'العيزرية'] };
+    function townKey(t) { return nzAr(t).replace(/^ال/, '').replace(/[اهي]+$/, ''); }
+    function townsOf(emp) { const m = loadAuthConfig().empTowns || {}, n = nzAr(emp); const k = Object.keys(m).find(x => nzAr(x) === n); return k ? (m[k] || []) : []; }
+    // بلدات خاصة: إذا اسم البلدة موجود بأي خانة بالعينة، العينة لصاحب البلدة حتى لو المحافظة لموظف ثاني
+    function townOwner(x) {
+      const a = loadAuthConfig(), txt = nzAr(Object.values(x.rawRow || {}).join(' | '));
+      if (!txt) return null;
+      for (const e of a.employees) for (const t of townsOf(e)) { const k = townKey(t); if (k.length >= 3 && txt.includes(k)) return { emp: e, town: t }; }
+      return null;
+    }
     function govsIn(text) {
       const t = nzAr(text); if (!t) return [];
       return GOV_TOKENS.filter(([, toks]) => toks.some(k => t.includes(nzAr(k)))).map(([g]) => g);
@@ -6122,10 +6132,17 @@
         ['اسم الشيت', (x.src && x.src.sheet) || ''],
         ['عمود المحافظة', col(/district|محافظ|governorate/)],
         ['عمود المنطقة', col(/منطقه|مدينه|city|region|locality/)],
+        ['رمز السنترال', [...new Set((Object.values(rr).join(' ').match(/\b(RM|QD|JR)-[A-Z]{3}\d/g) || []).map(c => ({ RM: 'رام الله', QD: 'القدس', JR: 'اريحا' })[c.slice(0, 2)]))].join(' ')],
         ['الدائرة الفنية', col(/technical department|الدائره الفنيه/)],
         ['اسم الملف', fileName || '']
       ];
       let amb = null;
+      const tw = townOwner(x);
+      if (tw) {
+        const own = areasOf(tw.emp); let gov = null;
+        for (const [, t2] of sources) { const g2 = govsIn(t2); if (g2.length === 1) { gov = g2[0]; break; } }
+        return { gov: gov || own[0] || '', emp: tw.emp, from: 'بلدة ' + tw.town, town: tw.town };
+      }
       for (const [from, txt] of sources) {
         const gs = govsIn(txt); if (!gs.length) continue;
         const emps = [...new Set(gs.map(empForGov).filter(Boolean))];
@@ -6143,6 +6160,7 @@
       const _lac54 = loadAuthConfig;
       loadAuthConfig = function () {
         const a = _lac54.apply(this, arguments);
+        try { const p = JSON.parse(localStorage.getItem(STORAGE_AUTH_KEY) || 'null'); a.empTowns = (p && p.empTowns && typeof p.empTowns === 'object') ? p.empTowns : JSON.parse(JSON.stringify(DEFAULT_EMP_TOWNS)); } catch (e) { a.empTowns = JSON.parse(JSON.stringify(DEFAULT_EMP_TOWNS)); }
         try { const p = JSON.parse(localStorage.getItem(STORAGE_AUTH_KEY) || 'null'); a.empAreas = (p && p.empAreas && typeof p.empAreas === 'object') ? p.empAreas : JSON.parse(JSON.stringify(DEFAULT_EMP_AREAS)); } catch (e) { a.empAreas = JSON.parse(JSON.stringify(DEFAULT_EMP_AREAS)); }
         return a;
       };
@@ -6172,9 +6190,11 @@
     }
     // ===== لوحة الإدارة: المحافظات والمنطقة جنب كل موظف =====
     function areaChipsHtml(emp) {
-      const g = areasOf(emp);
+      const g = areasOf(emp), tw = townsOf(emp);
+      const twH = tw.length ? `<span class="flex flex-wrap items-center gap-1 mt-1">🏘️ ${tw.map(x => `<span class="px-1.5 py-0.5 rounded-md bg-violet-50 text-violet-900 border border-violet-200 text-[11px] font-extrabold">${escapeHtml(x)}</span>`).join('')}</span>` : '';
+      if (!g.length && tw.length) return `<span class="block">${twH}</span>`;
       if (!g.length) return `<span class="block text-[11px] font-extrabold text-amber-700">📍 لسا ما انحددله محافظات</span>`;
-      return `<span class="flex flex-wrap items-center gap-1 mt-1">📍 ${g.map(x => `<span class="px-1.5 py-0.5 rounded-md bg-sky-50 text-sky-900 border border-sky-200 text-[11px] font-extrabold">${escapeHtml(x)}</span>`).join('')}<span class="text-slate-400 text-[11px]">←</span>${regionsOf(g).map(r => `<span class="px-1.5 py-0.5 rounded-md bg-emerald-100 text-emerald-900 text-[11px] font-extrabold">${escapeHtml(r)}</span>`).join('')}</span>`;
+      return `<span class="block"><span class="flex flex-wrap items-center gap-1 mt-1">📍 ${g.map(x => `<span class="px-1.5 py-0.5 rounded-md bg-sky-50 text-sky-900 border border-sky-200 text-[11px] font-extrabold">${escapeHtml(x)}</span>`).join('')}<span class="text-slate-400 text-[11px]">←</span>${regionsOf(g).map(r => `<span class="px-1.5 py-0.5 rounded-md bg-emerald-100 text-emerald-900 text-[11px] font-extrabold">${escapeHtml(r)}</span>`).join('')}</span>${twH}</span>`;
     }
     {
       const _oas54 = openAdminSyncModal;
@@ -6208,7 +6228,7 @@
       document.getElementById('customModalTitle').textContent = `📍 محافظات ${emp}`;
       const groups = ['شمال', 'وسط', 'جنوب'].map(r => `<div class="space-y-1"><div class="text-[11px] font-extrabold text-emerald-800">${r}</div><div class="grid grid-cols-2 gap-1.5">${PROVINCES.filter(p => GOV_REGION[p] === r).map(p => { const o = owner(p); return `<label class="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-bold"><input type="checkbox" class="dxAreaCk" value="${escapeAttr(p)}" ${mine.includes(p) ? 'checked' : ''}><span>${escapeHtml(p)}${o ? `<span class="block text-[10px] text-amber-700">مع ${escapeHtml(o)} هلأ</span>` : ''}</span></label>`; }).join('')}</div></div>`).join('');
       const bd = document.getElementById('customModalBody');
-      bd.innerHTML = `<div class="space-y-2.5"><p class="text-[11px] font-bold text-slate-600">العينات من هاي المحافظات بتروح لـ«${escapeHtml(emp)}» لحالها لما ينرفع أي ملف. إذا محافظة كانت مع موظف ثاني بتنتقل لهاد.</p>${groups}</div>`;
+      bd.innerHTML = `<div class="space-y-2.5"><p class="text-[11px] font-bold text-slate-600">العينات من هاي المحافظات بتروح لـ«${escapeHtml(emp)}» لحالها لما ينرفع أي ملف. إذا محافظة كانت مع موظف ثاني بتنتقل لهاد.</p>${groups}<div class="space-y-1 pt-1 border-t border-slate-200"><div class="text-[11px] font-extrabold text-violet-800">🏘️ بلدات خاصة فيه (من محافظة مشتركة)</div><p class="text-[10px] font-bold text-slate-500">مثلاً «عناتا، العيزرية»: أي عينة فيها اسم البلدة بتروح لهاد الموظف، حتى لو المحافظة مع موظف ثاني.</p><input id="dxTownsIn" type="text" value="${escapeAttr(townsOf(emp).join('، '))}" placeholder="اكتب البلدات وافصل بينها بفاصلة" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs font-bold"></div></div>`;
       bd.style.maxHeight = '65vh'; bd.style.overflowY = 'auto';
       document.getElementById('customModalActions').innerHTML = `<button type="button" onclick="closeCustomModal();openAdminSyncModal()" class="px-4 py-2 rounded-xl bg-slate-200 text-slate-800 text-xs font-extrabold">إلغاء</button><button type="button" onclick="saveEmpAreasEditor(${idx})" class="px-5 py-2 rounded-xl bg-blue-900 text-white text-xs font-extrabold">حفظ</button>`;
       document.getElementById('customModalBackdrop').classList.remove('hidden');
@@ -6220,6 +6240,8 @@
       const m = auth.empAreas || {};
       Object.keys(m).forEach(e => { if (e !== emp) m[e] = (m[e] || []).filter(g => !sel.includes(g)); });
       m[emp] = sel; auth.empAreas = m;
+      const tIn = document.getElementById('dxTownsIn');
+      if (tIn) { const tw = auth.empTowns || {}, list = [...new Set(tIn.value.split(/[،,\n]+/).map(x => x.trim()).filter(Boolean))]; Object.keys(tw).forEach(e => { if (e !== emp) tw[e] = (tw[e] || []).filter(t => !list.some(l => townKey(l) === townKey(t))); }); tw[emp] = list; auth.empTowns = tw; }
       saveAuthConfig(auth);
       closeCustomModal(); openAdminSyncModal();
     }
@@ -6242,7 +6264,7 @@
               if (!r || r.amb) { unknown.push({ x, amb: r && r.amb }); return; }
               x.province = r.gov;
               if (isEmp) {
-                if (mine.length && !mine.includes(r.gov)) { dropped.push({ x, r }); return; }
+                if (r.emp && nzAr(r.emp) !== nzAr(sess.inspectorName)) { dropped.push({ x, r }); return; }
               } else x.inspectorName = r.emp;
               (moved[x.inspectorName] = moved[x.inspectorName] || []).push(x);
             });
@@ -6257,8 +6279,8 @@
             const chip = (t, c) => `<span class="px-1.5 py-0.5 rounded-md ${c} text-[11px] font-extrabold">${escapeHtml(t)}</span>`;
             const rows = Object.entries(moved).map(([e, arr]) => { const gs = [...new Set(arr.map(x => x.province))]; return `<div class="flex flex-wrap items-center gap-1">👤 <b>${escapeHtml(e)}</b> ${gs.map(g => chip(g, 'bg-sky-50 text-sky-900')).join('')} ${regionsOf(gs).map(r => chip(r, 'bg-emerald-100 text-emerald-900')).join('')} • <b>${arr.length}</b> عينة</div>`; }).join('');
             const unk = unknown.length ? `<div class="text-amber-800">⚠️ ${unknown.length} عينة ما عرفت محافظتها${unknown.some(u => u.amb) ? ' (أو فيها أكثر من محافظة لموظفين مختلفين)' : ''}، ضلّت مع «${escapeHtml(unknown[0].x.inspectorName)}»: ${unknown.slice(0, 12).map(u => '#' + escapeHtml(u.x.lookupNumber)).join('، ')}${unknown.length > 12 ? '…' : ''}</div>` : '';
-            const drp = dropped.length ? `<div class="text-red-800">⛔ ${dropped.length} عينة مش من محافظاتك وما انضافت: ${[...new Set(dropped.map(d => d.r.gov))].map(g => `${escapeHtml(g)} (تبعت ${escapeHtml(d0(g))})`).join('، ')}. ديركوم بيرفعها لأصحابها.</div>` : '';
-            function d0(g) { return (dropped.find(d => d.r.gov === g) || {}).r.emp || ''; }
+            const dByE = {}; dropped.forEach(d => { const k = d.r.emp + '|' + (d.r.town || d.r.gov); dByE[k] = (dByE[k] || 0) + 1; });
+            const drp = dropped.length ? `<div class="text-red-800">⛔ ${dropped.length} عينة مش إلك وما انضافت عندك: ${Object.entries(dByE).map(([k, n]) => { const [e, w] = k.split('|'); return `${n} من ${escapeHtml(w)} (تبعت ${escapeHtml(e)})`; }).join('، ')}. ديركوم بيرفعها لأصحابها.</div>` : '';
             if (rows || unk || drp) note = `<div class="rounded-xl border border-sky-300 bg-sky-50 px-2.5 py-1.5 text-[11px] font-bold text-slate-800 space-y-1"><div class="font-extrabold text-sky-900">📍 توزيع العينات حسب المحافظة</div>${rows}${unk}${drp}</div>`;
             if (!list.length) {
               if (note) { document.getElementById('customModalTitle').textContent = '📋 ملخص اللي انقرأ من الملف'; const bd = document.getElementById('customModalBody'); bd.innerHTML = note; document.getElementById('customModalActions').innerHTML = '<button type="button" onclick="closeCustomModal()" class="px-5 py-2 rounded-xl bg-blue-900 text-white text-xs font-extrabold">تمام</button>'; document.getElementById('customModalBackdrop').classList.remove('hidden'); }
