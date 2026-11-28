@@ -4093,7 +4093,7 @@
       ...mkItems('w4_', `فحص كوابل النحاس والفايبر (إن تم العمل عليها وداخلة بمعطيات ${w}):`, ['هل أطوال مسافات الكوابل المسحوبة مطابقة للمسافات المذكورة في بنود أمر العمل', 'هل تم سحبها وشدها بالشكل الصحيح والمطابق للمواصفات', 'هل تم كلبستها على الأعمدة بالشكل الصحيح والمطابق للمواصفات']),
       ...mkItems('w5_', `فحص وصلات النحاس والفايبر (إن تم العمل عليها وداخلة بمعطيات ${w}):`, ['هل تم تثبيت الوصلة بالموقع الصحيح والمطابق للمخططات التصميمية بحيث لا تعيق عمل الفني عند العمل في المرات القادمة', 'هل تم وضع حجم الحمالة المناسب للوصلة والمطابق للمواصفات', 'هل تم فحص كرت العمل والتأكد من جميع المواد والبنود المدخلة من حيث مطابقتها للواقع'])
     ];
-    const incidentSpec = w => ({ fields: [cfT('iname', 'اسم الحادث / أمر العمل', 1), cfT('inum', 'رقم الحادث / أمر العمل', 1, 'num'), cfT('con', 'الشركة الفنية', 1, 'con')], items: incidentItems(w), notesLabel: 'المشاكل واللازم عمله', notesHint: '(في حال وجود أي مشكلة لطفا إضافتها)', photos: true });
+    const incidentSpec = w => ({ fields: [cfT('iname', 'اسم الحادث / أمر العمل', 1), cfT('inum', 'رقم الحادث / أمر العمل', 1, 'num'), cfS('con', 'الشركة الفنية', 1, 'con')], items: incidentItems(w), notesLabel: 'المشاكل واللازم عمله', notesHint: '(في حال وجود أي مشكلة لطفا إضافتها)', photos: true });
     const SPECS = {
       'فحص الصيانات الخفيفة': { fields: [cfT('mnum', 'رقم الصيانة', 1, 'num'), cfS('con', 'الشركة الفنية', 1, 'con')], items: mkItems('m_', 'يرجى فحص الصيانة من حيث:', ['هل وصف الصيانة مطابق لما تم العمل عليه', 'هل تم تنفيذ الصيانة بشكل مطابق للمواصفات والكميات', 'هل تم استخدام جميع الاكسسوارات اللازمة لتنفيذ العمل', 'هل تم توثيق موقع الصيانة بشكل جيد', 'هل الصور المدخلة على نظام بورتال قبل وبعد الصيانة واضحة وتصف المشكلة وحلها']), notesLabel: 'المشاكل واللازم عمله / ملاحظات أخرى', notesHint: '(إذا كانت الإجابة (لا) يرجى إضافة المشاكل وعمل اللازم، وأى ملاحظات أخرى بالموقع)', photos: true },
       'مشاريع مستلمة (PMO)': { fields: [cfT('pname', 'اسم المشروع', 1, 'num'), cfT('preg', 'المنطقة المتواجد بها المشروع', 1), cfT('con', 'الشركة الفنية/المقاول', 1, 'con'), cfT('pmon', 'اسم المراقب', 0), cfT('pcom', 'لجنة الاستلام', 0),
@@ -4863,6 +4863,62 @@
     {
       const _ts = toggleSec; toggleSec = function (i) { _ts(i); syncSiteVsPlan(); };
       const _af = applyFormExtras; applyFormExtras = function (a) { _af(a); syncSiteVsPlan(); };
+    }
+    // ===== ترتيب النموذج: المعلومات، بعدين التفاصيل الإضافية، بعدين التقييم العام =====
+    function orderFormBlocks() {
+      const g = id => document.getElementById(id);
+      const grid = g('formAutoFieldsGrid'), spec = g('specFieldsBox'), cw = g('formComplianceButtons')?.parentElement;
+      if (grid && spec) grid.after(spec);
+      if (cw) ['standardExtraDetailsBox', 'repeatFaultExtraDetailsBox', 'extFaultExtraDetailsBox'].forEach(id => { const b = g(id); if (b) cw.before(b); });
+      // ملاحظات فحص الأعمدة (الفرق بين الواقع والمخطط) مباشرة بعد آخر سؤال بمجموعتها
+      const box = g('formSiteVsPlanBox'), cc = g('formChecklistContainer'), t = normalizeInspectionTypeName(currentManualInspectionType || '');
+      if (box && cc && (t === 'حوادث الشبكة' || t === 'أوامر العمل')) {
+        const ql = getChecklistForInspectionType(t), sec = [...new Set(ql.map(q => q.section))].find(x => String(x).startsWith('فحص الأعمدة'));
+        const last = sec ? [...cc.querySelectorAll('[data-sec]')].filter(e => e.dataset.sec === sec).pop() : null;
+        if (last) last.after(box);
+      }
+    }
+    {
+      const _oifi4 = openInspectionFormInternal;
+      openInspectionFormInternal = function (a) {
+        const box = document.getElementById('formSiteVsPlanBox'), cc = document.getElementById('formChecklistContainer');
+        if (box && cc && cc.contains(box)) cc.after(box);
+        _oifi4(a); orderFormBlocks();
+      };
+    }
+    // ===== الشركة الفنية: قائمة (إلا المشاريع المستلمة كتابة) =====
+    function conInputHtml(id, val, t, cls) {
+      if (normalizeInspectionTypeName(t) === 'مشاريع مستلمة (PMO)') return `<input id="${id}" value="${escapeAttr(val || '')}" placeholder="اكتب اسم الشركة / المقاول" class="${cls}" />`;
+      const opts = [...new Set([val, ...CONTRACTORS].filter(Boolean))];
+      return `<select id="${id}" class="${cls} bg-white"><option value="">— اختار الشركة الفنية —</option>${opts.map(c => `<option value="${escapeAttr(c)}" ${c === val ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}</select>`;
+    }
+    {
+      const _mf = mnFields;
+      mnFields = function () {
+        _mf();
+        const t = MN_TYPES[Number(document.getElementById('mnType')?.value || 0)] || MN_TYPES[0], el = document.getElementById('mnCon'); if (!el) return;
+        el.outerHTML = conInputHtml('mnCon', el.value, t, 'w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold');
+        document.getElementById('mnConList')?.remove();
+      };
+      const _esf = editSampleFields;
+      editSampleFields = function (id) {
+        _esf(id);
+        const s = findSampleById(id), el = document.getElementById('es_con'); if (!s || !el) return;
+        el.outerHTML = conInputHtml('es_con', el.value, s.inspectionType, 'w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold');
+        document.getElementById('esConList')?.remove();
+      };
+    }
+    // ===== الملخص: «الأشياء التي لم تتم» بند لحاله =====
+    {
+      const _rst = renderSummaryTab;
+      renderSummaryTab = function (session, mState) {
+        _rst(session, mState);
+        const list = getScopedSamplesForCurrentUser(session, mState).filter(s => s.status === 'notdone');
+        let box = document.getElementById('sumNotDoneBox');
+        if (!box) { box = document.createElement('div'); box.id = 'sumNotDoneBox'; box.className = 'glass-card p-4 sm:p-5 space-y-2'; document.getElementById('tab-summary').appendChild(box); }
+        box.innerHTML = `<div class="flex items-center justify-between"><h3 class="text-sm font-extrabold text-red-900">⛔ الأشياء التي لم تتم</h3><span class="px-2.5 py-0.5 rounded-full bg-red-600 text-white text-[11px] font-extrabold">${list.length}</span></div>` +
+          (list.length ? `<div class="grid grid-cols-1 md:grid-cols-2 gap-2">${list.map(x => `<div class="rounded-xl border border-red-200 bg-red-50/60 p-2.5 flex items-center justify-between gap-2"><div class="min-w-0"><div class="text-xs font-extrabold text-slate-900">#${escapeHtml(x.lookupNumber)} <span class="text-[11px] font-bold text-blue-900">${escapeHtml(x.inspectionType)}</span></div><p class="text-[11px] font-bold text-slate-700">السبب: ${escapeHtml(x.notDoneNote || '')}</p><p class="text-[11px] font-semibold text-slate-500">${escapeHtml(x.inspectorName)}${x.notDoneAt ? ' • ' + escapeHtml(x.notDoneAt) : ''}</p></div>${canTouch(x) ? `<button type="button" onclick="openSampleInspectionForm('${escapeAttr(x.id)}')" class="px-3 py-1.5 rounded-xl bg-blue-900 text-white text-xs font-extrabold shrink-0">✏️ تعديل</button>` : ''}</div>`).join('')}</div>` : '<p class="text-[11px] font-bold text-slate-500">ما في إشي.</p>');
+      };
     }
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
       window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW', e)));
