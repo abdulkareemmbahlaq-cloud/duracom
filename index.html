@@ -1329,7 +1329,7 @@
       if (f.includes('تركيب') || f.includes('فايبر') || f.includes('fiber')) return 'تركيبات الفايبر أو النحاس';
       if (f.includes('pmo') || f.includes('مشاريع')) return 'مشاريع مستلمة (PMO)';
       if (f.includes('صيان')) return 'فحص الصيانات الخفيفة';
-      if (f.includes('حادث') || f.includes('incident')) return 'حوادث الشبكة';
+      if (f.includes('حادث') || f.includes('حوادث') || f.includes('incident')) return 'حوادث الشبكة';
       if (f.includes('اوامر') || f.includes('أوامر') || f.includes('work order')) return 'أوامر العمل';
       if (f.includes('كوربوريت') || f.includes('corporate')) return 'فحص تركيبات خطوط الكوربوريت';
       return null;
@@ -1378,8 +1378,8 @@
           let t = chosenType;
           if (chosenType === 'حوادث الشبكة' || chosenType === 'أوامر العمل') {
             const n = nrm(sName);
-            if (n.includes('حادث')) t = 'حوادث الشبكة';
-            else if (n.includes('امر')) t = 'أوامر العمل';
+            if (n.includes('حادث') || n.includes('حوادث') || /incident/i.test(n)) t = 'حوادث الشبكة';
+            else if (n.includes('امر') || /work ?order|\bwo\b/i.test(n)) t = 'أوامر العمل';
           }
           samples.push(...parseRowsIntoSamples(rows, { monthKey: session.monthKey, inspectionType: t, inspectorName: chosenInspector, province: chosenProvince, fileName: file.name }));
         }
@@ -4566,17 +4566,19 @@
       detectExpectedTypeFromFileName = () => null;
       try {
         for (let i = 0; i < XL_FILES.length; i++) {
-          const before = ensureMonthState(loadState(), sess.monthKey).samples.length;
+          const beforeIds = new Set(ensureMonthState(loadState(), sess.monthKey).samples.map(x => x.id));
           sel.value = types[i];
           await handleExcelFileSelected({ target: { files: [XL_FILES[i].file], value: '' } });
           await new Promise(r => { const w = () => document.getElementById('customModalBackdrop').classList.contains('hidden') ? r() : setTimeout(w, 200); w(); });
-          const n = ensureMonthState(loadState(), sess.monthKey).samples.length - before;
-          out.push({ name: XL_FILES[i].file.name, type: types[i], n });
+          const added = ensureMonthState(loadState(), sess.monthKey).samples.filter(x => !beforeIds.has(x.id)), byT = {};
+          added.forEach(x => { byT[x.inspectionType] = (byT[x.inspectionType] || 0) + 1; });
+          const n = added.length, tl = Object.keys(byT);
+          out.push({ name: XL_FILES[i].file.name, type: tl.length > 1 ? tl.map(t => `${t} ${byT[t]}`).join(' + ') : (tl[0] || types[i]), n });
         }
       } finally { detectExpectedTypeFromFileName = _det; sel.value = keepSel; }
       const fb = document.getElementById('uploadFeedbackMessage');
       fb.className = 'text-xs font-extrabold rounded-xl px-3 py-2 border bg-emerald-50 border-emerald-200 text-emerald-800 space-y-0.5';
-      fb.innerHTML = out.map(o => `<div class="${o.n ? '' : 'text-red-700'}">${o.n ? '✅' : '⛔'} ${escapeHtml(o.name)} — ${escapeHtml(o.type)}: ${o.n ? o.n + ' عينة' : 'ما انرفع'}</div>`).join('');
+      fb.innerHTML = out.map(o => `<div class="${o.n ? '' : 'text-red-700'}">${o.n ? '✅' : '⛔'} ${escapeHtml(o.name)} — ${escapeHtml(o.type)}: ${o.n ? 'المجموع ' + o.n + ' عينة' : 'ما انرفع'}</div>`).join('');
       fb.classList.remove('hidden');
     }
     // ===== الإيميل بالهيدر بسطر لحاله =====
