@@ -5154,11 +5154,23 @@
     window.addEventListener('popstate', () => {
       BACK_ARMED = false;
       if (handleBack()) { armBack(); return; }
-      dxToast('اكبس رجوع كمان مرة للخروج من التطبيق', 2200);
-      setTimeout(armBack, 2300);
+      dxAskExit();
     });
+    function dxAskExit() {
+      document.getElementById('customModalTitle').textContent = '🚪 الخروج من التطبيق';
+      document.getElementById('customModalBody').innerHTML = '<p>بدك تطلع من التطبيق؟</p>';
+      document.getElementById('customModalActions').innerHTML = `<button type="button" onclick="closeCustomModal();armBack()" class="px-4 py-2 rounded-xl bg-blue-900 text-white text-xs font-extrabold">لا</button><button type="button" onclick="closeCustomModal();dxExitApp()" class="px-4 py-2 rounded-xl bg-slate-100 text-xs font-extrabold">نعم، اطلع</button>`;
+      document.getElementById('customModalBackdrop').classList.remove('hidden');
+    }
+    function dxExitApp() {
+      try { autoSaveNow(); } catch (e) {}
+      const here = location.href; history.back();
+      setTimeout(() => { if (location.href === here && document.visibilityState === 'visible') { try { window.close(); } catch (e) {} setTimeout(() => { if (document.visibilityState === 'visible') dxToast('اكبس زر الرجوع بالجوال كمان مرة للخروج', 2500); }, 300); } }, 400);
+    }
     window.addEventListener('load', () => setTimeout(armBack, 300));
     document.addEventListener('pointerdown', armBack, { capture: true, passive: true });
+    document.addEventListener('click', armBack, { capture: true, passive: true });
+    document.addEventListener('touchend', armBack, { capture: true, passive: true });
     function edAsk(kind) {
       let el = document.getElementById('edAsk');
       if (!el) { el = document.createElement('div'); el.id = 'edAsk'; el.className = 'hidden fixed inset-0 z-[80] bg-black/60 flex items-center justify-center p-4'; document.body.appendChild(el); }
@@ -5716,6 +5728,116 @@
       }
       dxDoLogout();
     };
+    // ===== v18: الكاميرا جوا التطبيق زي الواتساب: كبسة = صورة، ضغطة مطوّلة = فيديو =====
+    const CAM = { stream: null, facing: 'environment', rec: null, chunks: [], t0: 0, tm: null, hold: null, busy: false };
+    function camEl() {
+      let el = document.getElementById('dxCam');
+      if (el) return el;
+      el = document.createElement('div'); el.id = 'dxCam'; el.className = 'hidden fixed inset-0 z-[70] bg-black flex flex-col select-none';
+      el.innerHTML = `<div class="relative flex-1 overflow-hidden"><video id="camV" autoplay playsinline muted class="absolute inset-0 w-full h-full object-cover"></video>
+        <div class="absolute top-0 inset-x-0 p-3 flex items-center justify-between"><button type="button" onclick="camClose()" class="w-10 h-10 rounded-full bg-black/50 text-white text-lg font-extrabold">✕</button><span id="camTime" class="hidden px-3 py-1 rounded-full bg-red-600 text-white text-sm font-extrabold">● 0:00</span><span class="w-10"></span></div>
+        <div id="camMsg" class="hidden absolute inset-0 flex items-center justify-center text-white text-sm font-extrabold">⏳ جاري فتح الكاميرا...</div></div>
+        <div class="shrink-0 pb-6 pt-3 bg-black"><p id="camHint" class="text-center text-[11px] font-bold text-white/80 mb-2">كبسة = صورة • اضغط مطوّل = فيديو (لحد ${VIDEO_MAX_SEC} ثانية)</p>
+        <div class="flex items-center justify-around"><button type="button" onclick="camGallery()" class="w-12 h-12 rounded-full bg-white/15 text-white text-xl">🖼️</button>
+        <button type="button" id="camShut" class="w-20 h-20 rounded-full border-[5px] border-white bg-white/25 active:scale-95 transition touch-none" style="-webkit-touch-callout:none"></button>
+        <button type="button" onclick="camFlip()" class="w-12 h-12 rounded-full bg-white/15 text-white text-xl">🔄</button></div></div>`;
+      document.body.appendChild(el);
+      const sh = el.querySelector('#camShut');
+      sh.addEventListener('contextmenu', e => e.preventDefault());
+      sh.addEventListener('pointerdown', e => { e.preventDefault(); if (CAM.busy || !CAM.stream) return; CAM.hold = setTimeout(() => { CAM.hold = null; camRecStart(); }, 350); });
+      const up = e => { e.preventDefault(); if (CAM.hold) { clearTimeout(CAM.hold); CAM.hold = null; camShot(); } else if (CAM.rec) camRecStop(); };
+      sh.addEventListener('pointerup', up); sh.addEventListener('pointercancel', up);
+      return el;
+    }
+    async function camStart() {
+      camStopTracks(); const msg = document.getElementById('camMsg'); msg.classList.remove('hidden'); msg.textContent = '⏳ جاري فتح الكاميرا...';
+      const v = { facingMode: CAM.facing, width: { ideal: 1920 }, height: { ideal: 1080 } };
+      try { CAM.stream = await navigator.mediaDevices.getUserMedia({ video: v, audio: true }); }
+      catch (e) { try { CAM.stream = await navigator.mediaDevices.getUserMedia({ video: v }); } catch (e2) { CAM.stream = null; } }
+      if (!CAM.stream) return false;
+      const vid = document.getElementById('camV'); vid.srcObject = CAM.stream; vid.style.transform = CAM.facing === 'user' ? 'scaleX(-1)' : '';
+      try { await vid.play(); } catch (e) {}
+      msg.classList.add('hidden'); return true;
+    }
+    function camStopTracks() { if (CAM.stream) CAM.stream.getTracks().forEach(t => t.stop()); CAM.stream = null; }
+    function camOpenOld() {
+      document.getElementById('customModalTitle').textContent = '📷 الكاميرا';
+      document.getElementById('customModalBody').innerHTML = `<p class="mb-2 text-xs">ما قدرنا نفتح الكاميرا جوا التطبيق (تأكد إنك سامح للتطبيق يستخدم الكاميرا). استخدم كاميرا الجوال:</p><div class="grid grid-cols-2 gap-2.5"><button type="button" onclick="closeCustomModal();document.getElementById('camImgIn').click()" class="py-6 rounded-2xl bg-blue-900 text-white text-sm font-extrabold">📷<br>صورة</button><button type="button" onclick="closeCustomModal();document.getElementById('camVidIn').click()" class="py-6 rounded-2xl bg-red-700 text-white text-sm font-extrabold">🎥<br>فيديو</button></div>`;
+      document.getElementById('customModalActions').innerHTML = '<button type="button" onclick="closeCustomModal()" class="px-3 py-2 rounded-xl bg-slate-100 text-xs font-extrabold">إلغاء</button>';
+      document.getElementById('customModalBackdrop').classList.remove('hidden');
+    }
+    pickCamera = async function () {
+      if (formAttachments.length >= 10) { showAlertModal('حد المرفقات', 'يمكن إرفاق ما يصل إلى 10 صور أو فيديوهات كحد أقصى.'); return; }
+      if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) { camOpenOld(); return; }
+      const el = camEl(); el.classList.remove('hidden'); camUi(false);
+      if (!(await camStart())) { el.classList.add('hidden'); camOpenOld(); }
+    };
+    function camUi(rec) {
+      document.getElementById('camTime').classList.toggle('hidden', !rec);
+      document.getElementById('camHint').classList.toggle('invisible', rec);
+      const sh = document.getElementById('camShut'); sh.style.background = rec ? '#dc2626' : ''; sh.style.transform = rec ? 'scale(1.15)' : '';
+    }
+    function camClose() { if (CAM.rec) { CAM.rec.onstop = null; try { CAM.rec.stop(); } catch (e) {} CAM.rec = null; } clearInterval(CAM.tm); camStopTracks(); document.getElementById('dxCam')?.classList.add('hidden'); CAM.busy = false; }
+    async function camFlip() { if (CAM.rec || CAM.busy) return; CAM.facing = CAM.facing === 'environment' ? 'user' : 'environment'; if (!(await camStart())) { CAM.facing = CAM.facing === 'environment' ? 'user' : 'environment'; await camStart(); } }
+    function camGallery() { camClose(); const i = document.querySelector('input[type=file][accept="image/*,video/*"]'); if (i) i.click(); }
+    function camShot() {
+      const vid = document.getElementById('camV'); if (!vid.videoWidth) return;
+      CAM.busy = true;
+      const c = document.createElement('canvas'); c.width = vid.videoWidth; c.height = vid.videoHeight; const x = c.getContext('2d');
+      if (CAM.facing === 'user') { x.translate(c.width, 0); x.scale(-1, 1); }
+      x.drawImage(vid, 0, 0);
+      c.toBlob(b => { camClose(); if (!b) return; const f = new File([b], deviceFileName('jpg'), { type: 'image/jpeg' }); handleAttachmentsChange({ target: { files: [f], value: '' } }); }, 'image/jpeg', 0.92);
+    }
+    function camRecStart() {
+      if (!window.MediaRecorder || !CAM.stream) { dxToast('الفيديو مش مدعوم هون، استخدم كاميرا الجوال'); return; }
+      const types = ['video/mp4;codecs=avc1,mp4a', 'video/mp4', 'video/webm;codecs=vp8,opus', 'video/webm'];
+      const mime = types.find(t => MediaRecorder.isTypeSupported(t)) || '';
+      try { CAM.rec = new MediaRecorder(CAM.stream, Object.assign({ videoBitsPerSecond: 2500000 }, mime ? { mimeType: mime } : {})); } catch (e) { CAM.rec = null; dxToast('ما قدرنا نبلّش الفيديو'); return; }
+      CAM.chunks = []; CAM.rec.ondataavailable = e => { if (e.data && e.data.size) CAM.chunks.push(e.data); };
+      const r = CAM.rec;
+      r.onstop = () => {
+        const type = (r.mimeType || mime || 'video/webm').split(';')[0], b = new Blob(CAM.chunks, { type });
+        CAM.rec = null; camClose(); if (!b.size) return;
+        const f = new File([b], deviceFileName(type.includes('mp4') ? 'mp4' : 'webm'), { type });
+        handleVideoChange({ target: { files: [f], value: '' } });
+      };
+      r.start(500); CAM.t0 = Date.now(); camUi(true);
+      const tEl = document.getElementById('camTime');
+      CAM.tm = setInterval(() => { const s = Math.floor((Date.now() - CAM.t0) / 1000); tEl.textContent = `● 0:${String(s).padStart(2, '0')} / 0:${VIDEO_MAX_SEC}`; if (s >= VIDEO_MAX_SEC) camRecStop(); }, 250);
+    }
+    function camRecStop() { clearInterval(CAM.tm); if (CAM.rec && CAM.rec.state !== 'inactive') { CAM.busy = true; CAM.rec.stop(); } }
+    {
+      const _hb18 = handleBack;
+      handleBack = function () { if (isOpen('dxCam')) { camClose(); return true; } return _hb18(); };
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && isOpen('dxCam') && !CAM.rec) camClose(); });
+    }
+    // ===== v18: الكيبورد يطلع فوراً لما تكتب على الصورة =====
+    {
+      const _tx18 = txOpen;
+      txOpen = function () { const r = _tx18.apply(this, arguments); const inp = document.getElementById('txIn'); try { inp.focus({ preventScroll: true }); inp.click(); } catch (e) {} return r; };
+    }
+    // ===== v18: سحب الشاشة لتحت ما بيعمل تحديث، وإذا الصفحة انعادت بنرجعك للعينة =====
+    {
+      const st = document.createElement('style'); st.textContent = 'html,body{overscroll-behavior-y:contain}'; document.head.appendChild(st);
+      const OPEN_KEY = 'dx_open_form', wasOpen = localStorage.getItem(OPEN_KEY);
+      const sec = document.getElementById('inspectionFormSection');
+      const track = () => { if (formIsOpen() && currentEditingSampleId) localStorage.setItem(OPEN_KEY, currentEditingSampleId); else if (!formIsOpen()) localStorage.removeItem(OPEN_KEY); };
+      let armed = false;
+      if (sec) new MutationObserver(() => { if (armed) track(); }).observe(sec, { attributes: true, attributeFilter: ['class'] });
+      const _bl18 = bootLoggedInApp;
+      bootLoggedInApp = function () {
+        const r = _bl18.apply(this, arguments);
+        setTimeout(() => {
+          armed = true;
+          if (wasOpen && !formIsOpen() && loadSession()) {
+            const s = findSampleById(wasOpen);
+            if (s && s.status !== 'completed' && localStorage.getItem('dx_auto:s:' + wasOpen)) { try { openSampleInspectionForm(wasOpen); dxToast('↩️ رجعناك للعينة اللي كنت فيها'); } catch (e) {} }
+          }
+          track();
+        }, 1500);
+        return r;
+      };
+    }
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
       window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW', e)));
     }
