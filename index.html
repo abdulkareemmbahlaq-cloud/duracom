@@ -1312,8 +1312,17 @@
         if (seen[n] !== undefined) { seen[n]++; n = n + '_' + seen[n]; } else seen[n] = 0;
         return n;
       });
-      return aoa.slice(best + 1).map(r => { const o = {}; heads.forEach((h, j) => { o[h] = r[j] === undefined ? '' : r[j]; }); return o; })
-        .filter(o => Object.values(o).some(v => String(v).trim() !== ''));
+      // إذا تكرر سطر العناوين بنص الشيت (جدول ثاني بترتيب أعمدة مختلف)، بنكمل بالعناوين الجديدة
+      const known = new Set(aoa[best].map(h => String(h ?? '').trim().toLowerCase()).filter(Boolean));
+      const mkHeads = row => { const sn = {}; return row.map((h, j) => { let n = String(h ?? '').trim() || ('عمود ' + (j + 1)); if (sn[n] !== undefined) { sn[n]++; n = n + '_' + sn[n]; } else sn[n] = 0; return n; }); };
+      let cur = heads; const out = [];
+      for (const r of aoa.slice(best + 1)) {
+        const cells = r.map(c => String(c ?? '').trim().toLowerCase()).filter(Boolean);
+        if (cells.length >= 2 && cells.filter(c => known.has(c)).length >= Math.max(2, Math.ceil(cells.length * 0.6))) { cur = mkHeads(r); continue; }
+        const o = {}; cur.forEach((h, j) => { o[h] = r[j] === undefined ? '' : r[j]; });
+        if (Object.values(o).some(v => String(v).trim() !== '')) out.push(o);
+      }
+      return out;
     }
     function detectExpectedTypeFromFileName(fileName) {
       const f = String(fileName || '').toLowerCase().replace(/[أإآ]/g, 'ا');
@@ -1369,7 +1378,10 @@
         const arrayBuffer = await file.arrayBuffer();
         const workbook = XLSX.read(arrayBuffer, { type: 'array', cellDates: true });
         const excludedSheets = ['اريحا', 'أريحا'];
-        const validSheetNames = workbook.SheetNames.filter(name => !excludedSheets.includes(String(name).trim()));
+        let validSheetNames = workbook.SheetNames.filter(name => !excludedSheets.includes(String(name).trim()));
+        // إذا في شيتات اسمها فيه عدد العينات (مثل «رام الله 13»)، الشيتات الافتراضية (ورقة1، Sheet1) هي أوراق شغل مش عينات
+        { const isDef = n => /^\s*(ورقة|sheet)\s*\d+\s*$/i.test(n), isCnt = n => !isDef(n) && /\d/.test(String(n));
+          if (validSheetNames.some(isCnt)) { const keep = validSheetNames.filter(isCnt); if (keep.length) validSheetNames = keep; } }
         const skippedCount = workbook.SheetNames.length - validSheetNames.length;
         const samples = [];
         const nrm = x => String(x).replace(/[أإآ]/g, 'ا');
@@ -3657,7 +3669,7 @@
       const say = (ok, msg) => { fb.className = 'text-xs font-extrabold rounded-xl px-3 py-2 border ' + (ok ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-red-50 border-red-200 text-red-800'); fb.textContent = msg; fb.classList.remove('hidden'); };
       try {
         const wb = XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: true });
-        const map = {}; let cols = [];
+        const map = {}; let cols = [], sawRes = false;
         for (const sn of wb.SheetNames) {
           const rows = sheetToRows(wb.Sheets[sn]); if (!rows.length) continue;
           const keys = [...new Set(rows.flatMap(r => Object.keys(r)))]; cols = cols.concat(keys);
@@ -3665,9 +3677,12 @@
           let resK = findColumnKeyByNames(keys, ['رد الشركة الفنية', 'رد الشركه الفنيه', 'رد الشركة', 'رد المقاول', 'رد الفني', 'الرد', 'response', 'reply']);
           if ((!numK || !resK) && keys.length === 2) { numK = keys[0]; resK = keys[1]; }
           if (!numK || !resK || numK === resK) continue;
-          rows.forEach(r => { const n = digitsOnly(r[numK]), t = cleanCell(r[resK]); if (n && t) map[n] = map[n] ? (map[n] === t || map[n].includes(t) ? map[n] : map[n] + ' | ' + t) : t; });
+          // سطر بدون رقم مشترك = عطل ثاني لنفس المشترك اللي فوقه، فبنربط رده بنفس الرقم
+          let lastN = ''; sawRes = sawRes || !!resK;
+          rows.forEach(r => { let n = digitsOnly(r[numK]); const t = cleanCell(r[resK]); if (n) lastN = n; else if (Object.values(r).some(v => String(v).trim())) n = lastN; if (n && t) map[n] = map[n] ? (map[n] === t || map[n].includes(t) ? map[n] : map[n] + ' | ' + t) : t; });
         }
         const nums = Object.keys(map);
+        if (!nums.length && sawRes) { say(false, `الملف «${file.name}» فيه عمود «رد الشركة الفنية» بس كله فاضي، يعني الشركة لسا ما ردّت. ما تغيّر إشي.`); return; }
         if (!nums.length) { say(false, 'ما لقيت عمود رقم المشترك وعمود رد الشركة الفنية بالملف. الأعمدة اللي لقيتها: ' + [...new Set(cols)].join('، ')); return; }
         const st = loadState(), m = ensureMonthState(st, sess.monthKey);
         let filled = 0, finalized = 0; const used = new Set();
@@ -4978,14 +4993,16 @@
       const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, dateNF: 'yyyy-mm-dd hh:mm', defval: '' });
       const low = v => String(v ?? '').trim().toLowerCase();
       const isHead = r => low(r[0]) === 'work order' && low(r[1]) === 'date';
-      if (!aoa.some(isHead)) return null;
+      const isItemHead = r => low(r[0]) === 'work order' && low(r[1]) === 'work unit';
+      if (!aoa.some(isHead) && !aoa.some(isItemHead)) return null;
+      const DEF_HEAD = ['Work Order', 'Date', 'Title', 'District', 'Classification', 'Work Plan', 'Exchange', 'Employee', 'Status'];
       const out = [];
       let lastHead = null;
       for (let i = 0; i < aoa.length; i++) {
         // بداية عينة: سطر عناوين (Work Order | Date) وتحته البيانات، أو سطر رقم أمر عمل وتاريخ بدون عناوين (بنستخدم آخر عناوين)
         let head, row, base;
         if (isHead(aoa[i])) { head = aoa[i].map(x => String(x ?? '').trim()); lastHead = head; row = aoa[i + 1] || []; base = i + 2; }
-        else if (lastHead && /^\d{6,}$/.test(cleanCell(aoa[i][0])) && /^\d{1,4}[-\/.]\d{1,2}[-\/.]\d{1,4}/.test(String(aoa[i][1] ?? '').trim())) { head = lastHead; row = aoa[i]; base = i + 1; }
+        else if (/^\d{6,}$/.test(cleanCell(aoa[i][0])) && /^\d{1,4}[-\/.]\d{1,2}[-\/.]\d{1,4}/.test(String(aoa[i][1] ?? '').trim()) && (lastHead || aoa.slice(i + 1, i + 7).some(isItemHead))) { head = lastHead || DEF_HEAD; row = aoa[i]; base = i + 1; }
         else continue;
         const num = cleanCell(row[0]); if (!num) continue;
         const rec = {}; head.forEach((h, k) => { if (h) rec[h] = cleanCell(row[k]); });
@@ -5088,7 +5105,7 @@
         const r = await _hef2.apply(this, arguments);
         if (!file || !sess) return r;
         const nb = ensureMonthState(loadState(), sess.monthKey).batches.find(b => !before.has(b.id) && b.fileName === file.name);
-        if (nb && (isRepeatFaultType(nb.inspectionType) || isInternalExtensionFaultType(nb.inspectionType))) { const st = loadState(), mm = ensureMonthState(st, sess.monthKey); let ch = 0; mm.samples.forEach(x => { if (x.batchId === nb.id && /^[2-9]\d{7,8}$/.test(String(x.lookupNumber || '').trim())) { x.lookupNumber = '0' + String(x.lookupNumber).trim(); ch++; } if (x.batchId === nb.id && x.contactPhone) x.contactPhone = fixPhone(x.contactPhone); }); if (ch) { saveState(st, true); refreshAllViews(); } }
+        if (nb && (isRepeatFaultType(nb.inspectionType) || isInternalExtensionFaultType(nb.inspectionType))) { const st = loadState(), mm = ensureMonthState(st, sess.monthKey); let ch = 0; mm.samples.forEach(x => { if (x.batchId === nb.id && /^[2-9]\d{7,8}$/.test(String(x.lookupNumber || '').trim())) { x.lookupNumber = '0' + String(x.lookupNumber).trim(); ch++; } if (x.batchId === nb.id && x.contactPhone) { const fp = fixPhone(x.contactPhone); if (fp !== x.contactPhone) { x.contactPhone = fp; ch++; } } }); if (ch) { saveState(st, true); refreshAllViews(); } }
         if (nb) { try { const n = await extractExcelImages(file, nb.id); if (n) { const fb = document.getElementById('uploadFeedbackMessage'); fb.insertAdjacentHTML('beforeend', `<div>📷 انربطت ${n} صورة من الملف بعيناتها.</div>`); } } catch (e) { console.warn('xi', e); } }
         return r;
       };
@@ -5486,6 +5503,9 @@
     // الرقم إذا ما بلّش بـ 0 بنضيفله 0
     function fixPhone(v) {
       const raw = String(v ?? '').trim(); if (!raw) return '';
+      // أكثر من رقم بنفس الخانة (سطر جديد أو فاصلة): كل رقم لحاله
+      const parts = raw.split(/[\r\n,،;\/|]+|\s{2,}/).map(x => x.trim()).filter(x => x.replace(/\D/g, '').length >= 7);
+      if (parts.length > 1) return [...new Set(parts.map(fixPhone))].join(' / ');
       let d = raw.replace(/\D/g, '');
       if (/^(970|972)\d{9}$/.test(d)) d = '0' + d.slice(3);
       if (/^[1-9]\d{7,8}$/.test(d)) d = '0' + d;
@@ -5503,7 +5523,7 @@
         let ph = fixPhone((s && s.contactPhone) || (k ? rr[k] : '') || '');
         if (!ph && s && /^0?[2-9]\d{7,8}$/.test(String(s.lookupNumber || '').replace(/\D/g, ''))) ph = fixPhone(s.lookupNumber);
         grid.querySelector('#extPhoneTile')?.remove();
-        const tel = ph.replace(/[^\d+]/g, '');
+        const tel = ph.split(' / ')[0].replace(/[^\d+]/g, '');
         const tile = `<div id="extPhoneTile" class="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 flex items-center justify-between gap-2"><div class="min-w-0"><span class="block text-[10px] font-bold text-slate-500">رقم الجوال</span><span class="text-xs font-extrabold text-slate-900" dir="ltr">${escapeHtml(ph || 'غير متوفر')}</span></div>${tel ? `<a href="tel:${escapeAttr(tel)}" class="shrink-0 px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-extrabold">📞 اتصال</a>` : ''}</div>`;
         const con = [...grid.children].find(el => /الشركة الفنية/.test(el.textContent || ''));
         if (con) con.insertAdjacentHTML('afterend', tile); else grid.insertAdjacentHTML('beforeend', tile);
@@ -5517,7 +5537,7 @@
         const h = _rsc2(s, rep);
         const t = normalizeInspectionTypeName(s.inspectionType || '');
         if (rep || !(t === 'فحص تركيبات خطوط الكوربوريت' || isInternalExtensionFaultType(t))) return h;
-        const tel = fixPhone(s.contactPhone || ''); if (!tel || h.includes('href="tel:')) return h;
+        const tel = fixPhone(s.contactPhone || '').split(' / ')[0]; if (!tel || h.includes('href="tel:')) return h;
         return h.replace(`<button type="button" onclick="openSampleInspectionForm(`, `<a href="tel:${escapeAttr(tel)}" class="px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-[11px] font-extrabold" title="${escapeAttr(tel)}">📞 ${escapeHtml(tel)}</a>\n            <button type="button" onclick="openSampleInspectionForm(`);
       };
     }
@@ -5546,7 +5566,7 @@
           if (a === 'work order') { hdr = v.map(x => String(x || '').trim()); mode = hdr.map(x => x.toLowerCase()).includes('description') ? 'items' : 'head'; return; }
           const wo = String(v[0] || '').trim(); if (!/^\d{6,}$/.test(wo)) return;
           const isDate = /^\d{1,4}[-\/.]\d{1,2}[-\/.]\d{1,4}/.test(String(v[1] || '').trim()) || v[1] instanceof Date;
-          if (mode === 'head' || (mode === 'items' && wo !== cur && isDate)) { cur = wo; mode = 'head'; blocks[wo] = { sheet: sh.name, row: rn, items: [], rows: [] }; }
+          if (mode === 'head' || ((mode === 'items' || mode === '') && wo !== cur && isDate)) { cur = wo; mode = 'head'; blocks[wo] = { sheet: sh.name, row: rn, items: [], rows: [] }; }
           else if (mode === 'items' && wo === cur && blocks[wo]) { const d = hdr.indexOf('Description'), q = hdr.lastIndexOf('Act. Quant.'); blocks[wo].items.push([vNorm(v[d]), vNorm(v[q])]); blocks[wo].rows.push(rn); }
         });
       });
@@ -5954,7 +5974,14 @@
         try {
           if (f && sess) {
             const nb = ensureMonthState(loadState(), sess.monthKey).batches.filter(b => !before.has(b.id));
-            if (nb.length) { const d = await blobToDataUrl(f); for (const b of nb) await idbSet('xf_' + b.id, d); }
+            if (nb.length) {
+              try {
+                const wb = XLSX.read(await f.arrayBuffer(), { type: 'array', bookSheets: true }), cnt = {};
+                wb.SheetNames.forEach(n => { const t = String(n).trim(); if (/^(ورقة|sheet)\s*\d+$/i.test(t)) return; const mm = t.match(/(\d+)/); if (mm && +mm[1] < 1000) cnt[t] = +mm[1]; });
+                if (Object.keys(cnt).length) { const st = loadState(), ms = ensureMonthState(st, sess.monthKey); ms.batches.forEach(b => { if (nb.some(z => z.id === b.id)) b.sheetCounts = cnt; }); saveState(st, true); }
+              } catch (e) {}
+              const d = await blobToDataUrl(f); for (const b of nb) await idbSet('xf_' + b.id, d);
+            }
           }
         } catch (e) { console.warn('xf', e); }
         return r;
@@ -5976,6 +6003,55 @@
       const file = new File([blob], name, { type: blob.type || 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
       try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: name }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
       saveToDevice(file, name); dxToast('📗 انحفظ الملف بالتنزيلات، افتحه من الإشعار بإكسل', 3000);
+    }
+    // ===== v22: لكل نوع فحص: الخانات اللي لازم تطلع، وهل موجودة بالملف =====
+    const REQ_COLS = {
+      sub: ['اسم المشترك', 'subscriber name', 'customer name', 'subscriber', 'customer'],
+      con: ['الشركة الفنية', 'Done Technical Contractor', 'Technical Contractor', 'Fault Contractor', 'contractor', 'المقاول'],
+      ont: ['Ont Serial', 'Ont Serial Num', 'ONT Serial Number', 'السيريال'],
+      box: ['Box Name', 'اسم الصندوق', 'رقم الصندوق'],
+      fuse: ['Box Fuse'], screw: ['Box Screw'],
+      phone: ['رقم المراجعة', 'رقم الجوال', 'رقم التواصل', 'جوال', 'mobile', 'phone', 'contact'],
+      issue: ['Issue Summary', 'رد الشركة الفنية'],
+      open: ['Actual Open Date', 'تاريخ الفتح'], close: ['Actual Close Date', 'تاريخ الاغلاق', 'تاريخ الإغلاق'],
+      isamName: ['EXCHANGE_NAME', 'اسم الأيسام', 'اسم الايسام', 'ISAM Name'], isamCode: ['EXCHANGE_ID', 'رمز الأيسام', 'رمز الايسام', 'ISAM Code'],
+      lmWork: ['وصف العمل المطلوب', 'وصف العمل', 'رقم امر العمل', 'work description'], lmClose: ['ملاحظات الاغلاق', 'ملاحظات الإغلاق', 'closing notes'],
+      pname: ['اسم المشروع', 'project name', 'المشروع'], preg: ['المنطقة', 'district', 'region', 'المحافظة'],
+      prob: ['المشكلة', 'الشكوى', 'problem', 'complaint'], sol: ['الحل', 'solution'],
+    };
+    const REQ_LABEL = { sub: 'اسم المشترك', con: 'الشركة الفنية', ont: 'Ont Serial', box: 'Box Name', fuse: 'Box Fuse', screw: 'Box Screw', phone: 'رقم الجوال', issue: 'Issue Summary / رد الفني', open: 'تاريخ الفتح', close: 'تاريخ الإغلاق', isamName: 'اسم الأيسام', isamCode: 'رمز الأيسام', lmWork: 'وصف العمل المطلوب', lmClose: 'ملاحظات الإغلاق', pname: 'اسم المشروع', preg: 'المنطقة', prob: 'المشكلة', sol: 'الحل', items: 'بنود العمل (Description)', pics: 'صور العينات', title: 'العنوان (Title)' };
+    function requiredFor(type) {
+      const t = normalizeInspectionTypeName(type);
+      if (t === 'تركيبات الفايبر أو النحاس' || t === 'فحص طلبات الفصل') return ['con', 'ont', 'box', 'fuse'];
+      if (t === 'حوسبة' || t === 'حوسبة أعطال') return ['con', 'ont', 'box', 'screw'];
+      if (isRepeatFaultType(t)) return ['sub', 'phone', 'con', 'issue', 'open', 'close', 'box'];
+      if (isInternalExtensionFaultType(t)) return ['sub', 'phone', 'con', 'box', 'issue'];
+      if (t === 'فحص نظافة فلاتر الأيسامات') return ['isamName', 'isamCode', 'con'];
+      if (t === 'فحص الصيانات الخفيفة') return ['lmWork', 'lmClose', 'con', 'box'];
+      if (t === 'مشاريع مستلمة (PMO)') return ['pname', 'preg', 'con'];
+      if (t === 'شكاوى') return ['sub', 'prob', 'sol', 'con'];
+      if (t === 'فحص تركيبات خطوط الكوربوريت') return ['title', 'items', 'pics', 'phone'];
+      if (t === 'حوادث الشبكة' || t === 'أوامر العمل') return ['title', 'items', 'pics'];
+      return ['con'];
+    }
+    function checkRequired(type, arr) {
+      const keys = [...new Set(arr.flatMap(x => Object.keys(x.rawRow || {})))];
+      return requiredFor(type).map(k => {
+        if (k === 'items') { const n = arr.filter(x => ((x.extraDetails || {}).workItems || []).length).length; return { k, st: n === arr.length ? 'ok' : n ? 'some' : 'missing', n }; }
+        if (k === 'pics') { const n = arr.filter(x => ((x.extraDetails || {}).excelPics || []).length).length; return { k, st: n === arr.length ? 'ok' : n ? 'some' : 'missing', n }; }
+        if (k === 'phone' && arr.some(x => x.contactPhone)) { const n = arr.filter(x => x.contactPhone).length; return { k, st: n === arr.length ? 'ok' : 'some', n }; }
+        if (k === 'title') { const col = findColumnKeyByNames(keys, ['العنوان (Title)', 'Title']); const n = col ? arr.filter(x => String((x.rawRow || {})[col] || '').trim()).length : 0; return { k, st: !col ? 'missing' : n === arr.length ? 'ok' : n ? 'some' : 'empty', n }; }
+        const col = findColumnKeyByNames(keys, REQ_COLS[k] || []);
+        if (!col) return { k, st: 'missing', n: 0 };
+        const n = arr.filter(x => String((x.rawRow || {})[col] ?? '').trim()).length;
+        return { k, st: n === arr.length ? 'ok' : n ? 'some' : 'empty', n, col };
+      });
+    }
+    function requiredHtml(type, arr) {
+      const r = checkRequired(type, arr), bad = r.filter(x => x.st !== 'ok');
+      if (!bad.length) return `<div class="rounded-xl border border-emerald-300 bg-emerald-50 px-2.5 py-1.5 text-[11px] font-extrabold text-emerald-900">✅ كل الخانات المطلوبة لـ«${escapeHtml(type)}» موجودة بالملف: ${r.map(x => escapeHtml(REQ_LABEL[x.k])).join('، ')}</div>`;
+      const txt = x => x.st === 'missing' ? 'مش موجودة بالملف' : x.st === 'empty' ? 'العمود موجود بس فاضي' : `موجودة بـ ${x.n} من ${arr.length} عينة بس`;
+      return `<div class="rounded-xl border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-[11px] font-extrabold text-amber-900 space-y-0.5"><div>⚠️ خانات مطلوبة ناقصة بالملف (بتعبّيها يدوي بالفحص):</div>${bad.map(x => `<div>• ${escapeHtml(REQ_LABEL[x.k])}: ${txt(x)}</div>`).join('')}${r.length > bad.length ? `<div class="text-emerald-800">✅ الموجود: ${r.filter(x => x.st === 'ok').map(x => escapeHtml(REQ_LABEL[x.k])).join('، ')}</div>` : ''}</div>`;
     }
     // ===== v22: بعد رفع أي ملف: ملخص صغير بكل اللي انقرأ =====
     {
@@ -6001,13 +6077,17 @@
         const ed = x.extraDetails || {}, it = (ed.workItems || []).length, pc = (ed.excelPics || []).length, ck = x.src && x.src.check;
         const t = sampleTitle(x), ph = x.contactPhone;
         return `<div class="rounded-xl border ${ck === 'mismatch' ? 'border-red-300 bg-red-50' : 'border-slate-200 bg-white'} px-2.5 py-2 text-[11px]">
-          <div class="flex items-center justify-between gap-2"><span class="font-extrabold text-slate-900 text-xs">#${escapeHtml(x.lookupNumber)}</span><span class="font-extrabold ${ck === 'ok' ? 'text-emerald-700' : ck === 'mismatch' ? 'text-red-700' : 'text-slate-500'}">${ck === 'ok' ? '✅ مطابق' : ck === 'mismatch' ? '⚠️ راجعها' : ''}</span></div>
+          <div class="flex items-center justify-between gap-2"><span class="font-extrabold text-slate-900 text-xs">#${escapeHtml(x.lookupNumber)}</span>${canTouch(x) ? `<button type="button" onclick="closeCustomModal();editSampleFields('${escapeAttr(x.id)}')" class="px-2 py-0.5 rounded-lg bg-amber-100 text-amber-900 text-[10px] font-extrabold">✏️ تعديل</button>` : ''}<span class="font-extrabold ${ck === 'ok' ? 'text-emerald-700' : ck === 'mismatch' ? 'text-red-700' : 'text-slate-500'}">${ck === 'ok' ? '✅ مطابق' : ck === 'mismatch' ? '⚠️ راجعها' : ''}</span></div>
           ${t ? `<div class="font-bold text-slate-700 truncate">${escapeHtml(t)}</div>` : ''}
           <div class="mt-1 flex flex-wrap gap-1.5 font-extrabold">${it ? `<span class="px-1.5 py-0.5 rounded bg-blue-50 text-blue-900">📋 ${it} بند</span>` : ''}${pc ? `<span class="px-1.5 py-0.5 rounded bg-violet-50 text-violet-900">🖼️ ${pc} صورة</span>` : ''}${ph ? `<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-900">📞 ${escapeHtml(ph)}</span>` : ''}${x.contractorName && x.contractorName !== '—' ? `<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">🏢 ${escapeHtml(x.contractorName)}</span>` : ''}</div></div>`;
       };
       const body = Object.entries(byB).map(([bid, arr]) => {
         const b = m.batches.find(z => z.id === bid) || {}, items = arr.reduce((a, x) => a + ((x.extraDetails && x.extraDetails.workItems) || []).length, 0), pics = arr.reduce((a, x) => a + ((x.extraDetails && x.extraDetails.excelPics) || []).length, 0);
-        return `<div class="space-y-1.5"><div class="text-xs font-extrabold text-slate-900">📄 ${escapeHtml(b.fileName || '')}</div><div class="text-[11px] font-bold text-slate-600">${escapeHtml(arr[0].inspectionType)} • <b>${arr.length}</b> عينة${items ? ` • ${items} بند` : ''}${pics ? ` • ${pics} صورة` : ''}</div>${arr.map(card).join('')}${canTouch(b) ? `<button type="button" onclick="closeCustomModal();deleteBatchById('${escapeAttr(bid)}')" class="w-full px-3 py-1.5 rounded-lg bg-red-50 text-red-800 text-[11px] font-extrabold">في إشي غلط؟ احذف هالملف</button>` : ''}</div>`;
+        const sc = b.sheetCounts || {}, chk = Object.entries(sc).map(([n, want]) => { const got = arr.filter(x => x.src && String(x.src.sheet || '').trim() === n).length; return { n, want, got }; });
+        const chkHtml = chk.length ? `<div class="rounded-xl border ${chk.every(c => c.got === c.want) ? 'border-emerald-300 bg-emerald-50 text-emerald-900' : 'border-red-300 bg-red-50 text-red-800'} px-2.5 py-1.5 text-[11px] font-extrabold space-y-0.5">${chk.map(c => `<div>${c.got === c.want ? '✅' : '⚠️'} شيت «${escapeHtml(c.n)}»: المكتوب ${c.want} • انقرأ ${c.got}${c.got !== c.want ? (c.got < c.want ? ` — ناقص ${c.want - c.got}، افتح الملف وكمّلها يدوي` : ` — زيادة ${c.got - c.want}، راجعها`) : ''}</div>`).join('')}</div>` : '';
+        const byType = {}; arr.forEach(x => { (byType[x.inspectionType] = byType[x.inspectionType] || []).push(x); });
+        const reqHtml = Object.entries(byType).map(([t, a]) => requiredHtml(t, a)).join('');
+        return `<div class="space-y-1.5"><div class="text-xs font-extrabold text-slate-900">📄 ${escapeHtml(b.fileName || '')}</div>${chkHtml}${reqHtml}<div class="text-[11px] font-bold text-slate-600">${escapeHtml(arr[0].inspectionType)} • <b>${arr.length}</b> عينة${items ? ` • ${items} بند` : ''}${pics ? ` • ${pics} صورة` : ''}</div>${arr.map(card).join('')}<button type="button" onclick="closeCustomModal();showBatchTable('${escapeAttr(bid)}')" class="w-full px-3 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-[11px] font-extrabold">في إشي غلط؟ ✏️ افتح الملف وعدّل العينات</button></div>`;
       }).join('<hr class="my-2">');
       document.getElementById('customModalTitle').textContent = '📋 ملخص اللي انقرأ من الملف';
       const bd = document.getElementById('customModalBody'); bd.innerHTML = `<div class="space-y-2">${body}</div>`; bd.style.maxHeight = '65vh'; bd.style.overflowY = 'auto';
