@@ -6447,10 +6447,19 @@
         if (exiting()) return;
         const want = 1 + depth(); CUR = idx();
         const act = !navigator.userActivation || navigator.userActivation.isActive;
-        if (want > CUR && act) { for (let n = CUR + 1; n <= want; n++) { try { history.pushState({ dxn: n }, ''); } catch (e) {} } CUR = want; }
+        if (want > CUR && act) { for (let n = CUR + 1; n <= want; n++) { try { history.pushState({ dxn: n }, ''); } catch (e) {} } CUR = want; cwOff(); }
         else if (want < CUR) { SKIP++; CUR = want; history.go(want - idx()); }
       }
       window.dxSync = dxSync;
+      // قبل أول لمسة (مثلاً فتح التطبيق ورجع للعينة لحاله) ما في خانات بالتاريخ، فمنستعمل CloseWatcher كاحتياط
+      let CW = null;
+      function cwOff() { try { CW && CW.destroy(); } catch (e) {} CW = null; }
+      function cwOn() {
+        if (!window.CloseWatcher || CW || idx() > 0 || exiting()) return;
+        try { const w = new CloseWatcher(); w.onclose = () => { if (CW === w) CW = null; if (exiting()) return; if (!handleBack()) dxAskExit(); else setTimeout(cwOn, 0); }; CW = w; } catch (e) { CW = null; }
+      }
+      const _dxEx24 = dxExitApp; dxExitApp = function () { cwOff(); return _dxEx24.apply(this, arguments); };
+      cwOn();
       const _hb24 = handleBack;
       handleBack = function () { if (typeof EA !== 'undefined' && EA && isOpen('customModalBackdrop')) { EA = null; closeCustomModal(); openAdminSyncModal(); return true; } return _hb24(); };
       BACK_ARMED = true; // القديم بطّل يحط خانات
@@ -6461,6 +6470,7 @@
         if (exiting()) { history.back(); return; }
         const now = idx(), n = Math.max(1, CUR - now); CUR = now;
         for (let i = 0; i < n; i++) { if (!handleBack()) { dxAskExit(); break; } }
+        if (now === 0) setTimeout(cwOn, 0);
       });
     }
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
