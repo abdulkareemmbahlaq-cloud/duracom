@@ -1374,6 +1374,9 @@
         const samples = [];
         const nrm = x => String(x).replace(/[أإآ]/g, 'ا');
         for (const sName of validSheetNames) {
+          { const tWo = (chosenType === 'حوادث الشبكة' || chosenType === 'أوامر العمل') ? ((n => n.includes('حادث') || n.includes('حوادث') || /incident/i.test(n) ? 'حوادث الشبكة' : (n.includes('امر') || /work ?order/i.test(n) ? 'أوامر العمل' : chosenType))(nrm(sName))) : chosenType;
+            const wo = parseWorkOrderBlocks(workbook.Sheets[sName], { monthKey: session.monthKey, inspectionType: tWo, inspectorName: chosenInspector, province: chosenProvince, fileName: file.name });
+            if (wo) { samples.push(...wo); continue; } }
           const rows = sheetToRows(workbook.Sheets[sName]);
           let t = chosenType;
           if (chosenType === 'حوادث الشبكة' || chosenType === 'أوامر العمل') {
@@ -4883,7 +4886,7 @@
     }
 
     // ===== تعبئة حقول النماذج من الإكسل =====
-    const SPEC_GUESS = { pname: ['اسم المشروع', 'project name', 'project', 'المشروع'], preg: ['المنطقة المتواجد بها المشروع', 'المنطقة', 'region', 'area', 'المحافظة', 'location', 'الموقع'], iname: ['اسم الحادث', 'اسم أمر العمل', 'اسم امر العمل', 'incident name', 'work order name', 'name', 'title', 'description', 'الوصف'], sub: ['اسم المشترك', 'subscriber name', 'customer name', 'subscriber', 'customer'], con: ['الشركة الفنية', 'technical contractor', 'contractor', 'المقاول', 'الشركة'] };
+    const SPEC_GUESS = { pname: ['اسم المشروع', 'project name', 'project', 'المشروع'], preg: ['المنطقة المتواجد بها المشروع', 'المنطقة', 'district', 'region', 'area', 'المحافظة', 'location', 'الموقع'], iname: ['اسم الحادث', 'اسم أمر العمل', 'اسم امر العمل', 'العنوان (Title)', 'incident name', 'work order name', 'name', 'title', 'description', 'الوصف'], sub: ['اسم المشترك', 'subscriber name', 'customer name', 'subscriber', 'customer'], con: ['الشركة الفنية', 'technical contractor', 'contractor', 'المقاول', 'الشركة'] };
     function specGuess(f, s) {
       if (!s || !s.rawRow) return '';
       const list = SPEC_GUESS[f.key] || (f.role === 'sub' ? SPEC_GUESS.sub : (f.role === 'con' ? SPEC_GUESS.con : null)); if (!list) return '';
@@ -4958,6 +4961,37 @@
         box.innerHTML = `<div class="flex items-center justify-between"><h3 class="text-sm font-extrabold text-red-900">⛔ الأشياء التي لم تتم</h3><span class="px-2.5 py-0.5 rounded-full bg-red-600 text-white text-[11px] font-extrabold">${list.length}</span></div>` +
           (list.length ? `<div class="grid grid-cols-1 md:grid-cols-2 gap-2">${list.map(x => `<div class="rounded-xl border border-red-200 bg-red-50/60 p-2.5 flex items-center justify-between gap-2"><div class="min-w-0"><div class="text-xs font-extrabold text-slate-900">#${escapeHtml(x.lookupNumber)} <span class="text-[11px] font-bold text-blue-900">${escapeHtml(x.inspectionType)}</span></div><p class="text-[11px] font-bold text-slate-700">السبب: ${escapeHtml(x.notDoneNote || '')}</p><p class="text-[11px] font-semibold text-slate-500">${escapeHtml(x.inspectorName)}${x.notDoneAt ? ' • ' + escapeHtml(x.notDoneAt) : ''}</p></div>${canTouch(x) ? `<button type="button" onclick="openSampleInspectionForm('${escapeAttr(x.id)}')" class="px-3 py-1.5 rounded-xl bg-blue-900 text-white text-xs font-extrabold shrink-0">✏️ تعديل</button>` : ''}</div>`).join('')}</div>` : '<p class="text-[11px] font-bold text-slate-500">ما في إشي.</p>');
       };
+    }
+
+    // ===== ملفات أوامر العمل (Work Order) اللي كل عينة فيها بلوك لحالها =====
+    function parseWorkOrderBlocks(ws, meta) {
+      const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, dateNF: 'yyyy-mm-dd hh:mm', defval: '' });
+      const low = v => String(v ?? '').trim().toLowerCase();
+      const isHead = r => low(r[0]) === 'work order' && low(r[1]) === 'date';
+      if (!aoa.some(isHead)) return null;
+      const out = [];
+      for (let i = 0; i < aoa.length; i++) {
+        if (!isHead(aoa[i])) continue;
+        const head = aoa[i].map(x => String(x ?? '').trim()), row = aoa[i + 1] || [];
+        const num = cleanCell(row[0]); if (!num) continue;
+        const rec = {}; head.forEach((h, k) => { if (h) rec[h] = cleanCell(row[k]); });
+        const items = []; let j = i + 2;
+        while (j < aoa.length && !aoa[j].some(c => String(c).trim())) j++;
+        if (j < aoa.length && low(aoa[j][0]) === 'work order' && low(aoa[j][1]) === 'work unit') {
+          const ih = aoa[j].map(x => String(x ?? '').trim()); j++;
+          while (j < aoa.length && cleanCell(aoa[j][0]) && !isHead(aoa[j])) { const it = {}; ih.forEach((h, k) => { if (h) it[h] = cleanCell(aoa[j][k]); }); items.push(it); j++; }
+        }
+        const cnt = {}; items.forEach(it => { const c = it['Assignee Name']; if (c) cnt[c] = (cnt[c] || 0) + 1; });
+        const con = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0] || '';
+        const title = rec['Title'] || '';
+        let sub = '', phone = '';
+        const parts = title.split('_').map(x => x.trim()).filter(Boolean);
+        if (/كوربري|كوربوري|corporate/i.test(parts[0] || '')) { sub = parts[1] || ''; phone = (parts.slice(2).reverse().find(x => /^0?5\d{8}$/.test(x)) || ''); }
+        const raw = { 'رقم أمر العمل': num, 'التاريخ': rec['Date'] || '', 'العنوان (Title)': title, 'المنطقة': rec['District'] || '', 'التصنيف': rec['Classification'] || '', 'Work Plan': rec['Work Plan'] || '', 'المقسم (Exchange)': rec['Exchange'] || '', 'الموظف (Employee)': rec['Employee'] || '', 'الحالة (Status)': rec['Status'] || '', 'الشركة الفنية': con, 'عدد البنود': String(items.length), 'بنود العمل': items.map(it => `${it['Description'] || ''} (${it['Act. Quant.'] || it['Ini. Quant.'] || ''} ${it['UOM'] || ''})`).join(' • ') };
+        out.push({ id: `smp_${Date.now()}_${out.length}_${Math.random().toString(36).slice(2, 6)}`, monthKey: meta.monthKey, inspectionType: meta.inspectionType, lookupNumber: num, subscriberName: sub, contactPhone: phone, contractorName: normalizeContractorName(con), inspectorName: meta.inspectorName, province: meta.province, status: 'pending', rawRow: raw, extraDetails: { exchangeName: '', exchangeId: num, boxName: '', contractorJustification: '', techReply: '', actualOpenDate: '', actualCloseDate: '', faultEntries: [], companyResponse: '', workItems: items } });
+        i = j - 1;
+      }
+      return out;
     }
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
       window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW', e)));
