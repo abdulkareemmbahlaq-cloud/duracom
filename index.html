@@ -904,8 +904,19 @@
         return createDefaultState();
       }
     }
+    function loadPend() { try { const p = JSON.parse(localStorage.getItem('dx_pend') || '{}'); return { u: p.u || {}, d: p.d || {} }; } catch (e) { return { u: {}, d: {} }; } }
+    function savePend(p) { localStorage.setItem('dx_pend', JSON.stringify(p)); }
+    function markPending(prevSt, nextSt) {
+      try {
+        const a = flatState(prevSt || { months: {} }), b = flatState(nextSt), p = loadPend();
+        for (const [id, x] of Object.entries(b)) if (!a[id] || a[id].j !== x.j) { p.u[id] = 1; delete p.d[id]; }
+        for (const id of Object.keys(a)) if (!b[id]) { p.d[id] = 1; delete p.u[id]; }
+        savePend(p);
+      } catch (e) { console.error(e); }
+    }
     function saveState(state, broadcast = true) {
       try {
+        if (broadcast) { let prev = null; try { prev = JSON.parse(localStorage.getItem(STORAGE_STATE_KEY) || 'null'); } catch (e) {} markPending(prev, state); }
         localStorage.setItem(STORAGE_STATE_KEY, JSON.stringify(state));
         if (broadcast) syncPush(state);
         if (broadcast && syncChannel) {
@@ -2818,8 +2829,8 @@
     const TO = p => Promise.race([p, new Promise((_, r) => setTimeout(() => r(new Error('timeout')), 10000))]);
     function setSyncBadge() {
       const el = document.getElementById('syncBadge'); if (!el) return;
-      const n = Object.keys(dirty).length + Object.keys(delDirty).length + picQ.length;
-      el.textContent = !DB ? '⚠️ محلي فقط (المزامنة غير متصلة)' : (n || !navigator.onLine) ? `⏳ ${n} بانتظار الإنترنت` : `✅ تمت المزامنة ${new Date(lastOk || Date.now()).toLocaleTimeString('ar-PS', { hour: '2-digit', minute: '2-digit' })}`;
+      const _p = loadPend(); const n = new Set([...Object.keys(dirty), ...Object.keys(_p.u)]).size + new Set([...Object.keys(delDirty), ...Object.keys(_p.d)]).size + picQ.length;
+      el.textContent = (!DB && window.FIREBASE_CONFIG) ? `📴 بدون نت • ${n} محفوظة على الجوال وبتنرفع لحالها` : !DB ? '⚠️ محلي فقط (المزامنة غير متصلة)' : (n || !navigator.onLine) ? `⏳ ${n} بانتظار الإنترنت` : `✅ تمت المزامنة ${new Date(lastOk || Date.now()).toLocaleTimeString('ar-PS', { hour: '2-digit', minute: '2-digit' })}`;
     }
     function flatState(st) {
       const o = {};
@@ -2834,15 +2845,17 @@
     }
     async function syncPush(st) {
       if (!DB) { setSyncBadge(); return false; }
-      const cur = flatState(st);
-      for (const [id, x] of Object.entries(cur)) if (lastRec[id] !== x.j) dirty[id] = x;
+      const cur = flatState(st), pend = loadPend();
+      for (const id of Object.keys(pend.u)) if (cur[id]) dirty[id] = cur[id];
+      for (const id of Object.keys(pend.d)) if (!cur[id]) delDirty[id] = 1;
+      if (window.LAST_RECS_SNAP) for (const [id, x] of Object.entries(cur)) if (lastRec[id] !== x.j) dirty[id] = x;
       for (const id of Object.keys(dirty)) if (!cur[id]) delete dirty[id];
       for (const id of Object.keys(lastRec)) if (!cur[id]) delDirty[id] = 1;
       setSyncBadge();
       if (!navigator.onLine) return false;
       try {
-        for (const [id, x] of Object.entries(dirty)) { await TO(DB.doc('recs/' + id).set(x)); lastRec[id] = x.j; delete dirty[id]; }
-        for (const id of Object.keys(delDirty)) { await TO(DB.doc('recs/' + id).delete()); delete lastRec[id]; delete delDirty[id]; }
+        for (const [id, x] of Object.entries(dirty)) { await TO(DB.doc('recs/' + id).set(x)); lastRec[id] = x.j; delete dirty[id]; const p = loadPend(); delete p.u[id]; savePend(p); }
+        for (const id of Object.keys(delDirty)) { await TO(DB.doc('recs/' + id).delete()); delete lastRec[id]; delete delDirty[id]; const p = loadPend(); delete p.d[id]; savePend(p); }
         for (const id of [...picQ]) { const d = await idbGet(id); if (d) await putPic(id, d); picQ = picQ.filter(x => x !== id); localStorage.setItem('dx_pq', JSON.stringify(picQ)); }
         lastOk = Date.now();
       } catch (e) { console.error(e); }
@@ -2869,19 +2882,29 @@
       if (window.FIREBASE_CONFIG && window.firebase) {
         try {
           if (!firebase.apps.length) firebase.initializeApp(window.FIREBASE_CONFIG);
+          await new Promise(r => { const un = firebase.auth().onAuthStateChanged(() => { un(); r(); }); setTimeout(r, 4000); });
           if (!firebase.auth().currentUser) await firebase.auth().signInAnonymously();
           db = firebase.firestore();
         } catch (e) { console.error('Firebase init failed', e); db = null; }
       }
-      if (!db) { setSyncBadge(); return; }
+      if (!db) {
+        setSyncBadge();
+        if (window.FIREBASE_CONFIG && window.firebase && !window.__retrySync) { window.__retrySync = true; window.addEventListener('online', () => { window.__retrySync = false; initSync(); }, { once: true }); }
+        return;
+      }
+      if (DB) return;
       DB = db;
       db.collection('recs').onSnapshot(snap => {
         window.LAST_RECS_SNAP = snap;
         if (snap.empty) { syncPush(loadState()); return; }
         applyRecsSnap(snap);
+        const _p = loadPend(); if (Object.keys(_p.u).length || Object.keys(_p.d).length || picQ.length) syncPush(loadState());
       }, e => console.error(e));
       window.applyRecsSnap = function (snap) {
         const st = loadState();
+        const pend = loadPend(), localFlat = flatState(st);
+        Object.keys(pend.u).forEach(id => { if (localFlat[id] && !dirty[id]) dirty[id] = localFlat[id]; });
+        Object.keys(pend.d).forEach(id => { delDirty[id] = 1; });
         const localIns = {};
         Object.values(st.months).forEach(m => (m.inspections || []).forEach(i => { localIns[i.id] = i; }));
         st.months = {}; lastRec = {};
@@ -3092,6 +3115,7 @@
         try {
           const edited = await editPhoto(f);
           if (!edited) continue;
+          saveToDevice(edited, deviceFileName('jpg'));
           const d = await compressImg(edited);
           const id = 'ph_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
           await idbSet(id, d); picQ.push(id); localStorage.setItem('dx_pq', JSON.stringify(picQ));
@@ -3382,10 +3406,23 @@
       } catch (e) { document.getElementById('veSaveBtn').disabled = false; veStatus(''); showAlertModal('الفيديو', 'ما قدرنا نجهّز الفيديو على هالجهاز.'); }
     }
     function blobToDataUrl(b) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(b); }); }
+    function deviceFileName(ext) {
+      const now = new Date(), pad = n => String(n).padStart(2, '0');
+      let num = ''; try { const sm = currentEditingSampleId ? findSampleById(currentEditingSampleId) : null; num = sm && sm.lookupNumber ? String(sm.lookupNumber).replace(/[^\w-]/g, '') + '_' : ''; } catch (e) {}
+      return `DURACOM_${num}${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}.${ext}`;
+    }
+    function saveToDevice(blob, name) {
+      try {
+        const u = URL.createObjectURL(blob), a = document.createElement('a');
+        a.href = u; a.download = name; a.style.display = 'none'; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(u), 60000);
+      } catch (e) {}
+    }
     async function handleVideoChange(event) {
       const f = (event.target.files || [])[0]; event.target.value = ''; if (!f) return;
       if (formAttachments.length >= 10) { showAlertModal('حد المرفقات', 'يمكن إرفاق ما يصل إلى 10 صور أو فيديوهات كحد أقصى.'); return; }
       const blob = await editVideo(f); if (!blob) return;
+      saveToDevice(blob, deviceFileName((blob.type || '').includes('mp4') ? 'mp4' : 'webm'));
       const d = await blobToDataUrl(blob);
       const id = 'vd_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
       await idbSet(id, d); picQ.push(id); localStorage.setItem('dx_pq', JSON.stringify(picQ));
@@ -3539,6 +3576,7 @@
       m.batches.forEach(b => { b.samplesCount = m.samples.filter(x => x.batchId === b.id).length; });
       saveState(st, true); refreshAllViews();
     }
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
     initSync();
     function renderFaultEntries(a) {
       document.getElementById('faultEntriesBox')?.remove();
