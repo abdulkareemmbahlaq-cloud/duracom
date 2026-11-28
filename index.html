@@ -5678,6 +5678,44 @@
         try { return await _exp.apply(this, arguments); } finally { getChecklistForInspectionType = _g; getMatchingInspectionsForExport = _m; }
       };
     }
+    // ===== v17: مزامنة وحدة بنفس الوقت + تسجيل خروج ما بيعلق =====
+    {
+      const _sp17 = syncPush; let RUN = null, AGAIN = false;
+      syncPush = function (st) {
+        if (RUN) { AGAIN = true; return RUN; }
+        RUN = (async () => { let r; do { AGAIN = false; r = await _sp17(loadState()); } while (AGAIN && navigator.onLine); return r; })().finally(() => { RUN = null; });
+        return RUN;
+      };
+    }
+    function dxPendCount() { const p = loadPend(); return { rec: new Set([...Object.keys(dirty), ...Object.keys(p.u)]).size + new Set([...Object.keys(delDirty), ...Object.keys(p.d)]).size, pic: picQ.length }; }
+    function dxDoLogout() {
+      closeCustomModal(); clearSession();
+      document.getElementById('appShell').classList.add('hidden');
+      document.getElementById('loginScreen').classList.remove('hidden');
+      populateLoginForm();
+    }
+    switchAccountSession = async function () {
+      let done = false, skip = null;
+      const skipP = new Promise(r => { skip = r; }); window.__dxSkipLogout = () => skip('skip'); window.__dxStayLogout = () => skip('stay');
+      document.getElementById('customModalTitle').textContent = '🚪 تسجيل الخروج';
+      const paint = () => {
+        const c = dxPendCount(), b = document.getElementById('lgCnt'); if (!b) return;
+        b.innerHTML = (c.rec || c.pic) ? `باقي <b>${c.rec}</b> سجل و<b>${c.pic}</b> صورة عم يطلعوا للسحابة...` : 'تقريباً خلصت...';
+      };
+      document.getElementById('customModalBody').innerHTML = `<p>⏳ جاري ترحيل البيانات قبل الخروج</p><p id="lgCnt" class="mt-2 text-xs font-bold text-slate-600"></p><p class="mt-2 text-[11px] font-bold text-emerald-800">إذا طلعت هلأ ما بيضيع شي: كل شي محفوظ على الجوال، والباقي بيكمل يطلع لحاله أول ما تفتح التطبيق.</p>`;
+      document.getElementById('customModalActions').innerHTML = `<button type="button" onclick="__dxStayLogout()" class="px-3 py-2 rounded-xl bg-slate-100 text-xs font-extrabold">إلغاء</button><button type="button" onclick="__dxSkipLogout()" class="px-3 py-2 rounded-xl bg-blue-900 text-white text-xs font-extrabold">خروج هلأ، والباقي بيكمل لحاله</button>`;
+      document.getElementById('customModalBackdrop').classList.remove('hidden');
+      paint(); const iv = setInterval(paint, 800);
+      const res = await Promise.race([syncPush(loadState()).then(ok => ok ? 'ok' : 'fail').catch(() => 'fail'), skipP]);
+      clearInterval(iv); done = true;
+      if (res === 'stay') { closeCustomModal(); return; }
+      if (res === 'fail') {
+        closeCustomModal();
+        const go = await showConfirmModal('بيانات غير مرحّلة', 'في بيانات لسا ما انرحّلت. رح تضل محفوظة على هالجهاز وتنرحّل تلقائياً أول ما يرجع الإنترنت. تسجيل الخروج؟', 'تسجيل الخروج');
+        if (!go) return;
+      }
+      dxDoLogout();
+    };
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
       window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW', e)));
     }
