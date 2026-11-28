@@ -494,6 +494,7 @@
                   <th class="p-2.5 font-extrabold text-center">الإجمالي</th>
                   <th class="p-2.5 font-extrabold text-center">المنفّذ</th>
                   <th class="p-2.5 font-extrabold text-center">المتبقي</th>
+                  <th class="p-2.5 font-extrabold text-center">لم يتم</th>
                   <th class="p-2.5 font-extrabold text-center">إجراء</th>
                 </tr>
               </thead>
@@ -1544,7 +1545,7 @@
       const scopedInspections = getScopedInspectionsForCurrentUser(session, mState);
       const completedCount = scopedSamples.filter(s => s.status === 'completed').length +
         scopedInspections.filter(ins => !ins.sampleId).length;
-      const totalCount = scopedSamples.length + scopedInspections.filter(ins => !ins.sampleId).length;
+      const totalCount = scopedSamples.filter(s => s.status !== 'notdone').length + scopedInspections.filter(ins => !ins.sampleId).length;
       document.getElementById('headerCompletionBadge').textContent = `منفّذ ${completedCount} / ${totalCount}`;
       document.getElementById('uploadMonthSubtitle').textContent = `الشهر النشط: ${session.monthKey}`;
       document.getElementById('clearMonthBtn')?.classList.toggle('hidden', session.role !== 'admin');
@@ -1606,8 +1607,9 @@
       const scopedSamples = getScopedSamplesForCurrentUser(session, mState);
       const scopedIns = getScopedInspectionsForCurrentUser(session, mState);
       const completed = scopedSamples.filter(s => s.status === 'completed').length + scopedIns.filter(i => !i.sampleId).length;
-      const total = scopedSamples.length + scopedIns.filter(i => !i.sampleId).length;
-      const remaining = Math.max(0, total - completed - scopedSamples.filter(s => s.status === 'notdone').length);
+      const ndN = scopedSamples.filter(s => s.status === 'notdone').length;
+      const total = scopedSamples.length - ndN + scopedIns.filter(i => !i.sampleId).length;
+      const remaining = Math.max(0, total - completed);
       const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
       const circumference = 2 * Math.PI * 40;
       const offset = circumference - (pct / 100) * circumference;
@@ -1617,7 +1619,7 @@
         circle.style.strokeDashoffset = String(offset);
       }
       document.getElementById('homeProgressPercentText').textContent = `${pct}%`;
-      document.getElementById('homeCountsSummary').textContent = `منفّذ ${completed} من أصل ${total} (متبقي ${remaining})`;
+      document.getElementById('homeCountsSummary').textContent = `منفّذ ${completed} من أصل ${total} (متبقي ${remaining})${ndN ? ` • لم يتم ${ndN}` : ''}`;
       document.getElementById('homeRegionSummary').textContent = session.role === 'admin'
         ? 'عرض شامل لجميع المناطق والموظفين'
         : `الشهر النشط: ${session.monthKey}`;
@@ -1627,8 +1629,8 @@
         const n = normalizeInspectionTypeName(t);
         const ts = scopedSamples.filter(x => normalizeInspectionTypeName(x.inspectionType) === n);
         if (!ts.length) return '';
-        const rem = ts.filter(x => x.status !== 'completed' && x.status !== 'notdone').length;
-        return `<div class="rounded-xl border border-slate-200 bg-slate-50 p-3 flex items-center justify-between gap-2 text-xs font-extrabold"><span>${escapeHtml(t)}</span><span class="${rem ? 'text-red-700' : 'text-emerald-700'} shrink-0">متبقي ${rem} من ${ts.length}</span></div>`;
+        const rem = ts.filter(x => x.status !== 'completed' && x.status !== 'notdone').length, nd = ts.filter(x => x.status === 'notdone').length;
+        return `<div class="rounded-xl border border-slate-200 bg-slate-50 p-3 flex items-center justify-between gap-2 text-xs font-extrabold"><span>${escapeHtml(t)}</span><span class="shrink-0 text-left"><span class="${rem ? 'text-red-700' : 'text-emerald-700'}">متبقي ${rem} من ${ts.length - nd}</span>${nd ? `<span class="block text-[11px] text-slate-500">لم يتم ${nd}</span>` : ''}</span></div>`;
       }).join('');
       let empHtml = '';
       if (session.role === 'admin') {
@@ -1834,15 +1836,17 @@
       tbody.innerHTML = INSPECTION_TYPES.map(t => {
         const normT = normalizeInspectionTypeName(t);
         const typeSamples = scopedSamples.filter(s => normalizeInspectionTypeName(s.inspectionType) === normT);
-        const total = typeSamples.length;
+        const ndc = typeSamples.filter(s => s.status === 'notdone').length;
+        const total = typeSamples.length - ndc;
         const done = typeSamples.filter(s => s.status === 'completed').length;
-        const rem = Math.max(0, total - done - typeSamples.filter(s => s.status === 'notdone').length);
+        const rem = Math.max(0, total - done);
         return `
           <tr>
             <td class="p-2.5 font-extrabold text-slate-900">${escapeHtml(t)}</td>
             <td class="p-2.5 text-center font-bold">${total}</td>
             <td class="p-2.5 text-center font-extrabold text-emerald-700">${done}</td>
             <td class="p-2.5 text-center font-extrabold text-red-700">${rem}</td>
+            <td class="p-2.5 text-center font-bold text-slate-500">${ndc}</td>
             <td class="p-2.5 text-center">
               <button type="button" onclick="openRemainingForType('${escapeAttr(t)}')" class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 text-[11px] font-extrabold">
                 عرض المتبقي
@@ -2554,8 +2558,13 @@
         } else {
           if (!formComplianceValue) missingItems.push('التقييم العام');
           const questions = getChecklistForInspectionType(activeType);
-          const hasUnanswered = questions.some(q => !formChecklistAnswers[q.key]);
-          if (hasUnanswered) missingItems.push('بنود الفحص');
+          const unans = questions.filter(q => !formChecklistAnswers[q.key]);
+          const free = unans.filter(q => !isColSec(activeType, q.section));
+          [...new Set(questions.filter(q => isColSec(activeType, q.section)).map(q => q.section))].forEach(sec => {
+            const g = questions.filter(q => q.section === sec), a = g.filter(q => formChecklistAnswers[q.key]).length;
+            if (a > 0 && a < g.length) missingItems.push(`«${sec}» مش مجاوب على كل الأسئلة (${a} من ${g.length})`);
+          });
+          if (free.length) { const sh = l => l.length > 45 ? l.slice(0, 45) + '…' : l; missingItems.push('ما انجاوب: ' + free.slice(0, 3).map(q => '«' + sh(q.label) + '»').join('، ') + (free.length > 3 ? ` و${free.length - 3} أسئلة ثانية` : '')); }
         }
         collectSpecMissing(activeType).forEach(m => missingItems.push(m));
         if (!isIsam && !isRepeat && formAttachments.length === 0 && !missingItems.includes('إرفاق صور')) missingItems.push('إرفاق صور');
@@ -4073,7 +4082,9 @@
     const cfT = (key, label, req, role) => ({ key, label, req, role, kind: 'text' });
     const cfS = (key, label, req, role) => ({ key, label, req, role, kind: 'select', opts: CONTRACTORS });
     const cfA = (key, label, hint, after) => ({ key, label, hint, after, kind: 'area' });
-    const COLLAPSE = ['حوادث الشبكة', 'أوامر العمل', 'فحص تركيبات خطوط الكوربوريت'];
+    const COLLAPSE = ['حوادث الشبكة', 'أوامر العمل', 'مشاريع مستلمة (PMO)'];
+    const ALWAYS_OPEN_SECS = ['جولة على عينات المشروع'];
+    function isColSec(t, sec) { return !!sec && COLLAPSE.includes(normalizeInspectionTypeName(t)) && !ALWAYS_OPEN_SECS.includes(sec); }
     const cfR = (key, label, req, opts) => ({ key, label, req, kind: 'radio', opts });
     const incidentItems = w => [
       ...mkItems('w1_', `فحص الخزائن الفايبر (إن تم العمل عليها وداخلة بمعطيات ${w}):`, ['هل تم تثبيت الخزانة بالموقع الصحيح والمطابق للمخططات التصميمية', 'هل تم تثبيتها بشكل جيد وقوى وعمل قاعدة خرسانية لها مطابقة للمواصفات', 'هل تم تقويم الخزانة وترقيمها بالشكل الصحيح والمطابق للمواصفات', 'هل تم فحص الكوابل الداخلة للخزانة والتأكد من سعتها ونوعها وهل هي مطابقة للكوابل الموجودة بالمخطط التصميمي']),
@@ -4173,7 +4184,8 @@
       const box = g('specFieldsBox');
       if (sp) {
         const ex = a.existingInspection || {}, cu = (ex.extraDetails && ex.extraDetails.custom) || null, s = a.sample;
-        const dflt = f => f.role === 'num' ? (s ? s.lookupNumber : '') : (f.role === 'sub' ? ((s && s.subscriberName) || '') : (f.role === 'con' ? ((s && s.contractorName) || '') : ''));
+        const dflt = f => specGuess(f, s) || dflt0(f);
+        const dflt0 = f => f.role === 'num' ? (s ? s.lookupNumber : '') : (f.role === 'sub' ? ((s && s.subscriberName) || '') : (f.role === 'con' ? ((s && s.contractorName) || '') : ''));
         const wrap = 'rounded-xl border border-slate-200 bg-white px-2.5 py-1.5';
         const st = (l, x) => `<div class="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5"><span class="block text-[10px] font-bold text-slate-500">${l}</span><span class="text-xs font-extrabold text-slate-900">${escapeHtml(x)}</span></div>`;
         grid.innerHTML = st('اسم الموظف', ex.inspectorName || (s && s.inspectorName) || loadSession().inspectorName) + st('التاريخ', ex.inspectionDate || getTodayDateStr());
@@ -4195,10 +4207,10 @@
           if (q.options.length > 3) el.querySelector('.grid')?.classList.replace('grid-cols-3', 'grid-cols-2');
           const first = q.section && (i === 0 || ql[i - 1].section !== q.section);
           const last = q.section && (i === ql.length - 1 || ql[i + 1].section !== q.section);
-          const col = COLLAPSE.includes(t) && q.section;
+          const col = isColSec(t, q.section);
           if (col) { el.dataset.sec = q.section; if (!isSecOpen(ql, q.section)) el.classList.add('hidden'); }
           if (first) el.insertAdjacentHTML('beforebegin', col ? secToggleHtml(ql, q.section) : `<div class="pt-2 text-xs font-extrabold text-blue-950 border-b border-slate-200 pb-1">${escapeHtml(q.section)}</div>`);
-          if (last && sp) { const af = sp.fields.filter(f => f.after === q.section); if (af.length) el.insertAdjacentHTML('afterend', af.map(f => areaHtml(f, cu0)).join('')); }
+          if (last && sp) { const af = sp.fields.filter(f => f.after === q.section); if (af.length) el.insertAdjacentHTML('afterend', af.map(f => areaHtml(f, cu0).replace('<div class="', col ? `<div data-sec="${escapeAttr(q.section)}" class="${isSecOpen(ql, q.section) ? '' : 'hidden '}` : '<div class="')).join('')); }
         });
       }
       g('attachmentRequiredStar')?.classList.toggle('hidden', !(sp && sp.photos) && !isam);
@@ -4360,7 +4372,7 @@
       const awt = aw.filter(x => !resIds.has(x.id)).map(x => row(sTitle(x), `⏳ بانتظار رد الشركة الفنية (ارفع ملف «رد الشركة الفنية»)${who(x)}`, canTouch(x) ? btnHtml(`openSampleInspectionForm('${escapeAttr(x.id)}')`, 'متابعة') : ''));
       const miss = getScopedInspectionsForCurrentUser(session, mState).filter(i => Array.isArray(i.missingItems) && i.missingItems.length > 0).map(i => row(`${escapeHtml(i.inspectionType)} — #${escapeHtml(i.lookupNumber || 'يدوي')}`, `⚠️ ناقص: ${escapeHtml(i.missingItems.join('، '))}`, btnHtml(`openExistingInspectionById('${escapeAttr(i.id)}')`, 'إكمال')));
       const notes = [...resume, ...post, ...awt, ...miss];
-      const ndRows = nd.map(x => row(sTitle(x), `السبب: ${escapeHtml(x.notDoneNote || '')}${who(x)}`, canTouch(x) ? btnHtml(`openSampleInspectionForm('${escapeAttr(x.id)}')`, 'بدء الفحص') : ''));
+      const ndRows = nd.map(x => row(sTitle(x), `السبب: ${escapeHtml(x.notDoneNote || '')}${who(x)}`, canTouch(x) ? btnHtml(`openSampleInspectionForm('${escapeAttr(x.id)}')`, '✏️ تعديل') : ''));
       const sec = (rows, title, cls, badge, empty) => `<div class="rounded-2xl border-2 ${cls} p-3.5 space-y-2"><div class="flex items-center justify-between"><h3 class="text-xs sm:text-sm font-extrabold">${title}</h3><span class="px-2.5 py-0.5 rounded-full ${badge} text-white text-[11px] font-extrabold">${rows.length}</span></div>${rows.length ? `<div class="grid grid-cols-1 md:grid-cols-2 gap-2">${rows.join('')}</div>` : `<p class="text-[11px] font-bold opacity-70">${empty}</p>`}</div>`;
       box.innerHTML = sec(notes, '🔔 الإشعارات', 'border-violet-300 bg-violet-50 text-violet-950', 'bg-violet-700', 'ما في إشعارات.') +
         sec(ndRows, '⛔ أشياء لم تتم', 'border-red-300 bg-red-50 text-red-950', 'bg-red-600', 'ما في إشي.');
@@ -4732,9 +4744,8 @@
     }
     function lateDays(open, close) {
       const a = parseDT(open), b = parseDT(close); if (!a || !b) return 0;
-      const hasT = /\d:\d/.test(String(open)) && /\d:\d/.test(String(close));
-      const d = hasT ? (b - a) / 86400000 : Math.round((new Date(b.getFullYear(), b.getMonth(), b.getDate()) - new Date(a.getFullYear(), a.getMonth(), a.getDate())) / 86400000);
-      return d > 2 ? Math.ceil(d * 10) / 10 : 0;
+      const d = Math.round((new Date(b.getFullYear(), b.getMonth(), b.getDate()) - new Date(a.getFullYear(), a.getMonth(), a.getDate())) / 86400000);
+      return d > 2 ? d : 0;
     }
     function sampleLate(s) {
       const ed = (s && s.extraDetails) || {}, es = (ed.faultEntries && ed.faultEntries.length) ? ed.faultEntries : [{ open: ed.actualOpenDate, close: ed.actualCloseDate }];
@@ -4830,6 +4841,28 @@
         const b = [...document.querySelectorAll('#customModalActions button')].find(x => x.textContent.includes('فتح للتعديل') || x.textContent.includes('متابعة الفحص'));
         if (b) b.textContent = 'بدء الفحص / تعديل';
       };
+    }
+
+    // ===== تعبئة حقول النماذج من الإكسل =====
+    const SPEC_GUESS = { pname: ['اسم المشروع', 'project name', 'project', 'المشروع'], preg: ['المنطقة المتواجد بها المشروع', 'المنطقة', 'region', 'area', 'المحافظة', 'location', 'الموقع'], iname: ['اسم الحادث', 'اسم أمر العمل', 'اسم امر العمل', 'incident name', 'work order name', 'name', 'title', 'description', 'الوصف'], sub: ['اسم المشترك', 'subscriber name', 'customer name', 'subscriber', 'customer'], con: ['الشركة الفنية', 'technical contractor', 'contractor', 'المقاول', 'الشركة'] };
+    function specGuess(f, s) {
+      if (!s || !s.rawRow) return '';
+      const list = SPEC_GUESS[f.key] || (f.role === 'sub' ? SPEC_GUESS.sub : (f.role === 'con' ? SPEC_GUESS.con : null)); if (!list) return '';
+      if (f.role === 'con' && s.contractorName && s.contractorName !== '—') return '';
+      if (f.role === 'sub' && s.subscriberName) return '';
+      const k = findColumnKeyByNames(Object.keys(s.rawRow), list); return k ? xlFmt(s.rawRow[k]).trim() : '';
+    }
+    // ===== الفرق بين الواقع والمخطط: بيظهر بس مع فحص الأعمدة =====
+    function syncSiteVsPlan() {
+      const t = normalizeInspectionTypeName(currentManualInspectionType || ''), box = document.getElementById('formSiteVsPlanBox'); if (!box) return;
+      if (t !== 'حوادث الشبكة' && t !== 'أوامر العمل') return;
+      const ql = getChecklistForInspectionType(t), sec = [...new Set(ql.map(q => q.section))].find(x => String(x).startsWith('فحص الأعمدة'));
+      const open = sec ? isSecOpen(ql, sec) : true;
+      box.classList.toggle('hidden', !open && !(document.getElementById('formSiteVsPlanInput')?.value || '').trim());
+    }
+    {
+      const _ts = toggleSec; toggleSec = function (i) { _ts(i); syncSiteVsPlan(); };
+      const _af = applyFormExtras; applyFormExtras = function (a) { _af(a); syncSiteVsPlan(); };
     }
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
       window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW', e)));
