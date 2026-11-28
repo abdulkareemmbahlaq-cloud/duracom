@@ -4980,12 +4980,16 @@
       const isHead = r => low(r[0]) === 'work order' && low(r[1]) === 'date';
       if (!aoa.some(isHead)) return null;
       const out = [];
+      let lastHead = null;
       for (let i = 0; i < aoa.length; i++) {
-        if (!isHead(aoa[i])) continue;
-        const head = aoa[i].map(x => String(x ?? '').trim()), row = aoa[i + 1] || [];
+        // بداية عينة: سطر عناوين (Work Order | Date) وتحته البيانات، أو سطر رقم أمر عمل وتاريخ بدون عناوين (بنستخدم آخر عناوين)
+        let head, row, base;
+        if (isHead(aoa[i])) { head = aoa[i].map(x => String(x ?? '').trim()); lastHead = head; row = aoa[i + 1] || []; base = i + 2; }
+        else if (lastHead && /^\d{6,}$/.test(cleanCell(aoa[i][0])) && /^\d{1,4}[-\/.]\d{1,2}[-\/.]\d{1,4}/.test(String(aoa[i][1] ?? '').trim())) { head = lastHead; row = aoa[i]; base = i + 1; }
+        else continue;
         const num = cleanCell(row[0]); if (!num) continue;
         const rec = {}; head.forEach((h, k) => { if (h) rec[h] = cleanCell(row[k]); });
-        const items = []; let j = i + 2;
+        const items = []; let j = base;
         { let k = j; while (k < aoa.length && k < j + 6 && !isHead(aoa[k]) && !(low(aoa[k][0]) === 'work order' && low(aoa[k][1]) === 'work unit')) k++; if (k < aoa.length && low(aoa[k][0]) === 'work order' && low(aoa[k][1]) === 'work unit') j = k; else while (j < aoa.length && !aoa[j].some(c => String(c).trim())) j++; }
         if (j < aoa.length && low(aoa[j][0]) === 'work order' && low(aoa[j][1]) === 'work unit') {
           const ih = aoa[j].map(x => String(x ?? '').trim()); j++;
@@ -5541,8 +5545,9 @@
           const a = String(v[0] || '').toLowerCase();
           if (a === 'work order') { hdr = v.map(x => String(x || '').trim()); mode = hdr.map(x => x.toLowerCase()).includes('description') ? 'items' : 'head'; return; }
           const wo = String(v[0] || '').trim(); if (!/^\d{6,}$/.test(wo)) return;
-          if (mode === 'head') { cur = wo; blocks[wo] = { sheet: sh.name, row: rn, items: [], rows: [] }; }
-          else if (mode === 'items' && wo === cur && blocks[wo]) { const d = hdr.indexOf('Description'), q = hdr.indexOf('Act. Quant.'); blocks[wo].items.push([vNorm(v[d]), vNorm(v[q])]); blocks[wo].rows.push(rn); }
+          const isDate = /^\d{1,4}[-\/.]\d{1,2}[-\/.]\d{1,4}/.test(String(v[1] || '').trim()) || v[1] instanceof Date;
+          if (mode === 'head' || (mode === 'items' && wo !== cur && isDate)) { cur = wo; mode = 'head'; blocks[wo] = { sheet: sh.name, row: rn, items: [], rows: [] }; }
+          else if (mode === 'items' && wo === cur && blocks[wo]) { const d = hdr.indexOf('Description'), q = hdr.lastIndexOf('Act. Quant.'); blocks[wo].items.push([vNorm(v[d]), vNorm(v[q])]); blocks[wo].rows.push(rn); }
         });
       });
       const st = loadState(), m = ensureMonthState(st, sess.monthKey), at = new Date().toISOString().slice(0, 16).replace('T', ' ');
