@@ -247,7 +247,7 @@
             <h2 class="text-sm sm:text-base font-extrabold text-blue-950">📥 رفع ملفات الإكسل الشهرية وإدارة العينات</h2>
             <p id="uploadMonthSubtitle" class="text-[11px] font-semibold text-slate-500"></p>
           </div>
-          <button type="button" onclick="confirmClearAllMonthBatches()" class="px-3 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-extrabold transition">
+          <button id="clearMonthBtn" type="button" onclick="confirmClearAllMonthBatches()" class="px-3 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-extrabold transition">
             🗑️ مسح كل الملفات للشهر الحالي
           </button>
         </div>
@@ -750,6 +750,8 @@
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
     }
+    function isAdminSession() { const s = loadSession(); return !!(s && s.role === 'admin'); }
+    function canTouch(rec) { const s = loadSession(); return !!(s && rec && (s.role === 'admin' || rec.inspectorName === s.inspectorName)); }
     function escapeAttr(str) {
       return escapeHtml(str);
     }
@@ -1398,6 +1400,8 @@
     async function deleteBatchById(batchId) {
       const session = loadSession();
       if (!session) return;
+      const _b = (ensureMonthState(loadState(), session.monthKey).batches || []).find(b => b.id === batchId);
+      if (!canTouch(_b)) return;
       const ok = await showConfirmModal('حذف ملف', 'هل تريد حذف هذا الملف وجميع عيناته من الشهر الحالي؟', 'حذف', 'إلغاء');
       if (!ok) return;
       const state = loadState();
@@ -1410,6 +1414,13 @@
     async function confirmClearAllMonthBatches() {
       const session = loadSession();
       if (!session) return;
+      if (session.role !== 'admin') {
+        const okE = await showConfirmModal('مسح ملفاتي', 'رح تنمسح كل ملفاتك وعيناتك وفحوصاتك لهالشهر (مش تبعت غيرك). متأكد؟', 'مسح', 'إلغاء');
+        if (!okE) return;
+        const stE = loadState(), mE = ensureMonthState(stE, session.monthKey), me = session.inspectorName;
+        mE.batches = mE.batches.filter(b => b.inspectorName !== me); mE.samples = mE.samples.filter(x => x.inspectorName !== me); mE.inspections = mE.inspections.filter(i => i.inspectorName !== me);
+        saveState(stE, true); refreshAllViews(); return;
+      }
       const ok = await showConfirmModal('مسح كل الملفات', 'هل تريد مسح جميع الملفات والعينات والفحوصات للشهر الحالي؟', 'مسح الكل', 'إلغاء');
       if (!ok) return;
       const state = loadState();
@@ -1471,7 +1482,7 @@
             <span class="font-extrabold text-slate-900">${escapeHtml(b.fileName)}</span>
             <span class="text-slate-600 font-semibold"> — ${escapeHtml(b.inspectionType)} (${b.samplesCount} عينة • ${escapeHtml(b.inspectorName)} • ${escapeHtml(b.province)})</span>
           </div>
-          <button type="button" onclick="deleteBatchById('${escapeAttr(b.id)}')" class="px-2.5 py-1 rounded-lg bg-red-100 hover:bg-red-200 text-red-800 font-extrabold text-[11px]">مسح</button>
+          ${canTouch(b) ? `<button type="button" onclick="deleteBatchById('${escapeAttr(b.id)}')" class="px-2.5 py-1 rounded-lg bg-red-100 hover:bg-red-200 text-red-800 font-extrabold text-[11px]">مسح</button>` : ''}
         </div>
       `).join('');
     }
@@ -1639,6 +1650,7 @@
             <button type="button" onclick="openSampleInspectionForm('${escapeAttr(s.id)}')" class="px-3 py-2 rounded-xl bg-blue-900 hover:bg-blue-800 text-white text-xs font-extrabold shrink-0">
               ${isDone ? 'تعديل' : 'فحص'}
             </button>
+            ${canTouch(s) ? `<button type="button" onclick="deleteSampleRec('${escapeAttr(s.id)}')" class="px-2.5 py-2 rounded-xl bg-red-100 hover:bg-red-200 text-red-800 text-xs font-extrabold shrink-0">🗑️</button>` : ''}
           </div>
         `;
       }).join('');
@@ -1719,6 +1731,7 @@
             <button type="button" onclick="openSampleInspectionForm('${escapeAttr(s.id)}')" class="px-3 py-1.5 rounded-xl bg-blue-900 hover:bg-blue-800 text-white text-xs font-extrabold">
               ${isDone ? 'عرض/تعديل' : 'بدء الفحص'}
             </button>
+            ${canTouch(s) ? `<button type="button" onclick="deleteSampleRec('${escapeAttr(s.id)}')" class="px-2.5 py-1.5 rounded-xl bg-red-100 hover:bg-red-200 text-red-800 text-xs font-extrabold">🗑️</button>` : ''}
           </div>
         </div>
       `;
@@ -1839,6 +1852,7 @@
       const sample = mState.samples.find(s => s.id === sampleId);
       if (!sample) return;
       const existing = mState.inspections.find(ins => ins.sampleId === sample.id) || null;
+      if (!canTouch(sample)) { showAlertModal('غير مسموح', 'هاي العينة مش إلك. التعديل عليها من صلاحية الإدارة فقط.'); return; }
       openInspectionFormInternal({
         sample,
         inspectionType: sample.inspectionType,
@@ -1853,6 +1867,7 @@
       const mState = ensureMonthState(state, session.monthKey);
       const ins = mState.inspections.find(i => i.id === inspectionId);
       if (!ins) return;
+      if (!canTouch(ins)) { showAlertModal('غير مسموح', 'هاد الفحص مش إلك. التعديل عليه من صلاحية الإدارة فقط.'); return; }
       const sample = ins.sampleId ? mState.samples.find(s => s.id === ins.sampleId) || null : null;
       openInspectionFormInternal({
         sample,
@@ -1968,12 +1983,12 @@
       const defaultExId = (existingInspection && existingInspection.extraDetails && existingInspection.extraDetails.exchangeId)
         || (sample && sample.extraDetails && sample.extraDetails.exchangeId)
         || (exIdKey ? String(currentSampleRawRow[exIdKey] ?? '').trim() : (sample ? sample.lookupNumber : ''));
-      const defaultContractor = normalizeContractorName(
+      const defaultContractor = (sample || existingInspection) ? normalizeContractorName(
         (existingInspection && existingInspection.contractorName)
         || (contractorKey ? String(currentSampleRawRow[contractorKey] ?? '').trim() : '')
         || (sample && sample.contractorName)
         || 'وي شور'
-      );
+      ) : '';
       const defaultProblems = (existingInspection && existingInspection.extraDetails && existingInspection.extraDetails.problemsAndActions) || '';
       isamMetaValues = {
         exchangeName: defaultExName,
@@ -2034,6 +2049,7 @@
             <div>
               <label for="isamContractorSelect" class="block text-[11px] font-extrabold text-slate-800 mb-1">الشركة الفنية *</label>
               <select id="isamContractorSelect" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold">
+                <option value="" ${isamMetaValues.contractorName ? '' : 'selected'}>— اختيار —</option>
                 ${[...new Set([isamMetaValues.contractorName, ...CONTRACTORS].filter(Boolean))].map(c => `<option value="${escapeAttr(c)}" ${c === isamMetaValues.contractorName ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
               </select>
             </div>
@@ -2374,6 +2390,7 @@
     async function saveInspectionForm() {
       const session = loadSession();
       if (!session) return;
+      if (currentEditingInspectionId) { const _st = loadState(), _ins = ensureMonthState(_st, session.monthKey).inspections.find(i => i.id === currentEditingInspectionId); if (_ins && !canTouch(_ins)) { showAlertModal('غير مسموح', 'هاد الفحص مش إلك. التعديل عليه من صلاحية الإدارة فقط.'); return; } }
       const activeType = currentManualInspectionType;
       const isRepeat = isRepeatFaultType(activeType);
       const isIsam = isIsamFilterType(activeType);
@@ -2383,7 +2400,7 @@
       if (isIsam) {
         isamMetaValues.exchangeName = (document.getElementById('isamExchangeNameInput')?.value || '').trim();
         isamMetaValues.exchangeId = (document.getElementById('isamExchangeIdInput')?.value || '').trim();
-        isamMetaValues.contractorName = document.getElementById('isamContractorSelect')?.value || 'وي شور';
+        isamMetaValues.contractorName = document.getElementById('isamContractorSelect')?.value || '';
         isamMetaValues.problemsAndActions = (document.getElementById('isamProblemsInput')?.value || '').trim();
       }
       if (!isIsam && !formComplianceValue) {
@@ -2722,7 +2739,11 @@
       if (!db) { setSyncBadge(); return; }
       DB = db;
       db.collection('recs').onSnapshot(snap => {
+        window.LAST_RECS_SNAP = snap;
         if (snap.empty) { syncPush(loadState()); return; }
+        applyRecsSnap(snap);
+      }, e => console.error(e));
+      window.applyRecsSnap = function (snap) {
         const st = loadState();
         const localIns = {};
         Object.values(st.months).forEach(m => (m.inspections || []).forEach(i => { localIns[i.id] = i; }));
@@ -2741,7 +2762,7 @@
         localStorage.setItem(STORAGE_STATE_KEY, JSON.stringify(st));
         if (loadSession()) refreshAllViews();
         setSyncBadge();
-      }, e => console.error(e));
+      };
       setSyncBadge();
       setInterval(() => syncPush(loadState()), 60000);
       window.addEventListener('online', () => syncPush(loadState()));
@@ -2870,7 +2891,7 @@
         .sort((a, b) => (!!a.ins) - (!!b.ins));
       const area = document.getElementById('adminSearchResultsArea');
       if (!list.length) { area.innerHTML = '<div class="glass-card p-4 text-xs font-bold text-slate-500">لا توجد نتائج مطابقة.</div>'; return; }
-      area.innerHTML = list.slice(0, 100).map(x => `<div class="glass-card p-3.5 flex items-center justify-between gap-3"><div class="space-y-0.5 min-w-0"><div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold ${x.ins ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${x.ins ? (x.ins.missingItems && x.ins.missingItems.length ? 'مدخل — ناقص' : 'مدخل') : 'لم يُدخل بعد'}</span><span class="text-xs sm:text-sm font-extrabold text-slate-900">${escapeHtml(x.num || '—')}</span></div><p class="text-[11px] font-bold text-slate-600">${escapeHtml(x.type)} • ${escapeHtml(x.emp)} • ${escapeHtml(x.prov || '')} • ${escapeHtml(x.con || '')} • ${escapeHtml(x.date || '')}</p></div>${x.ins ? `<button type="button" onclick="showInspectionDetail('${escapeAttr(x.ins.id)}')" class="px-3 py-2 rounded-xl bg-blue-900 text-white text-xs font-extrabold shrink-0">التفاصيل</button>` : ''}</div>`).join('');
+      area.innerHTML = list.slice(0, 100).map(x => `<div class="glass-card p-3.5 flex items-center justify-between gap-3"><div class="space-y-0.5 min-w-0"><div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold ${x.ins ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${x.ins ? (x.ins.missingItems && x.ins.missingItems.length ? 'مدخل — ناقص' : 'مدخل') : 'لم يُدخل بعد'}</span><span class="text-xs sm:text-sm font-extrabold text-slate-900">${escapeHtml(x.num || '—')}</span></div><p class="text-[11px] font-bold text-slate-600">${escapeHtml(x.type)} • ${escapeHtml(x.emp)} • ${escapeHtml(x.prov || '')} • ${escapeHtml(x.con || '')} • ${escapeHtml(x.date || '')}</p></div><div class="flex flex-wrap gap-1.5 shrink-0">${x.ins ? `<button type="button" onclick="showInspectionDetail('${escapeAttr(x.ins.id)}')" class="px-3 py-2 rounded-xl bg-blue-900 text-white text-xs font-extrabold">التفاصيل</button><button type="button" onclick="openExistingInspectionById('${escapeAttr(x.ins.id)}')" class="px-3 py-2 rounded-xl bg-amber-600 text-white text-xs font-extrabold">تعديل</button><button type="button" onclick="adminDeleteInspection('${escapeAttr(x.ins.id)}')" class="px-3 py-2 rounded-xl bg-red-100 text-red-800 text-xs font-extrabold">حذف الفحص</button>` : `<button type="button" onclick="openSampleInspectionForm('${escapeAttr(x.s.id)}')" class="px-3 py-2 rounded-xl bg-blue-900 text-white text-xs font-extrabold">فحص</button>`}${x.s ? `<button type="button" onclick="adminDeleteSample('${escapeAttr(x.s.id)}')" class="px-3 py-2 rounded-xl bg-red-700 text-white text-xs font-extrabold">حذف العينة</button>` : ''}</div></div>`).join('');
     }
     function openRemainingForType(typeName) {
       const session = loadSession(); if (!session) return;
@@ -2924,6 +2945,28 @@
       refreshAllViews(); closeAdminSyncModal();
       showAlertModal('تم', 'تم استرجاع الباكب وجاري رفعه للسحابة.');
     }
+    async function adminDeleteInspection(id) { return deleteInspectionRec(id); }
+    async function adminDeleteSample(id) { return deleteSampleRec(id); }
+    async function deleteInspectionRec(id) {
+      const sess = loadSession(); if (!sess) return;
+      const ins0 = ensureMonthState(loadState(), sess.monthKey).inspections.find(i => i.id === id);
+      if (!canTouch(ins0)) return;
+      const ok = await showConfirmModal('حذف الفحص', 'رح ينحذف الفحص المدخل' + (ins0.sampleId ? ' وترجع العينة «متبقية»' : '') + '. متأكد؟', 'حذف', 'إلغاء'); if (!ok) return;
+      const st = loadState(), m = ensureMonthState(st, sess.monthKey), ins = m.inspections.find(i => i.id === id);
+      m.inspections = m.inspections.filter(i => i.id !== id);
+      if (ins && ins.sampleId && !m.inspections.some(i => i.sampleId === ins.sampleId)) { const smp = m.samples.find(x => x.id === ins.sampleId); if (smp) smp.status = 'pending'; }
+      saveState(st, true); refreshAllViews();
+    }
+    async function deleteSampleRec(id) {
+      const sess = loadSession(); if (!sess) return;
+      if (!canTouch(ensureMonthState(loadState(), sess.monthKey).samples.find(x => x.id === id))) return;
+      const ok = await showConfirmModal('حذف العينة', 'رح تنحذف العينة وأي فحص مدخل عليها. متأكد؟', 'حذف', 'إلغاء'); if (!ok) return;
+      const st = loadState(), m = ensureMonthState(st, sess.monthKey);
+      m.samples = m.samples.filter(x => x.id !== id);
+      m.inspections = m.inspections.filter(i => i.sampleId !== id);
+      m.batches.forEach(b => { b.samplesCount = m.samples.filter(x => x.batchId === b.id).length; });
+      saveState(st, true); refreshAllViews();
+    }
     initSync();
     function renderFaultEntries(a) {
       document.getElementById('faultEntriesBox')?.remove();
@@ -2954,7 +2997,7 @@
       const opts = [...new Set([cur, ...CONTRACTORS].filter(Boolean))].map(c => `<option value="${escapeAttr(c)}" ${c === cur ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('');
       document.getElementById('formAutoFieldsGrid').innerHTML =
         inp('manNum', rep ? 'رقم المشترك (Service Number)' : (ext ? 'رقم التركيبة (Service Number)' : 'رقم العينة / المرجعي'), ex.lookupNumber) +
-        `<div class="${box}"><label for="manCon" class="block text-[10px] font-bold text-slate-500">الشركة الفنية (Technical Contractor)</label><select id="manCon" class="w-full text-xs font-extrabold text-slate-900 bg-transparent">${opts}</select></div>` +
+        `<div class="${box}"><label for="manCon" class="block text-[10px] font-bold text-slate-500">الشركة الفنية (Technical Contractor)</label><select id="manCon" class="w-full text-xs font-extrabold text-slate-900 bg-transparent"><option value="" ${cur ? '' : 'selected'}>— اختيار —</option>${opts}</select></div>` +
         stat('اسم الموظف', ex.inspectorName || session.inspectorName) +
         (rep ? inp('manPhone', 'رقم المراجعة', ex.contactPhone) : '') +
         (ext ? inp('manSub', 'اسم المشترك *', ex.subscriberName) + inp('manBox', 'رقم الصندوق (Box Name)', ed.boxName) : '') +
@@ -2985,7 +3028,7 @@
       if (!selType) { container.innerHTML = '<p class="text-xs font-semibold text-slate-500 col-span-full">اختر نوع الفحص من القائمة أعلاه لعرض ملخص ما أُدخل عليه.</p>'; return; }
       const list = mState.samples.filter(s => s.inspectorName === session.inspectorName && normalizeInspectionTypeName(s.inspectionType) === selType && (!q || String(s.lookupNumber || '').toLowerCase().includes(q)));
       const man = mState.inspections.filter(i => !i.sampleId && i.inspectorName === session.inspectorName && normalizeInspectionTypeName(i.inspectionType) === selType && (!q || String(i.lookupNumber || '').toLowerCase().includes(q)));
-      const manCard = i => `<div class="glass-card p-3.5 flex items-center justify-between gap-3"><div class="space-y-1 min-w-0"><div class="flex flex-wrap items-center gap-1.5"><span class="text-xs sm:text-sm font-extrabold text-slate-900">#${escapeHtml(i.lookupNumber)}</span><span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800">منفّذة (يدوي)</span></div><p class="text-[11px] font-bold text-slate-600">الشركة: ${escapeHtml(i.contractorName)} • ${escapeHtml(i.inspectionDate)} • ${escapeHtml(i.overallCompliance || '')}</p></div><button type="button" onclick="openExistingInspectionById('${escapeAttr(i.id)}')" class="px-3 py-1.5 rounded-xl bg-blue-900 hover:bg-blue-800 text-white text-xs font-extrabold shrink-0">عرض/تعديل</button></div>`;
+      const manCard = i => `<div class="glass-card p-3.5 flex items-center justify-between gap-3"><div class="space-y-1 min-w-0"><div class="flex flex-wrap items-center gap-1.5"><span class="text-xs sm:text-sm font-extrabold text-slate-900">#${escapeHtml(i.lookupNumber)}</span><span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800">منفّذة (يدوي)</span></div><p class="text-[11px] font-bold text-slate-600">الشركة: ${escapeHtml(i.contractorName)} • ${escapeHtml(i.inspectionDate)} • ${escapeHtml(i.overallCompliance || '')}</p></div><button type="button" onclick="openExistingInspectionById('${escapeAttr(i.id)}')" class="px-3 py-1.5 rounded-xl bg-blue-900 hover:bg-blue-800 text-white text-xs font-extrabold shrink-0">عرض/تعديل</button><button type="button" onclick="deleteInspectionRec('${escapeAttr(i.id)}')" class="px-2.5 py-1.5 rounded-xl bg-red-100 text-red-800 text-xs font-extrabold shrink-0">🗑️ حذف</button></div>`;
       const done = list.filter(s => s.status === 'completed').length + man.length;
       container.innerHTML = `<div class="col-span-full flex flex-wrap items-center justify-between gap-2"><span class="text-xs font-extrabold text-blue-950">ملخص «${escapeHtml(selType)}»: ${list.length + man.length} فحص (منفّذ ${done})</span><button type="button" onclick="startManual('other')" class="px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-extrabold">➕ إدخال فحص يدوي</button></div>` +
         (list.length + man.length === 0 ? '<p class="text-xs font-semibold text-slate-500 col-span-full">لا توجد فحوصات مدخلة لهذا النوع بعد.</p>' : man.map(manCard).join('') + list.map(s => renderSampleCardHtml(s, false)).join(''));
@@ -3156,7 +3199,7 @@
     const DEFAULT_PASSWORD = '123456';
     const DEFAULT_PASSWORDS = new Proxy({}, { get: () => DEFAULT_PASSWORD });
     const empEmailKey = n => 'diracom_emp_email_v1:' + n;
-    function bootLoggedInApp(s) { bootLoggedInAppBase(s); ensureEmpEmail(s); }
+    function bootLoggedInApp(s) { if (window.LAST_RECS_SNAP && !window.LAST_RECS_SNAP.empty && window.applyRecsSnap) window.applyRecsSnap(window.LAST_RECS_SNAP); bootLoggedInAppBase(s); ensureEmpEmail(s); }
     async function ensureEmpEmail(sess) {
       if (!sess || sess.role !== 'employee') return;
       let em = localStorage.getItem(empEmailKey(sess.inspectorName)) || '';
