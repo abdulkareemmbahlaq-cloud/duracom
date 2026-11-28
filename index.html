@@ -116,21 +116,11 @@
       <div class="flex items-center justify-between border-b border-slate-200 pb-3">
         <div>
           <h2 class="text-base sm:text-lg font-extrabold text-blue-950">⚙️ الإعدادات والمزامنة وإدارة الحسابات (ديركوم)</h2>
-          <p class="text-xs text-slate-500 font-semibold">إيميل الإدارة (للتذكير فقط — المزامنة تتم تلقائياً بين الأجهزة)، كلمة سر حساب ديركوم، وإدارة الموظفين وكلمات سرهم</p>
+          <p class="text-xs text-slate-500 font-semibold">إيميل المزامنة، كلمة سر حساب ديركوم، إدارة الموظفين، النسخ الاحتياطي، وتوفير المساحة</p>
         </div>
         <button type="button" onclick="closeAdminSyncModal()" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold">إغلاق ✕</button>
       </div>
-      <!-- المزامنة عبر الإيميل -->
-      <div class="rounded-xl border border-blue-200 bg-blue-50/50 p-3.5 space-y-2.5">
-        <label for="syncEmailInput" class="block text-xs font-extrabold text-blue-950">📧 إيميل المزامنة المركزي</label>
-        <div class="flex flex-col sm:flex-row gap-2">
-          <input id="syncEmailInput" type="email" placeholder="admin@diracom.ps" class="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-900" />
-          <button type="button" onclick="saveSyncEmailFromModal()" class="px-4 py-2 rounded-xl bg-blue-900 hover:bg-blue-800 text-white text-xs font-extrabold">حفظ الإيميل ومزامنة</button>
-        </div>
-        <input id="syncEmailInput2" type="email" placeholder="إيميل ثاني (اختياري)" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-900" />
-        <p id="syncStatusLabel" class="text-[11px] font-bold text-emerald-700"></p>
-      </div>
-      <div id="adminDriveBox"></div>
+      <div id="adminEmailBox"></div>
       <div id="adminCleanupBox"></div>
       <!-- النسخ الاحتياطي -->
       <div class="rounded-xl border border-violet-200 bg-violet-50/50 p-3.5 space-y-2.5">
@@ -1090,9 +1080,13 @@
       const inp = 'w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold';
       const em = localStorage.getItem(empEmailKey(_s.inspectorName)) || '';
       document.getElementById('customModalTitle').textContent = '⚙️ الإعدادات';
-      setTimeout(() => { const b = document.getElementById('customModalBody'); if (b && !b.querySelector('#cleanupYear')) { b.insertAdjacentHTML('beforeend', '<div class="mt-3">' + drvSectionHtml(localStorage.getItem(empEmailKey((loadSession() || {}).inspectorName)) || '') + '</div><div class="mt-3">' + cleanupSectionHtml() + '</div>'); cleanupFillMonths(); } }, 0);
-      document.getElementById('customModalBody').innerHTML = `<div class="space-y-1.5"><div class="text-xs font-extrabold text-blue-950">📧 إيميل المزامنة</div><input id="empEmailIn" type="email" dir="ltr" value="${escapeAttr(em)}" placeholder="name@example.com" class="${inp}" /><p id="empEmailMsg" class="text-xs font-bold text-red-700"></p><p class="text-[11px] text-slate-500">${DB ? '✅ المزامنة السحابية متصلة.' : '⚠️ المزامنة غير متصلة: تأكد من الإنترنت.'}</p></div><div class="space-y-1.5 pt-2 border-t border-slate-200"><div class="text-xs font-extrabold text-blue-950">🔐 تغيير كلمة السر</div><input id="stOld" type="password" placeholder="كلمة السر الحالية" class="${inp}" /><input id="stNew" type="password" placeholder="كلمة السر الجديدة" class="${inp}" /><p id="stMsg" class="text-xs font-bold text-red-700"></p></div>`;
-      document.getElementById('customModalActions').innerHTML = '<button type="button" onclick="closeCustomModal()" class="px-3 py-2 rounded-xl bg-slate-100 text-xs font-extrabold">إغلاق</button><button type="button" onclick="saveEmpEmail()" class="px-3 py-2 rounded-xl bg-emerald-700 text-white text-xs font-extrabold">حفظ الإيميل</button><button type="button" onclick="saveMyPassword()" class="px-4 py-2 rounded-xl bg-blue-900 text-white text-xs font-extrabold">تغيير كلمة السر</button>';
+      EMAIL_UI = '';
+      const sec = 'rounded-xl border p-3.5 space-y-2';
+      document.getElementById('customModalBody').innerHTML = emailSectionHtml() +
+        `<div class="${sec} border-blue-200 bg-blue-50/40 mt-3"><div class="text-xs font-extrabold text-blue-950">🔐 تغيير كلمة السر</div><input id="stOld" type="password" placeholder="كلمة السر الحالية" class="${inp} bg-white" /><input id="stNew" type="password" placeholder="كلمة السر الجديدة" class="${inp} bg-white" /><div class="flex justify-end"><button type="button" onclick="saveMyPassword()" class="px-4 py-2 rounded-xl bg-blue-900 text-white text-xs font-extrabold">تغيير كلمة السر</button></div><p id="stMsg" class="text-xs font-bold text-red-700"></p></div>` +
+        '<div class="mt-3">' + cleanupSectionHtml() + '</div>';
+      cleanupFillMonths();
+      document.getElementById('customModalActions').innerHTML = '<button type="button" onclick="closeCustomModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-xs font-extrabold">إغلاق</button>';
       document.getElementById('customModalBackdrop').classList.remove('hidden');
     }
     async function saveMyPassword() {
@@ -1169,15 +1163,13 @@
       const session = loadSession();
       if (!session || session.role !== 'admin') return;
       const auth = loadAuthConfig();
-      document.getElementById('syncEmailInput').value = loadSyncEmail();
+      EMAIL_UI = '';
+      document.getElementById('adminEmailBox').innerHTML = emailSectionHtml();
       document.getElementById('adminCleanupBox').innerHTML = cleanupSectionHtml(); cleanupFillMonths();
-      document.getElementById('adminDriveBox').innerHTML = drvSectionHtml(loadSyncEmail());
-      document.getElementById('syncEmailInput2').value = localStorage.getItem('diracom_sync_email2_v1') || '';
       document.getElementById('diracomNewPassInput').value = '';
       document.getElementById('newEmployeeNameInput').value = '';
       document.getElementById('newEmployeePassInput').value = '';
       const email = loadSyncEmail();
-      document.getElementById('syncStatusLabel').textContent = (DB ? '✅ المزامنة السحابية متصلة. ' : '⚠️ المزامنة غير متصلة (تأكد من الإنترنت). ') + (email ? `الإيميل: ${email}` : 'لم يُحفظ إيميل بعد.');
       const listEl = document.getElementById('employeesManagementList');
       listEl.innerHTML = auth.employees.map((emp, idx) => {
         const currentPass = auth.employeePasswords && auth.employeePasswords[emp] ? auth.employeePasswords[emp] : '';
@@ -1205,7 +1197,7 @@
       document.getElementById('adminSyncModal').classList.add('hidden');
     }
     function saveSyncEmailFromModal() {
-      const email = document.getElementById('syncEmailInput').value.trim();
+      const email = (document.getElementById('syncEmailInput')?.value || '').trim(); if (!document.getElementById('syncEmailInput')) return;
       saveSyncEmail(email);
       localStorage.setItem('diracom_sync_email2_v1', document.getElementById('syncEmailInput2').value.trim());
       document.getElementById('syncStatusLabel').textContent = email
@@ -3119,9 +3111,60 @@
       </div>`;
     }
     function drvRefreshSections() {
-      const a = document.getElementById('adminDriveBox'); if (a) a.innerHTML = drvSectionHtml(loadSyncEmail());
-      const m = document.getElementById('drvMsg'); if (m && !a) { const box = m.closest('.rounded-xl'); if (box) box.outerHTML = drvSectionHtml(''); }
+      const e = document.getElementById('emailSec'); if (e) e.outerHTML = emailSectionHtml();
       setDrvBadge();
+    }
+    // ===== قسم إيميل المزامنة (موحّد للموظف والإدارة) =====
+    let EMAIL_UI = '';
+    function myEmail() { const s = loadSession() || {}; return s.role === 'admin' ? loadSyncEmail() : (localStorage.getItem(empEmailKey(s.inspectorName)) || ''); }
+    function emailSectionHtml() {
+      const s = loadSession() || {}, adm = s.role === 'admin', cur = myEmail(), linked = drvLinked();
+      const l = Number(localStorage.getItem(drvKey('last')) || 0);
+      const inp = 'flex-1 min-w-[180px] rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-900';
+      const btn = c => `px-3 py-2 rounded-xl text-xs font-extrabold ${c}`;
+      let body;
+      if (!cur || EMAIL_UI === 'edit') {
+        body = `<div class="flex flex-wrap gap-2"><input id="emailSecIn" type="email" dir="ltr" value="${escapeAttr(cur)}" placeholder="name@gmail.com" class="${inp}" />
+          <button type="button" onclick="emailSave()" class="${btn('bg-emerald-700 text-white')}">${cur ? '💾 حفظ التغيير' : '💾 حفظ الإيميل'}</button>
+          ${cur ? `<button type="button" onclick="EMAIL_UI='';drvRefreshSections()" class="${btn('bg-white border border-slate-300 text-slate-700')}">إلغاء</button>` : ''}</div>
+          <p class="text-[11px] font-semibold text-slate-500">بعد الحفظ بتطلع نافذة جوجل: اختار نفس الجيميل واكبس «سماح».</p>`;
+      } else if (EMAIL_UI === 'del') {
+        body = `<div class="rounded-lg bg-red-50 border border-red-200 p-2.5 space-y-2"><p class="text-[11px] font-extrabold text-red-800">متأكد بدك تحذف ${escapeHtml(cur)}؟ الحفظ على الدرايف بيوقف. الملفات اللي انحفظت عليه بتضل عليه.</p>
+          <div class="flex gap-2"><button type="button" onclick="emailRemove()" class="${btn('bg-red-700 text-white')}">نعم، احذف</button><button type="button" onclick="EMAIL_UI='';drvRefreshSections()" class="${btn('bg-white border border-slate-300 text-slate-700')}">لا</button></div></div>`;
+      } else {
+        body = `<div class="flex flex-wrap items-center gap-2"><div dir="ltr" class="flex-1 min-w-[180px] rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-extrabold text-slate-900">${escapeHtml(cur)}</div>
+          <button type="button" onclick="EMAIL_UI='edit';drvRefreshSections()" class="${btn('bg-blue-900 text-white')}">✏️ تغيير</button>
+          <button type="button" onclick="EMAIL_UI='del';drvRefreshSections()" class="${btn('bg-white border border-red-300 text-red-700')}">🗑️ حذف</button></div>
+          ${window.FIREBASE_CONFIG ? (linked
+            ? `<div class="flex flex-wrap items-center justify-between gap-2"><p class="text-[11px] font-extrabold text-emerald-800">✅ مربوط بـ Google Drive${l ? ' • آخر حفظ ' + new Date(l).toLocaleString('en-GB', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : ''}</p><button type="button" onclick="drvBadgeClick()" class="${btn('bg-emerald-700 text-white')}">🔄 احفظ هلأ</button></div>`
+            : `<div class="flex flex-wrap items-center justify-between gap-2"><p class="text-[11px] font-extrabold text-amber-800">⚠️ الإيميل محفوظ، بس لسا مش مربوط بالدرايف.</p><button type="button" onclick="drvLink(myEmail())" class="${btn('bg-emerald-700 text-white')}">☁️ ربط الدرايف</button></div>`) : ''}`;
+      }
+      return `<div id="emailSec" class="rounded-xl border border-emerald-200 bg-emerald-50/50 p-3.5 space-y-2">
+        <div class="text-xs font-extrabold text-emerald-950">${adm ? '📧 إيميل المزامنة المركزي (الإدارة)' : '📧 إيميل المزامنة'}</div>
+        <p class="text-[11px] font-semibold text-slate-600">${adm ? 'كل شغل كل الموظفين (البيانات والصور والفيديو) بينحفظ على Google Drive تبع هالجيميل.' : 'شغلك (البيانات والصور والفيديو) بينحفظ على Google Drive تبع جيميلك. لو غيّرت جوالك، بتحط نفس الجيميل وبترجع كل بياناتك.'}</p>
+        ${body}<p id="emailSecMsg" class="text-[11px] font-bold text-red-700"></p></div>`;
+    }
+    function emailSave() {
+      const s = loadSession() || {}, adm = s.role === 'admin';
+      const em = (document.getElementById('emailSecIn')?.value || '').trim().toLowerCase();
+      const msg = document.getElementById('emailSecMsg');
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { if (msg) msg.textContent = 'أدخل إيميل صحيح.'; return; }
+      const old = myEmail();
+      if (old && old !== em && drvLinked()) drvUnlink();
+      if (adm) saveSyncEmail(em); else localStorage.setItem(empEmailKey(s.inspectorName), em);
+      EMAIL_UI = '';
+      if (window.FIREBASE_CONFIG && (!drvLinked() || old !== em)) drvLink(em);
+      drvRefreshSections();
+      if (!adm && DB) H(s.inspectorName).then(h => TO(DB.doc('emails/' + h).set({ n: s.inspectorName, e: em }))).catch(() => {});
+      if (adm) saveState(loadState(), true);
+    }
+    function emailRemove() {
+      const s = loadSession() || {}, adm = s.role === 'admin';
+      drvUnlink();
+      if (adm) saveSyncEmail(''); else localStorage.removeItem(empEmailKey(s.inspectorName));
+      if (!adm && DB) H(s.inspectorName).then(h => TO(DB.doc('emails/' + h).delete())).catch(() => {});
+      EMAIL_UI = ''; drvRefreshSections();
+      if (adm) saveState(loadState(), true);
     }
     async function drvLink(email) {
       if (!window.FIREBASE_CONFIG) { showAlertModal('Google Drive', 'الربط بيشتغل على رابط التطبيق الحقيقي بس، مش بالمعاينة.'); return false; }
@@ -3253,7 +3296,7 @@
       const isAdm = (loadSession() || {}).role === 'admin';
       return `<div class="rounded-xl border border-red-200 bg-red-50/60 p-3.5 space-y-2.5">
         <div class="text-xs font-extrabold text-red-900">🧹 توفير المساحة</div>
-        <p class="text-[11px] font-semibold text-slate-600">${isAdm ? 'بيحذف من كل الموظفين' : 'بيحذف من بياناتك إنت بس'}، من التطبيق ومن قاعدة البيانات على جوجل. الحذف نهائي.</p>
+        <p class="text-[11px] font-semibold text-slate-600">${isAdm ? 'بيحذف من كل الموظفين' : 'بيحذف من بياناتك إنت بس'}، من التطبيق ومن جوجل (قاعدة البيانات والدرايف المربوط). الحذف نهائي.</p>
         ${years.length ? `<div class="flex flex-wrap gap-2">
           <select id="cleanupYear" onchange="cleanupFillMonths()" class="${sel}">${years.map(y => `<option value="${y}">${y}</option>`).join('')}</select>
           <select id="cleanupMonth" class="${sel}"></select>
