@@ -428,6 +428,11 @@
             <input id="repeatSearchInput" type="text" oninput="renderRepeatFaultsTab()" placeholder="ابحث برقم المشترك أو اسم المشترك..." class="w-full sm:w-64 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold" />
           </div>
         </div>
+        <div class="glass-card p-3 flex flex-wrap items-center justify-between gap-2 border border-indigo-200">
+          <div class="text-xs font-extrabold text-indigo-950">📥 ملف ردود الشركة الفنية (إكسل) <span class="block text-[11px] font-semibold text-slate-500">فيه رقم المشترك ورد الشركة الفنية، وبتعبّى الردود تلقائياً بنماذج العينات</span></div>
+          <label class="px-3 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-600 text-white text-xs font-extrabold cursor-pointer">رفع ملف الردود<input type="file" accept=".xlsx,.xls,.csv" onchange="handleCompanyResponsesFile(event)" class="hidden" /></label>
+        </div>
+        <p id="companyRespFeedback" class="hidden text-xs font-extrabold rounded-xl px-3 py-2 border"></p>
         <button type="button" onclick="startManual('repeat')" class="px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-extrabold">➕ إدخال فحص يدوي</button>
         <div id="repeatSamplesList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
       </section>
@@ -630,6 +635,11 @@
         <div class="space-y-1.5">
           <label class="block text-xs font-extrabold text-slate-900">التقييم العام <span class="text-red-600">*</span></label>
           <div id="formComplianceButtons" class="grid grid-cols-1 sm:grid-cols-3 gap-2"></div>
+        </div>
+        <!-- رد الشركة الفنية (الأعطال المكررة فقط) -->
+        <div id="repeatCompanyResponseBox" class="hidden space-y-1.5">
+          <label for="repeatCompanyResponseInput" class="block text-xs font-extrabold text-slate-800">رد الشركة الفنية</label>
+          <textarea id="repeatCompanyResponseInput" rows="3" placeholder="رد الشركة الفنية (بيتعبّى تلقائياً من ملف الردود إذا انرفع)..." class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold"></textarea>
         </div>
         <!-- الملاحظات / رد الجودة / المشاكل -->
         <div class="space-y-1.5">
@@ -2463,6 +2473,7 @@
       } else if (isRepeat) {
         extraDetails = {
           contractorJustification: (document.getElementById('repeatContractorJustificationInput')?.value || '').trim(),
+          companyResponse: (document.getElementById('repeatCompanyResponseInput')?.value || '').trim(),
           actualOpenDate: (document.getElementById('repeatActualOpenDateInput')?.value || '').trim(),
           actualCloseDate: (document.getElementById('repeatActualCloseDateInput')?.value || '').trim()
         };
@@ -2509,6 +2520,7 @@
       }
       if (isRepeat) {
         if (extraDetails.contractorJustification) lines.push(`تبرير الشركة الفنية (Issue Summary): ${extraDetails.contractorJustification}`);
+        if (extraDetails.companyResponse) lines.push(`رد الشركة الفنية: ${extraDetails.companyResponse}`);
         if (extraDetails.actualOpenDate) lines.push(`تاريخ الفتح (Actual Open Date): ${extraDetails.actualOpenDate}`);
         if (extraDetails.actualCloseDate) lines.push(`تاريخ الإغلاق (Actual Close Date): ${extraDetails.actualCloseDate}`);
       } else if (isExtFault) {
@@ -2868,6 +2880,39 @@
       }
       renderAttachmentsPreview(); syncPush(loadState());
     }
+    // ===== ملف ردود الشركة الفنية (الأعطال المكررة) =====
+    const digitsOnly = v => String(v ?? '').replace(/\D/g, '').replace(/^0+/, '');
+    async function handleCompanyResponsesFile(event) {
+      const file = event.target.files && event.target.files[0]; event.target.value = ''; if (!file) return;
+      const sess = loadSession(); if (!sess) return;
+      const fb = document.getElementById('companyRespFeedback');
+      const say = (ok, msg) => { fb.className = 'text-xs font-extrabold rounded-xl px-3 py-2 border ' + (ok ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-red-50 border-red-200 text-red-800'); fb.textContent = msg; fb.classList.remove('hidden'); };
+      try {
+        const wb = XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: true });
+        const map = {}; let cols = [];
+        for (const sn of wb.SheetNames) {
+          const rows = sheetToRows(wb.Sheets[sn]); if (!rows.length) continue;
+          const keys = [...new Set(rows.flatMap(r => Object.keys(r)))]; cols = cols.concat(keys);
+          let numK = findColumnKeyByNames(keys, ['رقم المشترك', 'رقم السيريال', 'السيريال', 'serial number', 'serial', 'service number', 'رقم الخدمة', 'رقم التركيبة', 'subscriber number', 'رقم العينة']);
+          let resK = findColumnKeyByNames(keys, ['رد الشركة الفنية', 'رد الشركه الفنيه', 'رد الشركة', 'رد المقاول', 'رد الفني', 'الرد', 'response', 'reply']);
+          if ((!numK || !resK) && keys.length === 2) { numK = keys[0]; resK = keys[1]; }
+          if (!numK || !resK || numK === resK) continue;
+          rows.forEach(r => { const n = digitsOnly(r[numK]), t = cleanCell(r[resK]); if (n && t) map[n] = map[n] ? (map[n] === t || map[n].includes(t) ? map[n] : map[n] + ' | ' + t) : t; });
+        }
+        const nums = Object.keys(map);
+        if (!nums.length) { say(false, 'ما لقيت عمود رقم المشترك وعمود رد الشركة الفنية بالملف. الأعمدة اللي لقيتها: ' + [...new Set(cols)].join('، ')); return; }
+        const st = loadState(), m = ensureMonthState(st, sess.monthKey);
+        let filled = 0; const used = new Set();
+        m.samples.forEach(x => {
+          if (!isRepeatFaultType(x.inspectionType) || !canTouch(x)) return;
+          const n = digitsOnly(x.lookupNumber); if (!n || !map[n]) return;
+          x.extraDetails = { ...(x.extraDetails || {}), companyResponse: map[n] }; filled++; used.add(n);
+        });
+        saveState(st, true); refreshAllViews();
+        const notFound = nums.length - used.size;
+        say(true, `تم ربط ${filled} عينة برد الشركة الفنية من الملف «${file.name}» (${nums.length} رد بالملف${notFound ? `، منهم ${notFound} رقم ما إلهم عينة بالأعطال المكررة لهالشهر` : ''}).`);
+      } catch (e) { console.error(e); say(false, 'تعذر قراءة الملف. تأكد إنه ملف إكسل سليم.'); }
+    }
     // ===== محرر الصور =====
     const PE = { mode: 'draw', color: '#ef4444', hist: [], resolve: null, drawing: false, last: null };
     const PE_COLORS = ['#ef4444', '#facc15', '#22c55e', '#3b82f6', '#ffffff', '#000000'];
@@ -2953,7 +2998,7 @@
       m.samples.push({ id, monthKey: sess.monthKey, inspectionType: manualType, lookupNumber: num, subscriberName: '', contactPhone: '', contractorName: g('mnCon') || '—', inspectorName: sess.inspectorName, province: sess.province === 'كل المناطق' ? 'رام الله' : sess.province, status: 'pending', rawRow: {}, manual: true, batchId: 'manual', entryDate: getTodayDateStr(), extraDetails: { exchangeName: g('mnName'), exchangeId: num, reference: g('mnRef'), boxName: '', contractorJustification: '', techReply: '', actualOpenDate: '', actualCloseDate: '' } });
       saveState(st, true); closeCustomModal(); refreshAllViews(); openSampleInspectionForm(id);
     }
-    const EXL = { exchangeName: 'اسم الأيسام', exchangeId: 'الرقم / الرمز', problemsAndActions: 'المشاكل والإجراءات', contractorJustification: 'تبرير المقاول', techReply: 'رد الفني', actualOpenDate: 'تاريخ الفتح', actualCloseDate: 'تاريخ الإغلاق', boxName: 'الصندوق', reference: 'رقم المرجع' };
+    const EXL = { companyResponse: 'رد الشركة الفنية', exchangeName: 'اسم الأيسام', exchangeId: 'الرقم / الرمز', problemsAndActions: 'المشاكل والإجراءات', contractorJustification: 'تبرير المقاول', techReply: 'رد الفني', actualOpenDate: 'تاريخ الفتح', actualCloseDate: 'تاريخ الإغلاق', boxName: 'الصندوق', reference: 'رقم المرجع' };
     function openBox(title, html, back) {
       document.getElementById('customModalTitle').textContent = title;
       const b = document.getElementById('customModalBody'); b.innerHTML = html; b.style.maxHeight = '65vh'; b.style.overflowY = 'auto';
@@ -3077,7 +3122,13 @@
     }
     {
       const _oifi = openInspectionFormInternal;
-      openInspectionFormInternal = function (a) { _oifi(a); renderFaultEntries(a); };
+      openInspectionFormInternal = function (a) {
+        _oifi(a); renderFaultEntries(a);
+        const rep = isRepeatFaultType(normalizeInspectionTypeName(a.inspectionType));
+        document.getElementById('repeatCompanyResponseBox').classList.toggle('hidden', !rep);
+        const ex = a.existingInspection && a.existingInspection.extraDetails, sd = a.sample && a.sample.extraDetails;
+        document.getElementById('repeatCompanyResponseInput').value = rep ? ((ex && ex.companyResponse) || (sd && sd.companyResponse) || '') : '';
+      };
     }
     function applyManualFields(a) {
       const t = normalizeInspectionTypeName(a.inspectionType);
