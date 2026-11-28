@@ -5977,6 +5977,43 @@
       try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: name }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
       saveToDevice(file, name); dxToast('📗 انحفظ الملف بالتنزيلات، افتحه من الإشعار بإكسل', 3000);
     }
+    // ===== v22: بعد رفع أي ملف: ملخص صغير بكل اللي انقرأ =====
+    {
+      const _xa22 = xlUploadAll;
+      xlUploadAll = async function () {
+        const sess = loadSession(); const before = sess ? new Set(ensureMonthState(loadState(), sess.monthKey).samples.map(x => x.id)) : new Set();
+        const r = await _xa22.apply(this, arguments);
+        try { await new Promise(res => setTimeout(res, 400)); if (sess) showUploadSummary(ensureMonthState(loadState(), sess.monthKey).samples.filter(x => !before.has(x.id))); } catch (e) { console.warn(e); }
+        return r;
+      };
+    }
+    function sampleTitle(x) {
+      if (x.subscriberName) return x.subscriberName;
+      const rr = x.rawRow || {}, keys = Object.keys(rr);
+      const k = findColumnKeyByNames(keys, ['اسم المشروع', 'project name', 'اسم الحادث', 'اسم أمر العمل', 'العنوان (Title)', 'Title', 'اسم الأيسام', 'اسم الايسام']);
+      return k ? String(rr[k] || '') : '';
+    }
+    function showUploadSummary(list) {
+      if (!list.length) return;
+      const m = ensureMonthState(loadState(), loadSession().monthKey), byB = {};
+      list.forEach(x => { (byB[x.batchId] = byB[x.batchId] || []).push(x); });
+      const card = x => {
+        const ed = x.extraDetails || {}, it = (ed.workItems || []).length, pc = (ed.excelPics || []).length, ck = x.src && x.src.check;
+        const t = sampleTitle(x), ph = x.contactPhone;
+        return `<div class="rounded-xl border ${ck === 'mismatch' ? 'border-red-300 bg-red-50' : 'border-slate-200 bg-white'} px-2.5 py-2 text-[11px]">
+          <div class="flex items-center justify-between gap-2"><span class="font-extrabold text-slate-900 text-xs">#${escapeHtml(x.lookupNumber)}</span><span class="font-extrabold ${ck === 'ok' ? 'text-emerald-700' : ck === 'mismatch' ? 'text-red-700' : 'text-slate-500'}">${ck === 'ok' ? '✅ مطابق' : ck === 'mismatch' ? '⚠️ راجعها' : ''}</span></div>
+          ${t ? `<div class="font-bold text-slate-700 truncate">${escapeHtml(t)}</div>` : ''}
+          <div class="mt-1 flex flex-wrap gap-1.5 font-extrabold">${it ? `<span class="px-1.5 py-0.5 rounded bg-blue-50 text-blue-900">📋 ${it} بند</span>` : ''}${pc ? `<span class="px-1.5 py-0.5 rounded bg-violet-50 text-violet-900">🖼️ ${pc} صورة</span>` : ''}${ph ? `<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-900">📞 ${escapeHtml(ph)}</span>` : ''}${x.contractorName && x.contractorName !== '—' ? `<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">🏢 ${escapeHtml(x.contractorName)}</span>` : ''}</div></div>`;
+      };
+      const body = Object.entries(byB).map(([bid, arr]) => {
+        const b = m.batches.find(z => z.id === bid) || {}, items = arr.reduce((a, x) => a + ((x.extraDetails && x.extraDetails.workItems) || []).length, 0), pics = arr.reduce((a, x) => a + ((x.extraDetails && x.extraDetails.excelPics) || []).length, 0);
+        return `<div class="space-y-1.5"><div class="text-xs font-extrabold text-slate-900">📄 ${escapeHtml(b.fileName || '')}</div><div class="text-[11px] font-bold text-slate-600">${escapeHtml(arr[0].inspectionType)} • <b>${arr.length}</b> عينة${items ? ` • ${items} بند` : ''}${pics ? ` • ${pics} صورة` : ''}</div>${arr.map(card).join('')}${canTouch(b) ? `<button type="button" onclick="closeCustomModal();deleteBatchById('${escapeAttr(bid)}')" class="w-full px-3 py-1.5 rounded-lg bg-red-50 text-red-800 text-[11px] font-extrabold">في إشي غلط؟ احذف هالملف</button>` : ''}</div>`;
+      }).join('<hr class="my-2">');
+      document.getElementById('customModalTitle').textContent = '📋 ملخص اللي انقرأ من الملف';
+      const bd = document.getElementById('customModalBody'); bd.innerHTML = `<div class="space-y-2">${body}</div>`; bd.style.maxHeight = '65vh'; bd.style.overflowY = 'auto';
+      document.getElementById('customModalActions').innerHTML = '<button type="button" onclick="closeCustomModal()" class="px-5 py-2 rounded-xl bg-blue-900 text-white text-xs font-extrabold">تمام</button>';
+      document.getElementById('customModalBackdrop').classList.remove('hidden');
+    }
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
       window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW', e)));
     }
