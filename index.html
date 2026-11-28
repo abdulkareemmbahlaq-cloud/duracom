@@ -1616,6 +1616,7 @@
           </div>
           <div class="flex flex-wrap gap-1.5">
             <button type="button" onclick="showBatchTable('${escapeAttr(b.id)}')" class="px-2.5 py-1 rounded-lg bg-blue-900 hover:bg-blue-800 text-white font-extrabold text-[11px]">📂 عرض</button>
+            <button type="button" onclick="openBatchExcel('${escapeAttr(b.id)}')" class="px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-[11px]">📗 فتح إكسل</button>
             ${dn ? `<button type="button" onclick="showBatchDone('${escapeAttr(b.id)}')" class="px-2.5 py-1 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-extrabold text-[11px]">👁️ عرض المنفّذ</button>` : ''}
             ${!b.deleted && canTouch(b) ? `<button type="button" onclick="deleteBatchById('${escapeAttr(b.id)}')" class="px-2.5 py-1 rounded-lg bg-red-100 hover:bg-red-200 text-red-800 font-extrabold text-[11px]">🗑️ حذف الملف</button>` : ''}
           </div>
@@ -5902,6 +5903,74 @@
       const _ex20 = dxExitApp;
       dxExitApp = function () { EXITING = Date.now() + 5000; try { CW && CW.destroy(); } catch (e) {} CW = null; return _ex20(); };
       mkCW();
+    }
+    // ===== v21: الكوربريت حتى لو الاسم مكتوب غلط، ومن محتوى الملف =====
+    {
+      const CORP_RE = /ك\S{0,3}ر\S{0,2}ب\S{0,3}ر\S{0,2}[تط]|corporate|corp\b/i;
+      const _det21 = detectExpectedTypeFromFileName;
+      detectExpectedTypeFromFileName = function (n) {
+        const f = String(n || '').toLowerCase().replace(/[أإآ]/g, 'ا');
+        if (CORP_RE.test(f)) return 'فحص تركيبات خطوط الكوربوريت';
+        return _det21.apply(this, arguments);
+      };
+      // إذا الملف بلوكات أوامر عمل وعناوينها كوربريت، بنعتبره كوربريت حتى لو الاسم ما بيحكي
+      async function sniffCorp(file) {
+        try {
+          const wb = XLSX.read(await file.arrayBuffer(), { type: 'array', sheetRows: 400 });
+          for (const n of wb.SheetNames) {
+            const aoa = XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, defval: '' });
+            let heads = 0, corp = 0;
+            for (let i = 0; i < aoa.length; i++) {
+              const r = aoa[i]; if (String(r[0]).trim().toLowerCase() !== 'work order' || String(r[1]).trim().toLowerCase() !== 'date') continue;
+              heads++; const ti = r.findIndex(x => String(x).trim().toLowerCase() === 'title'); const t = ti >= 0 ? String((aoa[i + 1] || [])[ti] || '') : (aoa[i + 1] || []).join(' ');
+              if (CORP_RE.test(String(t).split('_')[0] || '')) corp++;
+            }
+            if (heads && corp >= Math.max(1, heads / 2)) return true;
+          }
+        } catch (e) {}
+        return false;
+      }
+      const _hfs21 = handleExcelFilesSelected;
+      handleExcelFilesSelected = async function (event) {
+        const files = Array.from(event.target.files || []);
+        const corp = await Promise.all(files.map(f => detectExpectedTypeFromFileName(f.name) === 'فحص تركيبات خطوط الكوربوريت' ? true : sniffCorp(f)));
+        const _d = detectExpectedTypeFromFileName;
+        detectExpectedTypeFromFileName = function (n) { const k = files.findIndex(f => f.name === n); return k >= 0 && corp[k] ? 'فحص تركيبات خطوط الكوربوريت' : _d.apply(this, arguments); };
+        try { return await _hfs21.call(this, { target: { files, value: '' } }); } finally { detectExpectedTypeFromFileName = _d; }
+      };
+    }
+    // ===== v21: زر «فتح إكسل» لكل ملف =====
+    {
+      const _hef21 = handleExcelFileSelected;
+      handleExcelFileSelected = async function (event) {
+        const f = event && event.target && event.target.files && event.target.files[0];
+        const sess = loadSession(), before = sess ? new Set(ensureMonthState(loadState(), sess.monthKey).batches.map(b => b.id)) : new Set();
+        const r = await _hef21.apply(this, arguments);
+        try {
+          if (f && sess) {
+            const nb = ensureMonthState(loadState(), sess.monthKey).batches.filter(b => !before.has(b.id));
+            if (nb.length) { const d = await blobToDataUrl(f); for (const b of nb) await idbSet('xf_' + b.id, d); }
+          }
+        } catch (e) { console.warn('xf', e); }
+        return r;
+      };
+    }
+    async function openBatchExcel(batchId) {
+      const sess = loadSession(); if (!sess) return;
+      const m = ensureMonthState(loadState(), sess.monthKey), b = m.batches.find(x => x.id === batchId); if (!b) return;
+      let blob = null, name = b.fileName || 'ملف.xlsx';
+      try { const d = await idbGet('xf_' + batchId); if (d) blob = await (await fetch(d)).blob(); } catch (e) {}
+      if (!blob) {
+        // الملف الأصلي مش محفوظ على هالجهاز: بنبني نسخة من بيانات العينات نفسها
+        let list = m.samples.filter(x => x.batchId === batchId); if (sess.role !== 'admin') list = list.filter(x => x.inspectorName === sess.inspectorName);
+        const rows = list.map(x => Object.assign({}, x.rawRow || { 'الرقم': x.lookupNumber, 'المشترك': x.subscriberName, 'الشركة الفنية': x.contractorName }));
+        const wb = XLSX.utils.book_new(); const ws = XLSX.utils.json_to_sheet(rows); ws['!views'] = [{ RTL: true }]; XLSX.utils.book_append_sheet(wb, ws, 'العينات');
+        blob = new Blob([XLSX.write(wb, { type: 'array', bookType: 'xlsx' })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+        if (!/\.xlsx$/i.test(name)) name = name.replace(/\.[^.]+$/, '') + '.xlsx';
+      }
+      const file = new File([blob], name, { type: blob.type || 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: name }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+      saveToDevice(file, name); dxToast('📗 انحفظ الملف بالتنزيلات، افتحه من الإشعار بإكسل', 3000);
     }
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
       window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW', e)));
