@@ -68,10 +68,12 @@
   <div id="photoEditor" class="hidden fixed inset-0 z-[60] bg-slate-950 flex flex-col">
     <div class="flex flex-wrap items-center gap-1.5 p-2 bg-slate-900 text-white">
       <button type="button" id="peDrawBtn" onclick="peSetMode('draw')" class="px-3 py-1.5 rounded-lg text-xs font-extrabold">✏️ رسم</button>
-      <button type="button" id="peTextBtn" onclick="peSetMode('text')" class="px-3 py-1.5 rounded-lg text-xs font-extrabold">🔤 كتابة</button>
+      <div class="flex flex-col gap-1">
+        <button type="button" id="peTextBtn" onclick="peSetMode('text')" class="px-3 py-1.5 rounded-lg text-xs font-extrabold">🔤 كتابة</button>
+        <button type="button" id="peGeoBtn" onclick="peAddCoords()" class="px-3 py-1.5 rounded-lg bg-sky-700 text-xs font-extrabold">📍 إحداثية</button>
+      </div>
       <div id="peColors" class="flex items-center gap-1"></div>
       <select id="peSize" class="rounded-lg bg-slate-800 text-white text-xs font-bold px-1.5 py-1"><option value="1">رفيع</option><option value="2" selected>وسط</option><option value="3">عريض</option></select>
-      <button type="button" id="peGeoBtn" onclick="peAddCoords()" class="px-3 py-1.5 rounded-lg bg-sky-700 text-xs font-extrabold">📍 إحداثيات</button>
       <button type="button" onclick="peUndo()" class="px-3 py-1.5 rounded-lg bg-slate-700 text-xs font-extrabold">↩️ تراجع</button>
       <span class="flex-1"></span>
       <button type="button" onclick="peFinish(false)" class="px-3 py-1.5 rounded-lg bg-slate-700 text-xs font-extrabold">إلغاء الصورة</button>
@@ -3147,21 +3149,20 @@
     function peAddCoords() {
       const btn = document.getElementById('peGeoBtn');
       if (!navigator.geolocation) { showAlertModal('الإحداثيات', 'الجهاز أو المتصفح ما بدعم تحديد الموقع.'); return; }
-      btn.disabled = true; btn.textContent = '⏳ جاري تحديد الموقع...';
+      btn.disabled = true; btn.textContent = '⏳ لحظة...';
       navigator.geolocation.getCurrentPosition(pos => {
-        btn.disabled = false; btn.textContent = '📍 إحداثيات';
+        btn.disabled = false; btn.textContent = '📍 إحداثية';
         const { latitude: lat, longitude: lng, accuracy: acc } = pos.coords;
         PE.geo = { lat: +lat.toFixed(6), lng: +lng.toFixed(6), acc: Math.round(acc || 0) };
         const c = document.getElementById('peCanvas'), ctx = peCtx();
-        const now = new Date(), pad = n => String(n).padStart(2, '0');
-        const t = `${PE.geo.lat}, ${PE.geo.lng}  (±${PE.geo.acc}m)  •  ${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+        const t = `${PE.geo.lat}, ${PE.geo.lng}`;
         const fs = Math.max(14, Math.round(Math.max(c.width, c.height) / 42)), h = Math.round(fs * 1.9);
-        ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(0, c.height - h, c.width, h);
-        ctx.font = `800 ${fs}px Arial, sans-serif`; ctx.fillStyle = '#ffffff'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.direction = 'ltr';
-        ctx.fillText('GPS ' + t, Math.round(fs * 0.6), c.height - h / 2);
+        ctx.font = `800 ${fs}px Arial, sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.direction = 'ltr';
+        ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(0, c.height - h, Math.min(c.width, ctx.measureText('📍 ' + t).width + fs * 1.2), h); ctx.fillStyle = '#ffffff';
+        ctx.fillText('📍 ' + t, Math.round(fs * 0.6), c.height - h / 2);
         peSave();
       }, err => {
-        btn.disabled = false; btn.textContent = '📍 إحداثيات';
+        btn.disabled = false; btn.textContent = '📍 إحداثية';
         showAlertModal('الإحداثيات', err && err.code === 1 ? 'لازم تسمح للتطبيق يوصل للموقع من إعدادات الجوال أو المتصفح.' : 'ما قدرنا نحدد الموقع. تأكد إن الـ GPS شغال وجرب كمان مرة.');
       }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 30000 });
     }
