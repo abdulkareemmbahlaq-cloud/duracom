@@ -355,7 +355,7 @@
               </div>
             <div>
               <label for="adminSearchMonth" class="block text-[11px] font-bold text-slate-700 mb-1">الشهر كاملاً (حسب تاريخ الإدخال)</label>
-              <div class="flex gap-1"><input id="adminSearchMonth" type="month" onchange="runAdminSearch()" class="w-full rounded-xl border border-slate-300 bg-white px-2 py-2 text-xs font-bold" /><button type="button" onclick="setAdminMonthCurrent()" class="px-2 py-1 rounded-xl bg-blue-900 text-white text-[11px] font-extrabold shrink-0">الشهر الحالي</button></div>
+              <div class="flex gap-1"><input id="adminSearchMonth" type="month" onchange="runAdminSearch()" class="w-full rounded-xl border border-slate-300 bg-white px-2 py-2 text-xs font-bold" /><button type="button" onclick="setAdminMonthCurrent()" class="px-2 py-1 rounded-xl bg-blue-900 text-white text-[11px] font-extrabold shrink-0">الشهر الحالي</button><button id="adminAllMonthsBtn" type="button" onclick="toggleAdminAllMonths()" class="px-2 py-1 rounded-xl border border-blue-900 bg-white text-blue-900 text-[11px] font-extrabold shrink-0">🗓️ كل الأشهر</button></div>
             </div>
             <div>
               <label for="adminSearchQuery" class="block text-[11px] font-bold text-slate-700 mb-1">البحث بأي رقم (تركيبة / أيسام / مشروع / مشترك...)</label>
@@ -990,6 +990,9 @@
     function onLoginUserChange() {
       const userVal = document.getElementById('loginUserSelect').value;
       const hintEl = document.getElementById('loginPasswordHint');
+      const mSel = document.getElementById('loginMonthSelect');
+      if (userVal !== 'ديركوم') mSel.value = getCurrentMonthKey();
+      mSel.disabled = userVal !== 'ديركوم'; mSel.classList.toggle('opacity-60', userVal !== 'ديركوم');
       const auth = loadAuthConfig();
       if (userVal === 'ديركوم') {
         hintEl.textContent = '';
@@ -999,8 +1002,8 @@
       }
     }
     async function handleLoginSubmit() {
-      const monthKey = document.getElementById('loginMonthSelect').value || getCurrentMonthKey();
       const inspectorName = document.getElementById('loginUserSelect').value;
+      const monthKey = inspectorName === 'ديركوم' ? (document.getElementById('loginMonthSelect').value || getCurrentMonthKey()) : getCurrentMonthKey();
       const isAdmin = inspectorName === 'ديركوم';
       const province = isAdmin ? 'كل المناطق' : 'رام الله';
       const entered = String(document.getElementById('loginPasswordInput').value || '').trim();
@@ -1335,7 +1338,7 @@
           return;
         }
         const dupState = loadState();
-        if ((dupState.months[session.monthKey]?.batches || []).some(b => b.fileName === file.name && b.inspectionType === chosenType)) {
+        if ((dupState.months[session.monthKey]?.batches || []).some(b => !b.deleted && b.fileName === file.name && b.inspectionType === chosenType)) {
           const okDup = await showConfirmModal('ملف مكرر', 'تم رفع ملف بنفس الاسم ونوع الفحص سابقاً هذا الشهر. رفعه مرة ثانية سيكرر العينات.', 'رفع على أية حال', 'إلغاء');
           if (!okDup) return;
         }
@@ -1437,13 +1440,16 @@
     async function deleteBatchById(batchId) {
       const session = loadSession();
       if (!session) return;
-      if (session.role !== 'admin') return;
-      const ok = await showConfirmModal('حذف ملف', 'هل تريد حذف هذا الملف وجميع عيناته من الشهر الحالي؟', 'حذف', 'إلغاء');
+      const b0 = ensureMonthState(loadState(), session.monthKey).batches.find(b => b.id === batchId);
+      if (!b0 || b0.deleted || !canTouch(b0)) return;
+      const smp0 = ensureMonthState(loadState(), session.monthKey).samples.filter(s => s.batchId === batchId);
+      const done0 = smp0.filter(s => s.status === 'completed').length, rest0 = smp0.length - done0;
+      const ok = await showConfirmModal('حذف الملف «' + b0.fileName + '»', `إذا حذفت هالملف رح تنحذف العينات اللي لسا ما تنفّذت منه (${rest0} عينة). العينات المنفّذة (${done0}) بتضل محفوظة، وبتقدر تشوفها من زر «👁️ عرض المنفّذ» جنب الملف. متأكد؟`, 'حذف الملف', 'إلغاء');
       if (!ok) return;
       const state = loadState();
       const mState = ensureMonthState(state, session.monthKey);
-      mState.batches = mState.batches.filter(b => b.id !== batchId);
-      mState.samples = mState.samples.filter(s => s.batchId !== batchId);
+      mState.samples = mState.samples.filter(s => s.batchId !== batchId || s.status === 'completed');
+      const bb = mState.batches.find(b => b.id === batchId); if (bb) { bb.deleted = true; bb.deletedAt = getTodayDateStr(); }
       saveState(state, true);
       refreshAllViews();
     }
@@ -1507,15 +1513,21 @@
         container.innerHTML = `<p class="text-xs font-semibold text-slate-500">لا توجد ملفات مرفوعة لهذا الشهر حتى الآن.</p>`;
         return;
       }
-      container.innerHTML = visibleBatches.map(b => `
-        <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
+      container.innerHTML = visibleBatches.map(b => {
+        const sm = mState.samples.filter(x => x.batchId === b.id), dn = sm.filter(x => x.status === 'completed').length;
+        return `
+        <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border ${b.deleted ? 'border-red-200 bg-red-50/50' : 'border-slate-200 bg-slate-50'} px-3 py-2 text-xs">
           <div class="min-w-0">
-            <span class="font-extrabold text-slate-900">${escapeHtml(b.fileName)}</span>
-            <span class="text-slate-600 font-semibold"> — ${escapeHtml(b.inspectionType)} (${b.samplesCount} عينة • ${escapeHtml(b.inspectorName)} • ${escapeHtml(b.province)})</span>
+            <span class="font-extrabold text-slate-900">${escapeHtml(b.fileName)}</span>${b.deleted ? ' <span class="px-2 py-0.5 rounded-full bg-red-100 text-red-800 text-[10px] font-extrabold">ملف محذوف</span>' : ''}
+            <span class="block text-slate-600 font-semibold">${escapeHtml(b.inspectionType)} • ${escapeHtml(b.inspectorName)} • ${escapeHtml(b.province)}</span>
+            <span class="block text-[11px] font-extrabold"><span class="text-slate-700">${b.samplesCount} عينة</span> • <span class="text-emerald-700">منفّذ ${dn}</span>${b.deleted ? '' : ` • <span class="text-red-700">متبقي ${sm.length - dn}</span>`}</span>
           </div>
-          ${session.role === 'admin' ? `<button type="button" onclick="deleteBatchById('${escapeAttr(b.id)}')" class="px-2.5 py-1 rounded-lg bg-red-100 hover:bg-red-200 text-red-800 font-extrabold text-[11px]">مسح</button>` : ''}
-        </div>
-      `).join('');
+          <div class="flex flex-wrap gap-1.5">
+            ${dn ? `<button type="button" onclick="showBatchDone('${escapeAttr(b.id)}')" class="px-2.5 py-1 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-extrabold text-[11px]">👁️ عرض المنفّذ</button>` : ''}
+            ${!b.deleted && canTouch(b) ? `<button type="button" onclick="deleteBatchById('${escapeAttr(b.id)}')" class="px-2.5 py-1 rounded-lg bg-red-100 hover:bg-red-200 text-red-800 font-extrabold text-[11px]">🗑️ حذف الملف</button>` : ''}
+          </div>
+        </div>`;
+      }).join('');
     }
     function renderMissingItemsNotifications(session, mState) {
       const banner = document.getElementById('missingItemsNotificationBanner');
@@ -2926,6 +2938,13 @@
       else { const s = m.samples.find(x => x.id === id); if (s) s.status = 'pending'; }
       saveState(st, true); refreshAllViews();
     }
+    function showBatchDone(batchId) {
+      const sess = loadSession(); if (!sess) return;
+      const m = ensureMonthState(loadState(), sess.monthKey), b = m.batches.find(x => x.id === batchId); if (!b) return;
+      const by = {}; m.inspections.forEach(i => { if (i.sampleId) by[i.sampleId] = i; });
+      const l = m.samples.filter(x => x.batchId === batchId && x.status === 'completed');
+      openBox('✅ المنفّذ من «' + b.fileName + '» (' + l.length + ')', l.map(x => { const i = by[x.id]; return `<div class="flex items-center justify-between gap-2 border-b border-slate-100 py-1.5"><div class="min-w-0"><div class="text-xs font-extrabold">#${escapeHtml(x.lookupNumber)}</div><div class="text-[11px] font-bold text-slate-600">${escapeHtml(x.inspectionType)} • ${escapeHtml((i && i.inspectionDate) || '')} • ${escapeHtml((i && i.overallCompliance) || '')}</div></div>${i ? `<button type="button" onclick="showInspectionDetail('${escapeAttr(i.id)}')" class="px-2.5 py-1 rounded-lg bg-blue-900 text-white text-[11px] font-extrabold shrink-0">التفاصيل</button>` : ''}</div>`; }).join('') || '<p class="text-xs">ما في عينات منفّذة.</p>');
+    }
     async function markNotDone(id) {
       const sess = loadSession(); if (!sess) return;
       const s0 = ensureMonthState(loadState(), sess.monthKey).samples.find(x => x.id === id); if (!canTouch(s0)) return;
@@ -3091,8 +3110,10 @@
       document.getElementById('customModalBackdrop').classList.remove('hidden');
     }
     function showInspectionDetail(id) {
-      const sess = loadSession(), m = ensureMonthState(loadState(), sess.monthKey);
-      const ins = m.inspections.find(i => i.id === id); if (!ins) return;
+      const sess = loadSession(), _st = loadState();
+      let ins = ensureMonthState(_st, sess.monthKey).inspections.find(i => i.id === id);
+      if (!ins) for (const mm of Object.values(_st.months || {})) { ins = (mm.inspections || []).find(i => i.id === id); if (ins) break; }
+      if (!ins) return;
       const row = (a, b) => `<div class="flex justify-between gap-3 border-b border-slate-100 py-1"><span class="text-slate-500">${escapeHtml(a)}</span><span class="font-extrabold">${escapeHtml(b || '—')}</span></div>`;
       let h = row('نوع الفحص', ins.inspectionType) + row('الرقم', ins.lookupNumber) + row('الموظف', ins.inspectorName) + row('المنطقة', ins.province) + row('تاريخ الإدخال', ins.inspectionDate) + row('الشركة الفنية', ins.contractorName) + row('التقييم العام', ins.overallCompliance);
       getChecklistForInspectionType(ins.inspectionType).forEach(q => { h += row(q.label, (ins.checklistAnswers || {})[q.key] || 'لم يُجب'); });
@@ -3106,18 +3127,23 @@
     }
     function runAdminSearch() {
       const sess = loadSession(); if (!sess || sess.role !== 'admin') return;
-      const m = ensureMonthState(loadState(), sess.monthKey);
+      const _all = loadState();
+      const monthsToSearch = ADMIN_ALL_MONTHS ? Object.entries(_all.months || {}) : [[sess.monthKey, ensureMonthState(_all, sess.monthKey)]];
+      const m = { samples: [], inspections: [] };
+      monthsToSearch.forEach(([mk, mm]) => { (mm.samples || []).forEach(x => m.samples.push({ ...x, _mk: mk })); (mm.inspections || []).forEach(x => m.inspections.push({ ...x, _mk: mk })); });
       const g = i => document.getElementById(i)?.value || '';
       const tf = g('adminSearchType') || 'all', ef = g('adminSearchInspector') || 'all', pf = g('adminSearchProvince') || 'all', df = g('adminSearchDate'), mf = g('adminSearchMonth'), q = g('adminSearchQuery').trim().toLowerCase();
       const nm = normalizeInspectionTypeName, by = {};
       m.inspections.forEach(i => { if (i.sampleId) by[i.sampleId] = i; });
       const items = m.samples.map(s => { const i = by[s.id] || null; return { ins: i, s, type: s.inspectionType, emp: s.inspectorName, prov: s.province, date: (i && i.inspectionDate) || s.entryDate, num: s.lookupNumber, con: s.contractorName, hay: [s.lookupNumber, s.subscriberName, s.contactPhone, s.contractorName, ...Object.values(s.extraDetails || {}), ...Object.values(s.rawRow || {})].join(' ') }; });
       m.inspections.filter(i => !i.sampleId).forEach(i => items.push({ ins: i, s: null, type: i.inspectionType, emp: i.inspectorName, prov: i.province, date: i.inspectionDate, num: i.lookupNumber, con: i.contractorName, hay: [i.lookupNumber, i.contractorName, i.notes, ...Object.values(i.extraDetails || {})].join(' ') }));
-      const list = items.filter(x => (tf === 'all' || nm(x.type) === nm(tf)) && (ef === 'all' || x.emp === ef) && (pf === 'all' || x.prov === pf) && (!df || x.date === df) && (!mf || String(x.date || '').startsWith(mf)) && (!q || x.hay.toLowerCase().includes(q)) && (adminStatusFilter === 'all' || (adminStatusFilter === 'completed') === !!x.ins))
+      items.forEach(x => { x.mk = (x.s && x.s._mk) || (x.ins && x.ins._mk) || sess.monthKey; x.cur = x.mk === sess.monthKey; });
+      const list = items.filter(x => (tf === 'all' || nm(x.type) === nm(tf)) && (ef === 'all' || x.emp === ef) && (pf === 'all' || x.prov === pf) && (!df || x.date === df) && (ADMIN_ALL_MONTHS || !mf || String(x.date || '').startsWith(mf)) && (!q || x.hay.toLowerCase().includes(q)) && (adminStatusFilter === 'all' || (adminStatusFilter === 'completed') === !!x.ins))
         .sort((a, b) => (!!a.ins) - (!!b.ins));
       const area = document.getElementById('adminSearchResultsArea');
-      if (!list.length) { area.innerHTML = '<div class="glass-card p-4 text-xs font-bold text-slate-500">لا توجد نتائج مطابقة.</div>'; return; }
-      area.innerHTML = list.slice(0, 100).map(x => `<div class="glass-card p-3.5 flex items-center justify-between gap-3"><div class="space-y-0.5 min-w-0"><div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold ${x.ins ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${x.ins ? (x.ins.missingItems && x.ins.missingItems.length ? 'مدخل — ناقص' : 'مدخل') : 'لم يُدخل بعد'}</span><span class="text-xs sm:text-sm font-extrabold text-slate-900">${escapeHtml(x.num || '—')}</span></div><p class="text-[11px] font-bold text-slate-600">${escapeHtml(x.type)} • ${escapeHtml(x.emp)} • ${escapeHtml(x.prov || '')} • ${escapeHtml(x.con || '')} • ${escapeHtml(x.date || '')}</p></div><div class="flex flex-wrap gap-1.5 shrink-0">${x.ins ? `<button type="button" onclick="showInspectionDetail('${escapeAttr(x.ins.id)}')" class="px-3 py-2 rounded-xl bg-blue-900 text-white text-xs font-extrabold">التفاصيل</button><button type="button" onclick="openExistingInspectionById('${escapeAttr(x.ins.id)}')" class="px-3 py-2 rounded-xl bg-amber-600 text-white text-xs font-extrabold">تعديل</button><button type="button" onclick="adminDeleteInspection('${escapeAttr(x.ins.id)}')" class="px-3 py-2 rounded-xl bg-red-100 text-red-800 text-xs font-extrabold">حذف الفحص</button>` : `<button type="button" onclick="openSampleInspectionForm('${escapeAttr(x.s.id)}')" class="px-3 py-2 rounded-xl bg-blue-900 text-white text-xs font-extrabold">فحص</button>`}${x.s ? `<button type="button" onclick="adminDeleteSample('${escapeAttr(x.s.id)}')" class="px-3 py-2 rounded-xl bg-red-700 text-white text-xs font-extrabold">حذف العينة</button>` : ''}</div></div>`).join('');
+      const ab = document.getElementById('adminAllMonthsBtn'); if (ab) ab.className = 'px-2 py-1 rounded-xl text-[11px] font-extrabold shrink-0 border border-blue-900 ' + (ADMIN_ALL_MONTHS ? 'bg-blue-900 text-white' : 'bg-white text-blue-900');
+      if (!list.length) { area.innerHTML = '<div class="glass-card p-4 text-xs font-bold text-slate-500">لا توجد نتائج مطابقة' + (ADMIN_ALL_MONTHS ? ' بكل الأشهر' : ' بهالشهر — جرّب «🗓️ كل الأشهر»') + '.</div>'; return; }
+      area.innerHTML = list.slice(0, 100).map(x => `<div class="glass-card p-3.5 flex items-center justify-between gap-3"><div class="space-y-0.5 min-w-0"><div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold ${x.ins ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${x.ins ? (x.ins.missingItems && x.ins.missingItems.length ? 'مدخل — ناقص' : 'مدخل') : 'لم يُدخل بعد'}</span><span class="text-xs sm:text-sm font-extrabold text-slate-900">${escapeHtml(x.num || '—')}</span></div><p class="text-[11px] font-bold text-slate-600">${escapeHtml(x.type)} • ${escapeHtml(x.emp)} • ${escapeHtml(x.prov || '')} • ${escapeHtml(x.con || '')} • ${escapeHtml(x.date || '')}${ADMIN_ALL_MONTHS ? ` • <span class="text-blue-900">شهر ${escapeHtml(x.mk)}</span>` : ''}</p></div><div class="flex flex-wrap gap-1.5 shrink-0">${x.ins ? `<button type="button" onclick="showInspectionDetail('${escapeAttr(x.ins.id)}')" class="px-3 py-2 rounded-xl bg-blue-900 text-white text-xs font-extrabold">التفاصيل</button>` + (x.cur ? `<button type="button" onclick="openExistingInspectionById('${escapeAttr(x.ins.id)}')" class="px-3 py-2 rounded-xl bg-amber-600 text-white text-xs font-extrabold">تعديل</button><button type="button" onclick="adminDeleteInspection('${escapeAttr(x.ins.id)}')" class="px-3 py-2 rounded-xl bg-red-100 text-red-800 text-xs font-extrabold">حذف الفحص</button>` : '') : (x.cur ? `<button type="button" onclick="openSampleInspectionForm('${escapeAttr(x.s.id)}')" class="px-3 py-2 rounded-xl bg-blue-900 text-white text-xs font-extrabold">فحص</button>` : '')}${x.s && x.cur ? `<button type="button" onclick="adminDeleteSample('${escapeAttr(x.s.id)}')" class="px-3 py-2 rounded-xl bg-red-700 text-white text-xs font-extrabold">حذف العينة</button>` : ''}</div></div>`).join('');
     }
     function openRemainingForType(typeName) {
       const session = loadSession(); if (!session) return;
@@ -3440,7 +3466,9 @@
       document.getElementById('inspectionFormSection').classList.add('hidden');
       switchTab(activeTabName || 'home');
     }
-    function setAdminMonthCurrent() { document.getElementById('adminSearchMonth').value = getTodayDateStr().slice(0, 7); runAdminSearch(); }
+    let ADMIN_ALL_MONTHS = false;
+    function setAdminMonthCurrent() { ADMIN_ALL_MONTHS = false; document.getElementById('adminSearchMonth').value = getTodayDateStr().slice(0, 7); runAdminSearch(); }
+    function toggleAdminAllMonths() { ADMIN_ALL_MONTHS = !ADMIN_ALL_MONTHS; if (ADMIN_ALL_MONTHS) document.getElementById('adminSearchMonth').value = ''; runAdminSearch(); }
     const DEFAULT_PASSWORD = '123456';
     const DEFAULT_PASSWORDS = new Proxy({}, { get: () => DEFAULT_PASSWORD });
     const empEmailKey = n => 'diracom_emp_email_v1:' + n;
