@@ -2025,10 +2025,11 @@
     function openInspectionFormInternal(a) {
       AUTO_KEY = ''; openInspectionFormBase(a); applyManualFields(a); applyFormExtras(a);
       const k = a && a.sample ? 'dx_auto:s:' + a.sample.id : (a && a.existingInspection && a.existingInspection.id ? 'dx_auto:i:' + a.existingInspection.id : '');
-      setTimeout(() => { if (k) { autoRestore(k); AUTO_KEY = k; } }, 60);
+      setTimeout(() => { if (k) { autoRestore(k); AUTO_KEY = k; AUTO_BASE = autoSig(autoSnapshot()); } }, 60);
     }
     // ===== حفظ تلقائي للعينة أثناء العمل عليها =====
-    let AUTO_KEY = '', AUTO_T = null;
+    let AUTO_KEY = '', AUTO_T = null, AUTO_BASE = '';
+    function autoSig(sn) { if (!sn) return ''; const { at, ...r } = sn; return JSON.stringify(r); }
     function autoSnapshot() {
       const sec = document.getElementById('inspectionFormSection'); if (!sec || sec.classList.contains('hidden')) return null;
       const fields = {};
@@ -2037,6 +2038,7 @@
     }
     function autoSaveNow() {
       if (!AUTO_KEY) return; const snap = autoSnapshot(); if (!snap) return;
+      if (autoSig(snap) === AUTO_BASE && !localStorage.getItem(AUTO_KEY)) return;
       try { localStorage.setItem(AUTO_KEY, JSON.stringify(snap)); } catch (e) {}
     }
     function autoSaveSoon() { if (!AUTO_KEY) return; clearTimeout(AUTO_T); AUTO_T = setTimeout(autoSaveNow, 400); }
@@ -3229,8 +3231,10 @@
       const row = (x, note, btn) => `<div class="rounded-xl bg-white border border-slate-200 p-2.5 flex items-center justify-between gap-2"><div class="min-w-0"><div class="text-xs font-extrabold text-slate-900">#${escapeHtml(x.lookupNumber)} <span class="text-[11px] font-bold text-blue-900">${escapeHtml(x.inspectionType)}</span></div><p class="text-[11px] font-bold text-slate-600">📝 ${escapeHtml(note || '')}${session.role === 'admin' ? ' • ' + escapeHtml(x.inspectorName) : ''}</p></div>${canTouch(x) ? `<button type="button" onclick="openSampleInspectionForm('${escapeAttr(x.id)}')" class="px-3 py-1.5 rounded-xl bg-blue-900 text-white text-xs font-extrabold shrink-0">${btn}</button>` : ''}</div>`;
       const sec = (list, title, cls, badge, fn) => list.length ? `<div class="rounded-2xl border-2 ${cls} p-3.5 space-y-2"><div class="flex items-center justify-between"><h3 class="text-xs sm:text-sm font-extrabold">${title}</h3><span class="px-2.5 py-0.5 rounded-full ${badge} text-white text-[11px] font-extrabold">${list.length}</span></div><div class="grid grid-cols-1 md:grid-cols-2 gap-2">${list.map(fn).join('')}</div></div>` : '';
       const aw = sc.filter(x => x.status === 'awaiting');
-      const notes = [...pp.map(x => ({ x, note: `⏸️ إنت كاتب على هالعينة: «${x.postponeNote || ''}» — الرجاء المتابعة` })), ...aw.map(x => ({ x, note: '⏳ بانتظار رد الشركة الفنية (ارفع ملف «رد الشركة الفنية»)' }))];
-      box.innerHTML = sec(notes, '🔔 الإشعارات — أشياء لسا ما انتهت', 'border-violet-400 bg-violet-50 text-violet-950', 'bg-violet-700', o => row(o.x, o.note, 'متابعة')) +
+      const pad2 = n => String(n).padStart(2, '0');
+      const resume = sc.filter(x => x.status !== 'completed' && localStorage.getItem('dx_auto:s:' + x.id)).map(x => { let t = ''; try { const d = new Date(JSON.parse(localStorage.getItem('dx_auto:s:' + x.id)).at); t = `${pad2(d.getHours())}:${pad2(d.getMinutes())}`; } catch (e) {} return { x, note: `↩️ وقفت بنص هالعينة${t ? ' الساعة ' + t : ''}، كمّل من نفس النقطة`, resume: true }; });
+      const notes = [...resume, ...pp.filter(x => !resume.some(r => r.x.id === x.id)).map(x => ({ x, note: `⏸️ إنت كاتب على هالعينة: «${x.postponeNote || ''}» — الرجاء المتابعة` })), ...aw.map(x => ({ x, note: '⏳ بانتظار رد الشركة الفنية (ارفع ملف «رد الشركة الفنية»)' }))];
+      box.innerHTML = sec(notes, '🔔 الإشعارات — أشياء لسا ما انتهت', 'border-violet-400 bg-violet-50 text-violet-950', 'bg-violet-700', o => row(o.x, o.note, o.resume ? '↩️ رجوع للعينة' : 'متابعة')) +
         sec(nd, '⛔ أشياء لم تتم', 'border-red-400 bg-red-50 text-red-950', 'bg-red-600', x => row(x, 'السبب: ' + (x.notDoneNote || ''), 'بدء الفحص'));
     }
     {
