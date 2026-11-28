@@ -3013,13 +3013,13 @@
       return new Promise((res, rej) => {
         const img = new Image(), u = URL.createObjectURL(file);
         img.onload = () => {
-          let sc = Math.min(1, 1920 / Math.max(img.width, img.height)), q = 0.82, d;
+          let sc = Math.min(1, 1280 / Math.max(img.width, img.height)), q = 0.88, d;
           for (let i = 0; i < 8; i++) {
             const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.width * sc)); c.height = Math.max(1, Math.round(img.height * sc));
             c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
             d = c.toDataURL('image/jpeg', q);
             if (d.length <= 850000) break;
-            if (q > 0.62) q -= 0.08; else sc *= 0.85;
+            if (q > 0.7) q -= 0.06; else sc *= 0.9;
           }
           URL.revokeObjectURL(u); res(d);
         };
@@ -3253,7 +3253,7 @@
       return new Promise((resolve, reject) => {
         const img = new Image(), u = URL.createObjectURL(file);
         img.onload = () => {
-          const sc = Math.min(1, 1920 / Math.max(img.width, img.height)), c = document.getElementById('peCanvas'); PE.geo = null;
+          const sc = Math.min(1, 1280 / Math.max(img.width, img.height)), c = document.getElementById('peCanvas'); PE.geo = null;
           c.width = Math.max(1, Math.round(img.width * sc)); c.height = Math.max(1, Math.round(img.height * sc));
           peCtx().drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
           PE.hist = []; peSave(); PE.resolve = resolve; peInitEvents(); pePaintColors(); peSetMode('draw');
@@ -3441,7 +3441,7 @@
       if (ins.adminEdit) h += row('✏️ ملاحظة', 'تم التعديل عليها من قبل الإدارة (' + ins.adminEdit.at + ')');
       if (ins.missingItems && ins.missingItems.length) h += row('⚠️ ناقص', ins.missingItems.join('، '));
       const at = ins.attachments || [];
-      h += `<div class="pt-2 font-extrabold">الصور (${at.length})</div><div class="grid grid-cols-2 gap-2">` + at.map(a => a.id ? `<div>${a.kind === 'video' ? `<video data-vid="${escapeAttr(a.id)}" controls playsinline preload="metadata" class="w-full rounded-lg border bg-black min-h-16"></video>` : `<img data-pid="${escapeAttr(a.id)}" alt="جاري التحميل..." class="w-full rounded-lg border bg-slate-100 min-h-16" />`}${a.geo ? `<a href="https://maps.google.com/?q=${a.geo.lat},${a.geo.lng}" target="_blank" rel="noopener" class="block text-[10px] font-extrabold text-sky-700 mt-0.5" dir="ltr">📍 ${a.geo.lat}, ${a.geo.lng}</a>` : ''}</div>` : `<span class="text-[11px]">${escapeHtml(a.name)} ${a.removed ? '(🗑️ انحذفت لتوفير المساحة)' : '(غير محفوظة)'}</span>`).join('') + '</div>';
+      h += `<div class="pt-2 font-extrabold">الصور (${at.length})</div><div class="grid grid-cols-2 gap-2">` + at.map(a => a.id ? `<div>${a.kind === 'video' ? `<video data-vid="${escapeAttr(a.id)}" controls playsinline preload="metadata" class="w-full rounded-lg border bg-black min-h-16"></video>` : `<img data-pid="${escapeAttr(a.id)}" alt="جاري التحميل..." class="w-full rounded-lg border bg-slate-100 min-h-16" />`}</div>` : `<span class="text-[11px]">${escapeHtml(a.name)} ${a.removed ? '(🗑️ انحذفت لتوفير المساحة)' : '(غير محفوظة)'}</span>`).join('') + '</div>';
       openBox('تفاصيل الفحص', h);
       fillPhotoThumbs(document.getElementById('customModalBody'));
     }
