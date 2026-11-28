@@ -1387,6 +1387,14 @@
           samples.push(...parseRowsIntoSamples(rows, { monthKey: session.monthKey, inspectionType: t, inspectorName: chosenInspector, province: chosenProvince, fileName: file.name }));
         }
         if (samples.length === 0) {
+          const allRows = validSheetNames.flatMap(n => sheetToRows(workbook.Sheets[n]));
+          const cols = [...new Set(allRows.flatMap(r => Object.keys(r)))];
+          const meta = { monthKey: session.monthKey, inspectionType: chosenType, inspectorName: chosenInspector, province: chosenProvince };
+          let map = null; try { map = JSON.parse(localStorage.getItem(colMapKey(chosenType)) || 'null'); } catch (e) {}
+          if (!(map && cols.includes(map.num))) map = cols.length ? await askColumnMap(file.name, chosenType, cols) : null;
+          if (map && map.num) { localStorage.setItem(colMapKey(chosenType), JSON.stringify(map)); samples.push(...samplesFromMap(allRows, map, meta)); }
+        }
+        if (samples.length === 0) {
           showAlertModal('لم يتم استيراد أي عينة', 'لم أجد عمود الرقم المرجعي (Service Number / رقم التركيبة / رقم المشترك...). تأكد من رؤوس الأعمدة واختيار نوع الفحص الصحيح.');
           return;
         }
@@ -1459,7 +1467,7 @@
       if (!Array.isArray(rows) || rows.length === 0) return [];
       const keys = [...new Set(rows.flatMap(r => Object.keys(r)))];
       const K = c => findColumnKeyByNames(keys, c);
-      const serviceNumKey = K(['service number', 'servicenumber', 'service no', 'service id', 'رقم التركيبة', 'رقم الخدمة', 'رقم المشترك', 'رقم الاشتراك', 'رقم اشتراك', 'رقم العينة', 'رقم أمر العمل', 'رقم امر العمل', 'رقم الحادث', 'رقم الصيانة']);
+      const serviceNumKey = K(['رقم امر العمل المسلسل', 'رقم أمر العمل المسلسل', 'service number', 'servicenumber', 'service no', 'service id', 'رقم التركيبة', 'رقم الخدمة', 'رقم المشترك', 'رقم الاشتراك', 'رقم اشتراك', 'رقم العينة', 'رقم أمر العمل', 'رقم امر العمل', 'رقم الحادث', 'رقم الصيانة']);
       const exIdKey = K(['exchange_id', 'exchangeid', 'exchange id', 'exchange code', 'رمز الآيسام', 'رمز الأيسام', 'كود الآيسام', 'رقم الآيسام']);
       const exNameKey = K(['exchange_name', 'exchangename', 'exchange name', 'اسم الآيسام', 'اسم الأيسام']);
       let subKey = K(['subscriber name', 'subscribername', 'customer name', 'اسم المشترك', 'اسم العميل']);
@@ -4584,6 +4592,7 @@
       const files = Array.from(event.target.files || []); event.target.value = '';
       if (!files.length) return;
       const chosen = normalizeInspectionTypeName(document.getElementById('uploadInspectionType').value);
+      document.getElementById('customModalBody').innerHTML = '';
       XL_FILES = files.map(file => { const det = detectExpectedTypeFromFileName(file.name); return { file, det, type: det || chosen }; });
       const nBad = () => XL_FILES.filter((f, i) => f.det && f.det !== (document.getElementById('xlUpT' + i)?.value || f.type)).length;
       document.getElementById('customModalTitle').textContent = `📥 رفع ${files.length} ${files.length > 1 ? 'ملفات' : 'ملف'} — تأكد من نوع كل ملف`;
@@ -4992,6 +5001,102 @@
         i = j - 1;
       }
       return out;
+    }
+    // ===== تفاصيل إضافية للعرض فقط: بنود أمر العمل + ملاحظات الصيانة =====
+    function renderInfoExtras(a) {
+      document.getElementById('infoExtrasBox')?.remove();
+      const s = a && a.sample; if (!s) return;
+      const t = normalizeInspectionTypeName(a.inspectionType), rr = s.rawRow || {}, keys = Object.keys(rr);
+      const items = (s.extraDetails && s.extraDetails.workItems) || [];
+      let body = '';
+      if (items.length) {
+        body += `<div class="overflow-x-auto"><table class="w-full text-right border-collapse text-[11px]"><thead><tr class="bg-slate-100"><th class="p-1.5 border border-slate-300 font-extrabold">الوصف (Description)</th><th class="p-1.5 border border-slate-300 font-extrabold text-center whitespace-nowrap">الكمية (Act. Quant.)</th></tr></thead><tbody>${items.map(it => `<tr><td class="p-1.5 border border-slate-200 font-semibold">${escapeHtml(it['Description'] || '')}</td><td class="p-1.5 border border-slate-200 font-extrabold text-center whitespace-nowrap">${escapeHtml(it['Act. Quant.'] ?? '')}${it['UOM'] ? ` <span class="text-slate-500 font-semibold">${escapeHtml(it['UOM'])}</span>` : ''}</td></tr>`).join('')}</tbody></table></div>`;
+      }
+      if (t === 'فحص الصيانات الخفيفة') {
+        const pick = l => { const k = findColumnKeyByNames(keys, l); return k ? xlFmt(rr[k]).trim() : ''; };
+        const w = pick(['وصف العمل المطلوب', 'وصف العمل', 'work description', 'required work']), c = pick(['ملاحظات الاغلاق', 'ملاحظات الإغلاق', 'closing notes', 'close notes']);
+        const f = (l, v) => `<div class="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5"><span class="block text-[10px] font-bold text-slate-500">${l}</span><span class="text-xs font-bold text-slate-900 whitespace-pre-wrap">${escapeHtml(v || '—')}</span></div>`;
+        body += f('وصف العمل المطلوب', w) + f('ملاحظات الإغلاق', c);
+      }
+      if (!body) return;
+      const cw = document.getElementById('formComplianceButtons')?.parentElement; if (!cw) return;
+      cw.insertAdjacentHTML('beforebegin', `<div id="infoExtrasBox" class="border border-slate-200 rounded-xl p-2.5 bg-slate-50/60 space-y-2"><button type="button" onclick="const b=this.nextElementSibling;b.classList.toggle('hidden');this.lastElementChild.textContent=b.classList.contains('hidden')?'إظهار':'إخفاء'" class="w-full flex items-center justify-between gap-2 text-xs font-extrabold text-slate-800"><span>📋 التفاصيل الإضافية${items.length ? ` (بنود العمل: ${items.length})` : ''}</span><span class="px-2 py-0.5 rounded-md bg-white border border-slate-300 text-[11px]">إخفاء</span></button><div class="space-y-2 pt-2 border-t border-slate-200">${body}</div></div>`);
+    }
+    {
+      const _oifi5 = openInspectionFormInternal;
+      openInspectionFormInternal = function (a) { _oifi5(a); renderInfoExtras(a); };
+    }
+    // ===== ملف ما انقرأ: الموظف بيحدد الأعمدة، والتطبيق بيتذكرها =====
+    const colMapKey = t => 'dx_colmap:' + normalizeInspectionTypeName(t);
+    function samplesFromMap(rows, map, meta) {
+      const g = (r, k) => (k ? cleanCell(r[k]) : '');
+      return rows.filter(r => g(r, map.num)).map((r, i) => ({ id: `smp_${Date.now()}_${i}_${Math.random().toString(36).slice(2, 6)}`, monthKey: meta.monthKey, inspectionType: meta.inspectionType, lookupNumber: g(r, map.num), subscriberName: g(r, map.sub), contactPhone: '', contractorName: normalizeContractorName(g(r, map.con)), inspectorName: meta.inspectorName, province: meta.province, status: 'pending', rawRow: r, extraDetails: { exchangeName: g(r, map.sub), exchangeId: g(r, map.num), boxName: '', contractorJustification: '', techReply: '', actualOpenDate: '', actualCloseDate: '', faultEntries: [], companyResponse: '' } }));
+    }
+    function askColumnMap(fileName, type, cols) {
+      return new Promise(resolve => {
+        window.__cmMap = null; modalResolveCallback = r => resolve(r === 'ok' ? window.__cmMap : null);
+        const sel = (id, l, req) => `<div><label for="${id}" class="block text-[11px] font-extrabold text-slate-700 mb-1">${l}${req ? ' <span class="text-red-600">*</span>' : ''}</label><select id="${id}" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold"><option value="">${req ? '— اختار —' : '— مش موجود —'}</option>${cols.map(c => `<option value="${escapeAttr(c)}">${escapeHtml(c)}</option>`).join('')}</select></div>`;
+        document.getElementById('customModalTitle').textContent = '🧩 ساعدني أقرأ الملف';
+        document.getElementById('customModalBody').innerHTML = `<p>ما قدرت أعرف أعمدة الملف <strong>«${escapeHtml(fileName)}»</strong> (${escapeHtml(type)}). حدّدلي الأعمدة، وبتذكرها للملفات الجاية من نفس النوع:</p>${sel('cmNum', 'عمود رقم العينة', 1)}${sel('cmCon', 'عمود الشركة الفنية')}${sel('cmSub', 'عمود الاسم (المشترك / الحادث / المشروع)')}<p id="cmMsg" class="text-xs font-bold text-red-700"></p>`;
+        document.getElementById('customModalActions').innerHTML = `<button type="button" onclick="resolveCustomModal(null)" class="px-3 py-2 rounded-xl bg-slate-100 text-xs font-extrabold">إلغاء</button><button type="button" onclick="(()=>{const v=i=>document.getElementById(i).value;if(!v('cmNum')){document.getElementById('cmMsg').textContent='لازم تختار عمود الرقم.';return;}window.__cmMap={num:v('cmNum'),con:v('cmCon'),sub:v('cmSub')};resolveCustomModal('ok');})()" class="px-4 py-2 rounded-xl bg-blue-900 text-white text-xs font-extrabold">قراءة الملف</button>`;
+        document.getElementById('customModalBackdrop').classList.remove('hidden');
+      });
+    }
+    // ===== صور ملف الإكسل: كل صورة بتنربط بالعينة اللي فوقها بالملف =====
+    async function extractExcelImages(file, batchId) {
+      if (!window.ExcelJS) return 0;
+      const sess = loadSession(); if (!sess) return 0;
+      const wb = new ExcelJS.Workbook(); await wb.xlsx.load(await file.arrayBuffer());
+      const st0 = ensureMonthState(loadState(), sess.monthKey), smp = st0.samples.filter(x => x.batchId === batchId);
+      const byNum = {}; smp.forEach(x => { byNum[String(x.lookupNumber).trim()] = x.id; });
+      const found = {};
+      for (const ws of wb.worksheets) {
+        const imgs = ws.getImages ? ws.getImages() : []; if (!imgs.length) continue;
+        const rowOf = [];
+        ws.eachRow({ includeEmpty: false }, (row, rn) => { const vals = (row.values || []).map(v => String(v && v.result !== undefined ? v.result : (v && v.text) || v || '').trim()); const hit = vals.find(v => byNum[v]); if (hit) rowOf.push([rn - 1, byNum[hit]]); });
+        rowOf.sort((a, b) => a[0] - b[0]);
+        for (const im of imgs) {
+          const r = Math.floor((im.range && im.range.tl && (im.range.tl.nativeRow ?? im.range.tl.row)) || 0);
+          let sid = null; for (const [rr, id] of rowOf) { if (rr <= r) sid = id; else break; }
+          if (!sid && rowOf.length) sid = rowOf[0][1];
+          if (!sid) continue;
+          const media = wb.getImage(im.imageId); if (!media || !media.buffer) continue;
+          (found[sid] = found[sid] || []).push(new Blob([media.buffer], { type: 'image/' + (media.extension === 'jpg' ? 'jpeg' : (media.extension || 'png')) }));
+        }
+      }
+      let n = 0; const add = {};
+      for (const [sid, blobs] of Object.entries(found)) {
+        for (const bl of blobs) {
+          try { const d = await compressImg(bl); const id = 'xi_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6); await idbSet(id, d); picQ.push(id); (add[sid] = add[sid] || []).push(id); n++; } catch (e) {}
+        }
+      }
+      localStorage.setItem('dx_pq', JSON.stringify(picQ));
+      if (n) { const st = loadState(), m = ensureMonthState(st, sess.monthKey); m.samples.forEach(x => { if (add[x.id]) { x.extraDetails = x.extraDetails || {}; x.extraDetails.excelPics = [...(x.extraDetails.excelPics || []), ...add[x.id]]; } }); saveState(st, true); refreshAllViews(); }
+      return n;
+    }
+    {
+      const _hef2 = handleExcelFileSelected;
+      handleExcelFileSelected = async function (event) {
+        const file = event && event.target && event.target.files && event.target.files[0];
+        const sess = loadSession();
+        const before = sess ? new Set(ensureMonthState(loadState(), sess.monthKey).batches.map(b => b.id)) : new Set();
+        const r = await _hef2.apply(this, arguments);
+        if (!file || !sess) return r;
+        const nb = ensureMonthState(loadState(), sess.monthKey).batches.find(b => !before.has(b.id) && b.fileName === file.name);
+        if (nb) { try { const n = await extractExcelImages(file, nb.id); if (n) { const fb = document.getElementById('uploadFeedbackMessage'); fb.insertAdjacentHTML('beforeend', `<div>📷 انربطت ${n} صورة من الملف بعيناتها.</div>`); } } catch (e) { console.warn('xi', e); } }
+        return r;
+      };
+    }
+    {
+      const _rie = renderInfoExtras;
+      renderInfoExtras = function (a) {
+        _rie(a);
+        const pics = (a && a.sample && a.sample.extraDetails && a.sample.extraDetails.excelPics) || []; if (!pics.length) return;
+        let box = document.getElementById('infoExtrasBox');
+        if (!box) { const cw = document.getElementById('formComplianceButtons')?.parentElement; if (!cw) return; cw.insertAdjacentHTML('beforebegin', `<div id="infoExtrasBox" class="border border-slate-200 rounded-xl p-2.5 bg-slate-50/60 space-y-2"><div class="text-xs font-extrabold text-slate-800">📋 التفاصيل الإضافية</div><div class="space-y-2 pt-2 border-t border-slate-200"></div></div>`); box = document.getElementById('infoExtrasBox'); }
+        box.lastElementChild.insertAdjacentHTML('beforeend', `<div class="space-y-1"><div class="text-[11px] font-extrabold text-slate-700">📷 صور العينة من ملف الإكسل (${pics.length})</div><div class="grid grid-cols-3 sm:grid-cols-4 gap-1.5">${pics.map(id => `<img data-pid="${escapeAttr(id)}" alt="" class="w-full aspect-square object-cover rounded-lg border border-slate-300 bg-slate-100 cursor-pointer" />`).join('')}</div></div>`);
+        fillPhotoThumbs(box);
+      };
     }
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
       window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW', e)));
