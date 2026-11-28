@@ -15,6 +15,7 @@
   <link rel="icon" type="image/png" href="icons/icon-192.png" />
   <link rel="stylesheet" href="vendor/tailwind.css" />
   <script src="vendor/xlsx.full.min.js"></script>
+  <script src="vendor/exceljs.min.js"></script>
   <script src="vendor/firebase-app-compat.js"></script>
   <script src="vendor/firebase-auth-compat.js"></script>
   <script src="vendor/firebase-firestore-compat.js"></script>
@@ -830,11 +831,12 @@
       for (let i = 0; i < 60; i++) {
         const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
         const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-        const label = d.toLocaleDateString('ar-PS', { year: 'numeric', month: 'long' }) + ` (${key})`;
+        const label = monthLabel(key);
         list.push({ key, label });
       }
       return list;
     }
+    function monthLabel(key) { const [y, m] = String(key || '').split('-').map(Number); if (!y || !m) return String(key || ''); return new Date(y, m - 1, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }); }
     function getTodayDateStr() {
       const now = new Date();
       return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
@@ -991,8 +993,7 @@
       const userVal = document.getElementById('loginUserSelect').value;
       const hintEl = document.getElementById('loginPasswordHint');
       const mSel = document.getElementById('loginMonthSelect');
-      if (userVal !== 'ديركوم') mSel.value = getCurrentMonthKey();
-      mSel.disabled = userVal !== 'ديركوم'; mSel.classList.toggle('opacity-60', userVal !== 'ديركوم');
+
       const auth = loadAuthConfig();
       if (userVal === 'ديركوم') {
         hintEl.textContent = '';
@@ -1003,7 +1004,7 @@
     }
     async function handleLoginSubmit() {
       const inspectorName = document.getElementById('loginUserSelect').value;
-      const monthKey = inspectorName === 'ديركوم' ? (document.getElementById('loginMonthSelect').value || getCurrentMonthKey()) : getCurrentMonthKey();
+      const monthKey = document.getElementById('loginMonthSelect').value || getCurrentMonthKey();
       const isAdmin = inspectorName === 'ديركوم';
       const province = isAdmin ? 'كل المناطق' : 'رام الله';
       const entered = String(document.getElementById('loginPasswordInput').value || '').trim();
@@ -1071,8 +1072,8 @@
       document.getElementById('employeeNavBar').classList.toggle('hidden', isAdmin);
       document.getElementById('headerAdminSyncBtn').classList.add('hidden');
       document.getElementById('headerSessionSub').textContent = isAdmin
-        ? `الحساب: ديركوم (إدارة) • الشهر: ${session.monthKey}`
-        : `الموظف: ${session.inspectorName} • الشهر: ${session.monthKey}`;
+        ? `الحساب: ديركوم (إدارة) • الشهر: ${monthLabel(session.monthKey)}`
+        : `الموظف: ${session.inspectorName} • الشهر: ${monthLabel(session.monthKey)}`;
       populateAppSelects(session);
       switchTab('home');
       refreshAllViews();
@@ -1519,7 +1520,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border ${b.deleted ? 'border-red-200 bg-red-50/50' : 'border-slate-200 bg-slate-50'} px-3 py-2 text-xs">
           <div class="min-w-0">
             <span class="font-extrabold text-slate-900">${escapeHtml(b.fileName)}</span>${b.deleted ? ' <span class="px-2 py-0.5 rounded-full bg-red-100 text-red-800 text-[10px] font-extrabold">ملف محذوف</span>' : ''}
-            <span class="block text-slate-600 font-semibold">${escapeHtml(b.inspectionType)} • ${escapeHtml(b.inspectorName)} • ${escapeHtml(b.province)}</span>
+            <span class="block text-slate-600 font-semibold">${escapeHtml(b.inspectionType)} • ${escapeHtml(b.inspectorName)} • ${escapeHtml(b.province)} • <span class="text-blue-900 font-extrabold">ملفات شهر ${escapeHtml(monthLabel(session.monthKey))}</span>${b.entryDate ? ' • انرفع ' + escapeHtml(b.entryDate) : ''}</span>
             <span class="block text-[11px] font-extrabold"><span class="text-slate-700">${b.samplesCount} عينة</span> • <span class="text-emerald-700">منفّذ ${dn}</span>${b.deleted ? '' : ` • <span class="text-red-700">متبقي ${sm.length - dn}</span>`}</span>
           </div>
           <div class="flex flex-wrap gap-1.5">
@@ -2386,11 +2387,12 @@
         return;
       }
       box.innerHTML = formAttachments.map((att, idx) => `
-        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 text-xs font-bold text-slate-800">
-          🖼️ ${escapeHtml(att.name)} (${att.sizeMb} MB)
-          <button type="button" onclick="removeAttachmentAt(${idx})" class="text-red-600 font-extrabold">✕</button>
-        </span>
+        <div class="relative w-24 h-24 rounded-xl overflow-hidden border-2 border-slate-200 bg-slate-100 shadow-sm">
+          ${att.id ? `<img data-pid="${escapeAttr(att.id)}" alt="..." class="w-full h-full object-cover" />` : `<span class="text-[10px] p-1 block">${escapeHtml(att.name)}</span>`}
+          <button type="button" onclick="event.stopPropagation();removeAttachmentAt(${idx})" class="absolute top-1 left-1 w-6 h-6 rounded-full bg-red-600 text-white text-xs font-extrabold shadow">✕</button>
+        </div>
       `).join('');
+      fillPhotoThumbs(box);
     }
     function startDictation(targetTextareaId, statusElId) {
       const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -2603,6 +2605,11 @@
         mState.inspections = mState.inspections.filter(i => i.sampleId !== sample.id || i.id === recordObj.id);
         currentEditingInspectionId = recordObj.id;
       }
+      {
+        const prevRec = mState.inspections.find(i => i.id === recordObj.id);
+        if (session.role === 'admin' && recordObj.inspectorName !== session.inspectorName && (prevRec || (sample && sample.status === 'completed'))) recordObj.adminEdit = { at: new Date().toISOString().slice(0, 16).replace('T', ' ') };
+        else if (prevRec && prevRec.adminEdit) recordObj.adminEdit = prevRec.adminEdit;
+      }
       const existingIdx = mState.inspections.findIndex(i => i.id === recordObj.id);
       if (existingIdx >= 0) mState.inspections[existingIdx] = recordObj;
       else mState.inspections.push(recordObj);
@@ -2687,6 +2694,7 @@
       if (!countEl) return;
       countEl.textContent = String(getMatchingInspectionsForExport().length);
     }
+    const PHOTO_PAGE_URL = 'https://abdulkareemmbahlaq-cloud.github.io/duracom/photo.html';
     async function exportFilteredInspectionsToExcel() {
       const session = loadSession();
       if (!session) return;
@@ -2695,7 +2703,7 @@
         showAlertModal('لا توجد بيانات', 'لا توجد سجلات منفّذة مطابقة للفلاتر المحددة للتصدير.');
         return;
       }
-      const wb = XLSX.utils.book_new();
+      const wb = new ExcelJS.Workbook(); wb.creator = 'DURACOM';
       const groupedByType = {};
       rows.forEach(ins => {
         const normT = normalizeInspectionTypeName(ins.inspectionType);
@@ -2730,11 +2738,38 @@
           });
           return base;
         });
-        const ws = XLSX.utils.json_to_sheet(sheetRows);
+        const insList = groupedByType[tName];
+        sheetRows.forEach((r, i) => { const ins = insList[i]; r['ملاحظة التعديل'] = ins.adminEdit ? 'تم التعديل من قبل الإدارة (' + ins.adminEdit.at + ')' : ''; });
+        const maxPics = Math.max(0, ...insList.map(ins => (ins.attachments || []).filter(a => a.id).length));
+        const headers = [...new Set(sheetRows.flatMap(r => Object.keys(r)))];
         const safeSheetName = `${idx + 1}-${tName.replace(/[\\/?*:\[\]]/g, '-')}`.slice(0, 31);
-        XLSX.utils.book_append_sheet(wb, ws, safeSheetName);
+        const ws = wb.addWorksheet(safeSheetName, { views: [{ rightToLeft: true, state: 'frozen', ySplit: 1 }] });
+        const allHeaders = [...headers, ...Array.from({ length: maxPics }, (_, k) => 'صورة ' + (k + 1))];
+        ws.columns = allHeaders.map(h => ({ header: h, key: h, width: Math.min(45, Math.max(12, String(h).length + 4)) }));
+        const border = { top: { style: 'thin', color: { argb: 'FFCBD5E1' } }, bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } }, left: { style: 'thin', color: { argb: 'FFCBD5E1' } }, right: { style: 'thin', color: { argb: 'FFCBD5E1' } } };
+        const hr = ws.getRow(1); hr.height = 30;
+        hr.eachCell(c => { c.font = { bold: true, color: { argb: 'FFFFFFFF' }, name: 'Arial', size: 11 }; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF172554' } }; c.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true }; c.border = border; });
+        sheetRows.forEach((r, i) => {
+          const row = ws.addRow(headers.map(h => r[h] ?? ''));
+          const pics = (insList[i].attachments || []).filter(a => a.id);
+          pics.forEach((a, k) => { const c = row.getCell(headers.length + k + 1); c.value = { text: '📷 صورة ' + (k + 1), hyperlink: PHOTO_PAGE_URL + '#' + a.id }; c.font = { color: { argb: 'FF1D4ED8' }, underline: true, name: 'Arial', size: 10 }; });
+          row.eachCell({ includeEmpty: true }, (c, col) => {
+            c.border = border; c.alignment = { vertical: 'top', horizontal: 'right', wrapText: true };
+            if (!c.font || !c.font.underline) c.font = { name: 'Arial', size: 10 };
+            if (i % 2 === 1 && !(c.fill && c.fill.fgColor)) c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } };
+            const v = String(c.value ?? '');
+            const colName = allHeaders[col - 1];
+            if (colName === 'التقييم العام' || v === 'نعم' || v === 'لا') {
+              const clr = v === 'مطابق' || v === 'نعم' ? 'FFDCFCE7' : (v === 'غير مطابق' || v === 'لا' ? 'FFFEE2E2' : (v ? 'FFFEF3C7' : null));
+              if (clr) { c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: clr } }; c.font = { name: 'Arial', size: 10, bold: true }; }
+            }
+            if (colName === 'ملاحظة التعديل' && v) c.font = { name: 'Arial', size: 10, bold: true, color: { argb: 'FFB45309' } };
+          });
+        });
+        ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: allHeaders.length } };
+        ws.columns.forEach(col => { let w = col.width; col.eachCell({ includeEmpty: false }, c => { const t = typeof c.value === 'object' && c.value ? (c.value.text || '') : String(c.value ?? ''); w = Math.max(w, Math.min(45, t.length + 2)); }); col.width = w; });
       });
-      const buf = XLSX.write(wb, { type: 'array', bookType: 'xlsx' });
+      const buf = await wb.xlsx.writeBuffer();
       try { downloadBlob(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `diracom_summary_${session.monthKey}.xlsx`); }
       catch (e) { showAlertModal('تعذر التنزيل', 'لم يتم حفظ الملف. حاول مرة ثانية.'); }
     }
@@ -2778,7 +2813,7 @@
       try {
         for (const [id, x] of Object.entries(dirty)) { await TO(DB.doc('recs/' + id).set(x)); lastRec[id] = x.j; delete dirty[id]; }
         for (const id of Object.keys(delDirty)) { await TO(DB.doc('recs/' + id).delete()); delete lastRec[id]; delete delDirty[id]; }
-        for (const id of [...picQ]) { const d = await idbGet(id); if (d) await TO(DB.doc('pics/' + id).set({ d })); picQ = picQ.filter(x => x !== id); localStorage.setItem('dx_pq', JSON.stringify(picQ)); }
+        for (const id of [...picQ]) { const d = await idbGet(id); if (d) await putPic(id, d); picQ = picQ.filter(x => x !== id); localStorage.setItem('dx_pq', JSON.stringify(picQ)); }
         lastOk = Date.now();
       } catch (e) { console.error(e); }
       const sess = loadSession();
@@ -2874,13 +2909,13 @@
       return new Promise((res, rej) => {
         const img = new Image(), u = URL.createObjectURL(file);
         img.onload = () => {
-          let sc = Math.min(1, 1280 / Math.max(img.width, img.height)), q = 0.7, d;
+          let sc = Math.min(1, 3200 / Math.max(img.width, img.height)), q = 0.9, d;
           for (let i = 0; i < 8; i++) {
             const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.width * sc)); c.height = Math.max(1, Math.round(img.height * sc));
             c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
             d = c.toDataURL('image/jpeg', q);
-            if (d.length <= 190000) break;
-            if (q > 0.35) q -= 0.15; else sc *= 0.75;
+            if (d.length <= 4500000) break;
+            if (q > 0.8) q -= 0.05; else sc *= 0.85;
           }
           URL.revokeObjectURL(u); res(d);
         };
@@ -2888,11 +2923,46 @@
         img.src = u;
       });
     }
+    const PIC_CHUNK = 900000;
+    const TOL = p => Promise.race([p, new Promise((_, r) => setTimeout(() => r(new Error('timeout')), 60000))]);
+    async function putPic(id, d) {
+      if (d.length <= PIC_CHUNK) { await TOL(DB.doc('pics/' + id).set({ d })); return; }
+      const n = Math.ceil(d.length / PIC_CHUNK);
+      for (let i = 0; i < n; i++) await TOL(DB.doc('pics/' + id + '_c' + i).set({ d: d.slice(i * PIC_CHUNK, (i + 1) * PIC_CHUNK) }));
+      await TOL(DB.doc('pics/' + id).set({ n }));
+    }
     async function getPhoto(id) {
       let d = await idbGet(id); if (d) return d;
       if (!DB) return null;
-      try { const sn = await TO(DB.doc('pics/' + id).get()); d = sn.data() && sn.data().d; if (d) { await idbSet(id, d); return d; } } catch (e) {}
+      try {
+        const sn = await TOL(DB.doc('pics/' + id).get()); const x = sn.data() || {};
+        if (x.d) d = x.d;
+        else if (x.n) { const parts = await Promise.all(Array.from({ length: x.n }, (_, i) => TOL(DB.doc('pics/' + id + '_c' + i).get()).then(s2 => (s2.data() || {}).d || ''))); if (parts.every(Boolean)) d = parts.join(''); }
+        if (d) { await idbSet(id, d); return d; }
+      } catch (e) {}
       return null;
+    }
+    function openPhotoViewer(src) {
+      if (!src) return;
+      let v = document.getElementById('photoViewer');
+      if (!v) {
+        v = document.createElement('div'); v.id = 'photoViewer';
+        v.className = 'fixed inset-0 z-[300] bg-black/95 flex flex-col';
+        v.innerHTML = `<div class="flex items-center justify-between p-2 text-white text-xs font-extrabold"><span>اكبس مرتين للتكبير • اسحب للتنقل</span><button type="button" onclick="closePhotoViewer()" class="px-3 py-1.5 rounded-lg bg-white/15 text-base">✕</button></div><div id="pvScroll" class="flex-1 overflow-auto flex items-center justify-center"><img id="pvImg" class="max-w-full max-h-full object-contain select-none" style="touch-action:pinch-zoom" /></div>`;
+        document.body.appendChild(v);
+        const im = v.querySelector('#pvImg');
+        im.addEventListener('dblclick', () => { const z = im.dataset.z === '1'; im.dataset.z = z ? '' : '1'; im.className = z ? 'max-w-full max-h-full object-contain select-none' : 'max-w-none select-none'; v.querySelector('#pvScroll').classList.toggle('items-center', z); v.querySelector('#pvScroll').classList.toggle('justify-center', z); });
+      }
+      const im = v.querySelector('#pvImg'); im.dataset.z = ''; im.className = 'max-w-full max-h-full object-contain select-none';
+      const sc = v.querySelector('#pvScroll'); sc.classList.add('items-center', 'justify-center');
+      im.src = src; v.classList.remove('hidden');
+    }
+    function closePhotoViewer() { const v = document.getElementById('photoViewer'); if (v) { v.classList.add('hidden'); v.querySelector('#pvImg').src = ''; } }
+    function fillPhotoThumbs(root) {
+      (root || document).querySelectorAll('img[data-pid]:not([data-filled])').forEach(async im => {
+        im.dataset.filled = '1'; const d = await getPhoto(im.dataset.pid);
+        if (d) { im.src = d; im.onclick = () => openPhotoViewer(d); im.classList.add('cursor-zoom-in'); } else { im.alt = 'الصورة غير متوفرة بعد'; }
+      });
     }
     async function handleAttachmentsChange(event) {
       const files = Array.from(event.target.files || []); event.target.value = '';
@@ -3031,7 +3101,7 @@
       document.getElementById('peColors').innerHTML = PE_COLORS.map(c => `<button type="button" onclick="PE.color='${c}';pePaintColors()" style="background:${c}" class="w-6 h-6 rounded-full border-2 ${PE.color === c ? 'border-emerald-400 scale-110' : 'border-slate-500'}"></button>`).join('');
     }
     function peCtx() { return document.getElementById('peCanvas').getContext('2d'); }
-    function peSave() { const c = document.getElementById('peCanvas'); PE.hist.push(c.toDataURL('image/jpeg', 0.92)); if (PE.hist.length > 25) PE.hist.splice(1, 1); }
+    function peSave() { const c = document.getElementById('peCanvas'); PE.hist.push(c.toDataURL('image/jpeg', 0.92)); if (PE.hist.length > 12) PE.hist.splice(1, 1); }
     function peUndo() {
       if (PE.hist.length < 2) return;
       PE.hist.pop();
@@ -3062,7 +3132,7 @@
       return new Promise((resolve, reject) => {
         const img = new Image(), u = URL.createObjectURL(file);
         img.onload = () => {
-          const sc = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.getElementById('peCanvas');
+          const sc = Math.min(1, 3200 / Math.max(img.width, img.height)), c = document.getElementById('peCanvas');
           c.width = Math.max(1, Math.round(img.width * sc)); c.height = Math.max(1, Math.round(img.height * sc));
           peCtx().drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
           PE.hist = []; peSave(); PE.resolve = resolve; peInitEvents(); pePaintColors(); peSetMode('draw');
@@ -3119,11 +3189,12 @@
       getChecklistForInspectionType(ins.inspectionType).forEach(q => { h += row(q.label, (ins.checklistAnswers || {})[q.key] || 'لم يُجب'); });
       Object.entries(ins.extraDetails || {}).forEach(([k, v]) => { if (k === 'custom' && v && typeof v === 'object') { ((SPECS[normalizeInspectionTypeName(ins.inspectionType)] || { fields: [] }).fields).forEach(f => { if (v[f.key]) h += row(f.label, String(v[f.key])); }); } else if (v) h += row(EXL[k] || k, String(v)); });
       h += row('ملاحظات', ins.notes);
+      if (ins.adminEdit) h += row('✏️ ملاحظة', 'تم التعديل عليها من قبل الإدارة (' + ins.adminEdit.at + ')');
       if (ins.missingItems && ins.missingItems.length) h += row('⚠️ ناقص', ins.missingItems.join('، '));
       const at = ins.attachments || [];
-      h += `<div class="pt-2 font-extrabold">الصور (${at.length})</div><div class="grid grid-cols-2 gap-2">` + at.map(a => a.id ? `<img data-pid="${escapeAttr(a.id)}" alt="جاري التحميل..." class="w-full rounded-lg border bg-slate-100 min-h-16" />` : `<span class="text-[11px]">${escapeHtml(a.name)} (غير محفوظة)</span>`).join('') + '</div>';
+      h += `<div class="pt-2 font-extrabold">الصور (${at.length})</div><div class="grid grid-cols-2 gap-2">` + at.map(a => a.id ? `<div><img data-pid="${escapeAttr(a.id)}" alt="جاري التحميل..." class="w-full rounded-lg border bg-slate-100 min-h-16" /></div>` : `<span class="text-[11px]">${escapeHtml(a.name)} (غير محفوظة)</span>`).join('') + '</div>';
       openBox('تفاصيل الفحص', h);
-      document.querySelectorAll('#customModalBody img[data-pid]').forEach(async im => { const d = await getPhoto(im.dataset.pid); if (d) im.src = d; else im.alt = 'الصورة غير متوفرة بعد'; });
+      fillPhotoThumbs(document.getElementById('customModalBody'));
     }
     function runAdminSearch() {
       const sess = loadSession(); if (!sess || sess.role !== 'admin') return;
@@ -3143,7 +3214,7 @@
       const area = document.getElementById('adminSearchResultsArea');
       const ab = document.getElementById('adminAllMonthsBtn'); if (ab) ab.className = 'px-2 py-1 rounded-xl text-[11px] font-extrabold shrink-0 border border-blue-900 ' + (ADMIN_ALL_MONTHS ? 'bg-blue-900 text-white' : 'bg-white text-blue-900');
       if (!list.length) { area.innerHTML = '<div class="glass-card p-4 text-xs font-bold text-slate-500">لا توجد نتائج مطابقة' + (ADMIN_ALL_MONTHS ? ' بكل الأشهر' : ' بهالشهر — جرّب «🗓️ كل الأشهر»') + '.</div>'; return; }
-      area.innerHTML = list.slice(0, 100).map(x => `<div class="glass-card p-3.5 flex items-center justify-between gap-3"><div class="space-y-0.5 min-w-0"><div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold ${x.ins ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${x.ins ? (x.ins.missingItems && x.ins.missingItems.length ? 'مدخل — ناقص' : 'مدخل') : 'لم يُدخل بعد'}</span><span class="text-xs sm:text-sm font-extrabold text-slate-900">${escapeHtml(x.num || '—')}</span></div><p class="text-[11px] font-bold text-slate-600">${escapeHtml(x.type)} • ${escapeHtml(x.emp)} • ${escapeHtml(x.prov || '')} • ${escapeHtml(x.con || '')} • ${escapeHtml(x.date || '')}${ADMIN_ALL_MONTHS ? ` • <span class="text-blue-900">شهر ${escapeHtml(x.mk)}</span>` : ''}</p></div><div class="flex flex-wrap gap-1.5 shrink-0">${x.ins ? `<button type="button" onclick="showInspectionDetail('${escapeAttr(x.ins.id)}')" class="px-3 py-2 rounded-xl bg-blue-900 text-white text-xs font-extrabold">التفاصيل</button>` + (x.cur ? `<button type="button" onclick="openExistingInspectionById('${escapeAttr(x.ins.id)}')" class="px-3 py-2 rounded-xl bg-amber-600 text-white text-xs font-extrabold">تعديل</button><button type="button" onclick="adminDeleteInspection('${escapeAttr(x.ins.id)}')" class="px-3 py-2 rounded-xl bg-red-100 text-red-800 text-xs font-extrabold">حذف الفحص</button>` : '') : (x.cur ? `<button type="button" onclick="openSampleInspectionForm('${escapeAttr(x.s.id)}')" class="px-3 py-2 rounded-xl bg-blue-900 text-white text-xs font-extrabold">فحص</button>` : '')}${x.s && x.cur ? `<button type="button" onclick="adminDeleteSample('${escapeAttr(x.s.id)}')" class="px-3 py-2 rounded-xl bg-red-700 text-white text-xs font-extrabold">حذف العينة</button>` : ''}</div></div>`).join('');
+      area.innerHTML = list.slice(0, 100).map(x => `<div class="glass-card p-3.5 flex items-center justify-between gap-3"><div class="space-y-0.5 min-w-0"><div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold ${x.ins ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${x.ins ? (x.ins.missingItems && x.ins.missingItems.length ? 'مدخل — ناقص' : 'مدخل') : 'لم يُدخل بعد'}</span><span class="text-xs sm:text-sm font-extrabold text-slate-900">${escapeHtml(x.num || '—')}</span></div><p class="text-[11px] font-bold text-slate-600">${escapeHtml(x.type)} • ${escapeHtml(x.emp)} • ${escapeHtml(x.prov || '')} • ${escapeHtml(x.con || '')} • ${escapeHtml(x.date || '')}${ADMIN_ALL_MONTHS ? ` • <span class="text-blue-900">شهر ${escapeHtml(monthLabel(x.mk))}</span>` : ''}${x.ins && x.ins.adminEdit ? ' • <span class="text-amber-700">✏️ معدّل من الإدارة</span>' : ''}</p></div><div class="flex flex-wrap gap-1.5 shrink-0">${x.ins ? `<button type="button" onclick="showInspectionDetail('${escapeAttr(x.ins.id)}')" class="px-3 py-2 rounded-xl bg-blue-900 text-white text-xs font-extrabold">التفاصيل</button>` + (x.cur ? `<button type="button" onclick="openExistingInspectionById('${escapeAttr(x.ins.id)}')" class="px-3 py-2 rounded-xl bg-amber-600 text-white text-xs font-extrabold">تعديل</button><button type="button" onclick="adminDeleteInspection('${escapeAttr(x.ins.id)}')" class="px-3 py-2 rounded-xl bg-red-100 text-red-800 text-xs font-extrabold">حذف الفحص</button>` : '') : (x.cur ? `<button type="button" onclick="openSampleInspectionForm('${escapeAttr(x.s.id)}')" class="px-3 py-2 rounded-xl bg-blue-900 text-white text-xs font-extrabold">فحص</button>` : '')}${x.s && x.cur ? `<button type="button" onclick="adminDeleteSample('${escapeAttr(x.s.id)}')" class="px-3 py-2 rounded-xl bg-red-700 text-white text-xs font-extrabold">حذف العينة</button>` : ''}</div></div>`).join('');
     }
     function openRemainingForType(typeName) {
       const session = loadSession(); if (!session) return;
@@ -3246,6 +3317,8 @@
         const rep = isRepeatFaultType(normalizeInspectionTypeName(a.inspectionType));
         document.getElementById('repeatCompanyResponseBox').classList.toggle('hidden', !rep);
         const ex = a.existingInspection && a.existingInspection.extraDetails, sd = a.sample && a.sample.extraDetails;
+        document.getElementById('adminEditNote')?.remove();
+        if (a.existingInspection && a.existingInspection.adminEdit) document.getElementById('formSampleHeading').insertAdjacentHTML('afterend', `<span id="adminEditNote" class="block text-[11px] font-extrabold text-amber-700">✏️ تم التعديل عليها من قبل الإدارة (${escapeHtml(a.existingInspection.adminEdit.at)})</span>`);
         const crIn = document.getElementById('repeatCompanyResponseInput');
         crIn.value = rep ? ((sd && sd.companyResponse) || (ex && ex.companyResponse) || '') : '';
         const fromFile = rep && !!a.sample;
