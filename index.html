@@ -480,7 +480,7 @@
       <section id="tab-summary" class="hidden space-y-4">
         <div id="sumSearchWrap" class="glass-card p-4 sm:p-5 space-y-2 relative">
           <label for="sumSearchIn" class="block text-xs font-extrabold text-blue-950">🔎 ابحث عن عينة برقمها (أي نوع فحص)</label>
-          <input id="sumSearchIn" type="text" inputmode="search" autocomplete="off" oninput="sumSearchInput()" onfocus="sumSearchInput()" placeholder="اكتب أول رقمين أو 3 من رقم العينة..." class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs sm:text-sm font-bold" />
+          <div class="flex gap-2"><input id="sumSearchIn" type="text" inputmode="search" autocomplete="off" oninput="sumSearchInput()" onfocus="sumSearchInput()" onkeydown="if(event.key==='Enter')sumGo()" placeholder="اكتب أول رقمين أو 3 من رقم العينة..." class="flex-1 min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs sm:text-sm font-bold" /><button type="button" onclick="sumGo()" class="shrink-0 px-4 py-2.5 rounded-xl bg-blue-900 hover:bg-blue-800 text-white text-xs sm:text-sm font-extrabold">🔎 بحث</button></div>
           <div id="sumSearchList" class="hidden absolute right-4 left-4 sm:right-5 sm:left-5 z-20 max-h-72 overflow-y-auto rounded-xl border border-slate-300 bg-white shadow-xl"></div>
           <div id="sumSearchView" class="hidden"></div>
         </div>
@@ -1434,7 +1434,7 @@
       const issueKey = K(['issue summary', 'issuesummary', 'رد الفني', 'تبرير المقاول']);
       const openKey = K(['actual open date', 'actualopendate', 'open date', 'تاريخ الفتح']);
       const closeKey = K(['actual close date', 'actualclosedate', 'close date', 'تاريخ الاغلاق', 'تاريخ الإغلاق']);
-      const respKey = K(['رد الشركة الفنية', 'رد الشركه الفنيه', 'رد الشركة']);
+      const respKey = K(['رد الشركة الفنية', 'رد الشركه الفنيه', 'رد الشركة', 'company response', 'companyresponse', 'contractor response', 'contractor reply']);
       if (subKey && subKey === serviceNumKey) subKey = null;
       if (phoneKey && phoneKey === serviceNumKey) phoneKey = null;
       const isam = isIsamFilterType(meta.inspectionType);
@@ -2558,13 +2558,18 @@
           if (hasUnanswered) missingItems.push('بنود الفحص');
         }
         collectSpecMissing(activeType).forEach(m => missingItems.push(m));
+        if (!isIsam && !isRepeat && formAttachments.length === 0 && !missingItems.includes('إرفاق صور')) missingItems.push('إرفاق صور');
         if (missingItems.length > 0 && !SAVE_AS_DRAFT) {
-          await showConfirmModal(
-            '⚠️ بنود رئيسية غير مكتملة',
-            `يوجد بنود رئيسية لم يتم تعبئتها (${missingItems.join('، ')}). سيتم حفظ النموذج على أية حال وإظهار إشعار في قائمة «الرئيسية».`,
-            'حفظ على أية حال',
-            'متابعة التعبئة'
+          const goOn = await showConfirmModal(
+            missingItems.length === 1 && missingItems[0] === 'إرفاق صور' ? '📷 هاي العينة ما عليها صور' : '⚠️ بنود رئيسية غير مكتملة',
+            missingItems.length === 1 && missingItems[0] === 'إرفاق صور' ? 'الصور مطلوبة بهالفحص. إذا كبست «متابعة على أية حال» بتنحفظ، وبيطلع إشعار بالرئيسية إنها بدون صور.' : `في بنود ما تعبّت (${missingItems.join('، ')}). إذا كبست «متابعة على أية حال» بتنحفظ، وبيطلع إشعار بالرئيسية.`,
+            'متابعة على أية حال',
+            'رجوع للتعبئة'
           );
+          if (!goOn) return;
+        }
+        if (isRepeat && !SAVE_AS_DRAFT && formAttachments.length === 0) {
+          if (!await showConfirmModal('📷 بدون صور', 'هاي العينة ما عليها صور. هل أنت متأكد إنك بدك تحفظها بدون صور؟', 'نعم، حفظ', 'رجوع')) return;
         }
       }
       let extraDetails = {};
@@ -4718,6 +4723,114 @@
       if (canTouch(s)) document.getElementById('customModalActions').insertAdjacentHTML('afterbegin', `<button type="button" onclick="closeCustomModal();switchTab('summary');openSampleInspectionForm('${escapeAttr(s.id)}')" class="px-3 py-2 rounded-xl bg-emerald-700 text-white text-xs font-extrabold">${s.status === 'pending' || s.status === 'notdone' ? 'بدء الفحص' : 'متابعة الفحص'}</button>`);
     }
     document.addEventListener('click', e => { const w = document.getElementById('sumSearchWrap'); if (w && !w.contains(e.target)) document.getElementById('sumSearchList')?.classList.add('hidden'); });
+    // ===== اسم المشترك بالأعطال المكررة + تنبيه تأخر الإغلاق =====
+    function parseDT(v) {
+      const s = String(v || '').trim(); if (!s) return null; let m;
+      if ((m = s.match(/(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})(?:[ T](\d{1,2}):(\d{2}))?/))) return new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0));
+      if ((m = s.match(/(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})(?:[ T,]+(\d{1,2}):(\d{2}))?/))) { let d = +m[1], mo = +m[2], y = +m[3]; if (y < 100) y += 2000; if (mo > 12 && d <= 12) [d, mo] = [mo, d]; return new Date(y, mo - 1, d, +(m[4] || 0), +(m[5] || 0)); }
+      const t = Date.parse(s); return isNaN(t) ? null : new Date(t);
+    }
+    function lateDays(open, close) {
+      const a = parseDT(open), b = parseDT(close); if (!a || !b) return 0;
+      const hasT = /\d:\d/.test(String(open)) && /\d:\d/.test(String(close));
+      const d = hasT ? (b - a) / 86400000 : Math.round((new Date(b.getFullYear(), b.getMonth(), b.getDate()) - new Date(a.getFullYear(), a.getMonth(), a.getDate())) / 86400000);
+      return d > 2 ? Math.ceil(d * 10) / 10 : 0;
+    }
+    function sampleLate(s) {
+      const ed = (s && s.extraDetails) || {}, es = (ed.faultEntries && ed.faultEntries.length) ? ed.faultEntries : [{ open: ed.actualOpenDate, close: ed.actualCloseDate }];
+      return es.map((e, i) => ({ i, open: e.open, close: e.close, d: lateDays(e.open, e.close) })).filter(x => x.d);
+    }
+    function lateBanner() {
+      document.getElementById('lateCloseBanner')?.remove();
+      const t = normalizeInspectionTypeName(currentManualInspectionType || '');
+      if (!isRepeatFaultType(t) && !isInternalExtensionFaultType(t)) return;
+      const s = currentEditingSampleId && findSampleById(currentEditingSampleId);
+      let late = s ? sampleLate(s) : [];
+      const pre = isRepeatFaultType(t) ? 'repeat' : 'extFault';
+      const o = document.getElementById(pre + 'ActualOpenDateInput')?.value, c = document.getElementById(pre + 'ActualCloseDateInput')?.value;
+      const d0 = lateDays(o, c); if (d0 && !late.some(x => x.open === o && x.close === c)) late.unshift({ i: -1, open: o, close: c, d: d0 });
+      if (!late.length) return;
+      const g = document.getElementById('formAutoFieldsGrid');
+      g.insertAdjacentHTML('afterend', `<div id="lateCloseBanner" class="rounded-xl border-2 border-red-400 bg-red-50 px-3 py-2 space-y-0.5"><div class="text-xs font-extrabold text-red-800">⚠️ تنبيه: تاريخ الإغلاق متأخر (أكثر من يومين)</div>${late.map(x => `<div class="text-[11px] font-bold text-red-700">${x.i >= 0 && late.length > 1 ? 'السطر ' + (x.i + 1) + ': ' : ''}انفتح ${escapeHtml(x.open)} وتسكّر ${escapeHtml(x.close)} — ${x.d} يوم</div>`).join('')}</div>`);
+    }
+    {
+      const _oifi3 = openInspectionFormInternal;
+      openInspectionFormInternal = function (a) {
+        _oifi3(a);
+        const t = normalizeInspectionTypeName(a.inspectionType);
+        if (isRepeatFaultType(t) && !document.getElementById('manSub')) {
+          const g = document.getElementById('formAutoFieldsGrid');
+          [...g.children].forEach(ch => { if (ch.textContent.includes('اسم المشترك')) ch.remove(); });
+          const v = (a.existingInspection && a.existingInspection.subscriberName) || (a.sample && (a.sample.subscriberName || rawGuess(a.sample, /subscriber|customer|اسم المشترك|اسم العميل|^name$|الاسم/i))) || '';
+          g.insertAdjacentHTML('afterbegin', `<div class="rounded-xl border-2 border-blue-300 bg-white px-2.5 py-1.5"><label for="manSub" class="block text-[10px] font-bold text-slate-500">اسم المشترك</label><input id="manSub" type="text" value="${escapeAttr(v)}" placeholder="اكتب اسم المشترك" class="w-full text-xs font-extrabold text-slate-900 bg-transparent outline-none" /></div>`);
+        }
+        setTimeout(lateBanner, 80);
+      };
+      document.addEventListener('change', e => { if (/ActualOpenDateInput|ActualCloseDateInput/.test(e.target.id || '')) lateBanner(); });
+      const _sif2 = saveInspectionForm;
+      saveInspectionForm = async function () {
+        const sub = document.getElementById('manSub');
+        if (sub && currentEditingSampleId) { const sess = loadSession(), st = loadState(), s = ensureMonthState(st, sess.monthKey).samples.find(x => x.id === currentEditingSampleId); if (s && canTouch(s) && s.subscriberName !== sub.value.trim()) { s.subscriberName = sub.value.trim(); saveState(st, true); } }
+        return _sif2.apply(this, arguments);
+      };
+      const _rsc = renderSampleCardHtml;
+      renderSampleCardHtml = function (s, rep) {
+        const h = _rsc(s, rep); const l = sampleLate(s); if (!l.length) return h;
+        return h.replace(statusBadge(s, 'text-[10px]'), statusBadge(s, 'text-[10px]') + `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-red-100 text-red-800">⚠️ إغلاق متأخر ${Math.max(...l.map(x => x.d))} يوم</span>`);
+      };
+    }
+    // ===== تجاهل إشعار «المتابعة على أية حال» =====
+    function dismissMissing(insId) {
+      const sess = loadSession(), st = loadState();
+      for (const mm of Object.values(st.months || {})) { const i = (mm.inspections || []).find(x => x.id === insId); if (i) { if (!canTouch(i)) return; i.missingDismissed = true; break; } }
+      saveState(st, true); refreshAllViews();
+    }
+    {
+      const _gsi = getScopedInspectionsForCurrentUser;
+      const _rsl = renderStatusLists;
+      renderStatusLists = function (session, mState) {
+        getScopedInspectionsForCurrentUser = (s, m) => _gsi(s, m).filter(i => !i.missingDismissed);
+        try { _rsl(session, mState); } finally { getScopedInspectionsForCurrentUser = _gsi; }
+        const box = document.getElementById('statusListsBox');
+        box?.querySelectorAll('button[onclick^="openExistingInspectionById"]').forEach(b => {
+          const id = (b.getAttribute('onclick').match(/'([^']+)'/) || [])[1]; if (!id) return;
+          const p = b.parentElement.querySelector('p'); if (p) p.textContent = p.textContent.replace('⚠️ ناقص:', '⚠️ تمت المتابعة على أية حال — ناقص:');
+          b.insertAdjacentHTML('beforebegin', `<button type="button" onclick="dismissMissing('${escapeAttr(id)}')" class="px-2.5 py-1.5 rounded-xl bg-slate-200 text-slate-700 text-xs font-extrabold shrink-0">تجاهل</button>`);
+          b.parentElement.classList.add('flex-wrap');
+        });
+      };
+    }
+    // ===== بحث الملخص: زر بحث، والقائمة بتعبي الرقم، ونتيجة وملاحظات =====
+    {
+      const _ssi = sumSearchInput;
+      sumSearchInput = function () {
+        _ssi();
+        const sess = loadSession(), m = ensureMonthState(loadState(), sess.monthKey), by = {}; m.inspections.forEach(i => { if (i.sampleId) by[i.sampleId] = i; });
+        const col = { 'مطابق': 'text-emerald-700', 'غير مطابق': 'text-red-700' };
+        document.querySelectorAll('#sumSearchList button[onclick^="sumPick"]').forEach(b => {
+          const id = (b.getAttribute('onclick').match(/'([^']+)'/) || [])[1], s = m.samples.find(x => x.id === id), i = by[id];
+          b.setAttribute('onclick', `sumFill('${escapeAttr(id)}')`);
+          if (s && s.status === 'completed' && i) b.firstElementChild.insertAdjacentHTML('beforeend', `<span class="block text-[11px] font-extrabold ${col[i.overallCompliance] || 'text-amber-700'}">${escapeHtml(i.overallCompliance || 'منفّذة')}</span>${i.notes ? `<span class="block text-[11px] font-semibold text-slate-600 truncate">📝 ${escapeHtml(i.notes)}</span>` : ''}`);
+          else if (s && (s.notDoneNote || s.postponeNote)) b.firstElementChild.insertAdjacentHTML('beforeend', `<span class="block text-[11px] font-semibold text-slate-600 truncate">📝 ${escapeHtml(s.notDoneNote || s.postponeNote)}</span>`);
+        });
+      };
+    }
+    function sumFill(id) { const s = findSampleById(id); if (!s) return; SUM_PICK = id; document.getElementById('sumSearchIn').value = s.lookupNumber; document.getElementById('sumSearchList').classList.add('hidden'); }
+    function sumGo() {
+      const q = (document.getElementById('sumSearchIn')?.value || '').trim().toLowerCase(); if (!q) return;
+      const sess = loadSession(), m = ensureMonthState(loadState(), sess.monthKey), sc = getScopedSamplesForCurrentUser(sess, m);
+      let s = SUM_PICK && sc.find(x => x.id === SUM_PICK && String(x.lookupNumber).toLowerCase() === q);
+      if (!s) { const ex = sc.filter(x => String(x.lookupNumber).toLowerCase() === q); const part = sc.filter(x => String(x.lookupNumber).toLowerCase().includes(q)); s = ex.length === 1 ? ex[0] : (part.length === 1 ? part[0] : null); if (!s) { sumSearchInput(); if (!part.length) showAlertModal('ما في نتيجة', 'ما لقيت عينة بهالرقم.'); return; } }
+      SUM_PICK = s.id; document.getElementById('sumSearchList').classList.add('hidden'); sumShow();
+    }
+    {
+      const _ss = sumShow;
+      sumShow = function () {
+        _ss();
+        const b = [...document.querySelectorAll('#customModalActions button')].find(x => x.textContent.includes('فتح للتعديل') || x.textContent.includes('متابعة الفحص'));
+        if (b) b.textContent = 'بدء الفحص / تعديل';
+      };
+    }
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
       window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW', e)));
     }
