@@ -478,6 +478,12 @@
       </section>
       <!-- تبويب: الملخص -->
       <section id="tab-summary" class="hidden space-y-4">
+        <div id="sumSearchWrap" class="glass-card p-4 sm:p-5 space-y-2 relative">
+          <label for="sumSearchIn" class="block text-xs font-extrabold text-blue-950">🔎 ابحث عن عينة برقمها (أي نوع فحص)</label>
+          <input id="sumSearchIn" type="text" inputmode="search" autocomplete="off" oninput="sumSearchInput()" onfocus="sumSearchInput()" placeholder="اكتب أول رقمين أو 3 من رقم العينة..." class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs sm:text-sm font-bold" />
+          <div id="sumSearchList" class="hidden absolute right-4 left-4 sm:right-5 sm:left-5 z-20 max-h-72 overflow-y-auto rounded-xl border border-slate-300 bg-white shadow-xl"></div>
+          <div id="sumSearchView" class="hidden"></div>
+        </div>
         <div class="glass-card p-4 sm:p-5 space-y-3">
           <h3 class="text-sm sm:text-base font-extrabold text-blue-950">📋 ملخص الفحوصات والمتبقي للشهر الحالي</h3>
           <div class="overflow-x-auto">
@@ -4673,6 +4679,45 @@
       const _r = xlUpRefresh; xlUpRefresh = function (i) { _r(i); xlUpActions(); };
       const _h = handleExcelFilesSelected; handleExcelFilesSelected = async function (e) { await _h(e); if (XL_FILES.length) xlUpActions(); };
     }
+    // ===== بحث بالملخص: اكتب رقم العينة وبتطلع قائمة =====
+    let SUM_PICK = '';
+    function sumSearchInput() {
+      const q = (document.getElementById('sumSearchIn')?.value || '').trim().toLowerCase(), box = document.getElementById('sumSearchList');
+      SUM_PICK = ''; document.getElementById('sumSearchView')?.classList.add('hidden');
+      if (!box) return;
+      if (q.length < 2) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+      const sess = loadSession(), m = ensureMonthState(loadState(), sess.monthKey);
+      const list = getScopedSamplesForCurrentUser(sess, m).filter(s => [s.lookupNumber, s.subscriberName, (s.extraDetails || {}).exchangeName].some(v => String(v || '').toLowerCase().includes(q))).slice(0, 30);
+      box.innerHTML = list.length ? list.map(s => `<button type="button" onclick="sumPick('${escapeAttr(s.id)}')" class="w-full text-right px-3 py-2 border-b border-slate-100 hover:bg-blue-50 flex items-center justify-between gap-2"><span class="min-w-0"><span class="block text-xs font-extrabold text-slate-900">#${escapeHtml(s.lookupNumber)}</span><span class="block text-[11px] font-bold text-slate-500 truncate">${escapeHtml(s.inspectionType)}${s.subscriberName ? ' • ' + escapeHtml(s.subscriberName) : ''}${sess.role === 'admin' ? ' • ' + escapeHtml(s.inspectorName) : ''}</span></span>${statusBadge(s, 'text-[10px] shrink-0')}</button>`).join('') : '<p class="px-3 py-2 text-xs font-bold text-slate-500">ما في عينة بهالرقم.</p>';
+      box.classList.remove('hidden');
+    }
+    function sumPick(id) {
+      const s = findSampleById(id); if (!s) return;
+      SUM_PICK = id;
+      document.getElementById('sumSearchIn').value = s.lookupNumber;
+      document.getElementById('sumSearchList').classList.add('hidden');
+      const v = document.getElementById('sumSearchView');
+      v.innerHTML = `<div class="flex items-center justify-between gap-2 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2"><span class="min-w-0 text-xs font-extrabold text-slate-900 truncate">#${escapeHtml(s.lookupNumber)} • ${escapeHtml(s.inspectionType)}</span><button type="button" onclick="sumShow()" class="shrink-0 px-4 py-1.5 rounded-xl bg-blue-900 text-white text-xs font-extrabold">👁️ عرض</button></div>`;
+      v.classList.remove('hidden');
+    }
+    function sumShow() {
+      const sess = loadSession(), m = ensureMonthState(loadState(), sess.monthKey), s = m.samples.find(x => x.id === SUM_PICK); if (!s) return;
+      const ins = m.inspections.find(i => i.sampleId === s.id);
+      if (s.status === 'completed' && ins) {
+        showInspectionDetail(ins.id);
+        document.getElementById('customModalTitle').textContent = '✅ #' + s.lookupNumber + ' — منفّذة';
+        document.getElementById('customModalBody').insertAdjacentHTML('afterbegin', `<div class="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs font-extrabold text-emerald-900 mb-2">✅ إنت شغّلت هالعينة وانحفظت بتاريخ ${escapeHtml(ins.inspectionDate || '')}. هاي كل التفاصيل زي ما انحفظت:</div>`);
+        if (canTouch(s)) document.getElementById('customModalActions').insertAdjacentHTML('afterbegin', `<button type="button" onclick="closeCustomModal();switchTab('summary');openSampleInspectionForm('${escapeAttr(s.id)}')" class="px-3 py-2 rounded-xl bg-amber-500 text-white text-xs font-extrabold">✏️ فتح للتعديل</button>`);
+        return;
+      }
+      const row = (a, b) => b ? `<div class="flex justify-between gap-3 border-b border-slate-100 py-1"><span class="text-slate-500">${escapeHtml(a)}</span><span class="font-extrabold text-left">${escapeHtml(b)}</span></div>` : '';
+      const st = { notdone: `⛔ لم يتم — السبب: ${s.notDoneNote || ''}`, postponed: `⏸️ مؤجلة — ${s.postponeNote || 'محفوظة مؤقتاً'}`, awaiting: '⏳ انحفظت وبانتظار رد الشركة الفنية' }[s.status] || '🕓 لسا ما اشتغلت عليها (متبقية)';
+      const auto = localStorage.getItem('dx_auto:s:' + s.id) ? '<p class="text-[11px] font-extrabold text-sky-800">↩️ في شغل محفوظ بنص العينة، بترجع لنفس النقطة لما تفتحها.</p>' : '';
+      const h = `<div class="rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-xs font-extrabold text-amber-900 mb-2">${escapeHtml(st)}</div>${auto}` + row('نوع الفحص', s.inspectionType) + row('الرقم', s.lookupNumber) + row('اسم المشترك', s.subscriberName) + row('رقم المراجعة', s.contactPhone) + row('الشركة الفنية', s.contractorName) + row('الموظف', s.inspectorName) + row('المنطقة', s.province) + row('تاريخ الرفع', s.entryDate) + row('ملاحظة التعديل', s.editNote);
+      openBox('#' + s.lookupNumber, `<div class="text-xs">${h}</div>`);
+      if (canTouch(s)) document.getElementById('customModalActions').insertAdjacentHTML('afterbegin', `<button type="button" onclick="closeCustomModal();switchTab('summary');openSampleInspectionForm('${escapeAttr(s.id)}')" class="px-3 py-2 rounded-xl bg-emerald-700 text-white text-xs font-extrabold">${s.status === 'pending' || s.status === 'notdone' ? 'بدء الفحص' : 'متابعة الفحص'}</button>`);
+    }
+    document.addEventListener('click', e => { const w = document.getElementById('sumSearchWrap'); if (w && !w.contains(e.target)) document.getElementById('sumSearchList')?.classList.add('hidden'); });
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
       window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW', e)));
     }
