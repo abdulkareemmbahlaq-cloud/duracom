@@ -6102,14 +6102,35 @@
       ['طوباس', ['طوباس', 'tubas']], ['سلفيت', ['سلفيت', 'salfit']], ['القدس', ['القدس', 'jerusalem', 'al quds', 'alquds']], ['رام الله', ['رام الله', 'رام اله', 'البيره', 'ramallah', 'bireh']],
       ['اريحا', ['اريحا', 'jericho', 'ariha']], ['بيت لحم', ['بيت لحم', 'bethlehem']], ['الخليل', ['الخليل', 'hebron']]
     ];
-    const DEFAULT_EMP_TOWNS = { 'مراد شيخة': ['عناتا', 'العيزرية'] };
-    function townKey(t) { return nzAr(t).replace(/^ال/, '').replace(/[اهي]+$/, ''); }
-    function townsOf(emp) { const m = loadAuthConfig().empTowns || {}, n = nzAr(emp); const k = Object.keys(m).find(x => nzAr(x) === n); return k ? (m[k] || []) : []; }
-    // بلدات خاصة: إذا اسم البلدة موجود بأي خانة بالعينة، العينة لصاحب البلدة حتى لو المحافظة لموظف ثاني
-    function townOwner(x) {
-      const a = loadAuthConfig(), txt = nzAr(Object.values(x.rawRow || {}).join(' | '));
+    const GOV_TOWNS = {
+      'جنين': ['جنين', 'مخيم جنين', 'قباطية', 'يعبد', 'عرابة', 'برقين', 'اليامون', 'السيلة الحارثية', 'كفر راعي', 'الزبابدة', 'جبع', 'سيلة الظهر', 'ميثلون', 'عرانة', 'دير أبو ضعيف', 'فقوعة', 'جلبون', 'رمانة', 'الطيبة', 'عانين', 'كفر دان', 'زبوبا', 'برطعة الشرقية', 'كفيرت', 'عجة', 'صانور', 'مسلية', 'الجديدة', 'صير', 'تلفيت', 'كفر قود', 'العرقة', 'الهاشمية'],
+      'طوباس': ['طوباس', 'طمون', 'عقابا', 'تياسير', 'الفارعة', 'مخيم الفارعة', 'بردلة', 'كردلة', 'عين البيضا', 'وادي الفارعة', 'تمون'],
+      'نابلس': ['نابلس', 'رفيديا', 'المخفية', 'الضاحية', 'عسكر', 'مخيم عسكر', 'بلاطة', 'مخيم بلاطة', 'مخيم العين', 'عصيرة الشمالية', 'عصيرة القبلية', 'بيتا', 'حوارة', 'بيت فوريك', 'بيت دجن', 'عقربا', 'قبلان', 'سبسطية', 'بيت ايبا', 'تل', 'عورتا', 'روجيب', 'كفر قليل', 'عراق بورين', 'بورين', 'طلوزة', 'ياصيد', 'بيت امرين', 'دير شرف', 'قوصين', 'زواتا', 'جماعين', 'اللبن الشرقية', 'قريوت', 'بزاريا', 'الناقورة', 'بيت وزن', 'اودلا', 'مادما', 'عينبوس', 'سالم', 'دير الحطب', 'عزموط'],
+      'طولكرم': ['طولكرم', 'مخيم طولكرم', 'مخيم نور شمس', 'عنبتا', 'بلعا', 'دير الغصون', 'عتيل', 'علار', 'قفين', 'شويكة', 'ارتاح', 'فرعون', 'كفر اللبد', 'بيت ليد', 'النزلة الشرقية', 'زيتا', 'صيدا', 'دنابة', 'اكتابا', 'كفر صور', 'رامين', 'شوفة', 'باقة الشرقية', 'كفر رمان', 'سفارين'],
+      'قلقيلية': ['قلقيلية', 'حبلة', 'عزون', 'كفر ثلث', 'جيوس', 'كفر قدوم', 'اماتين', 'النبي الياس', 'جينصافوط', 'سنيريا', 'كفر لاقف', 'الفندق', 'باقة الحطب', 'عزبة الطبيب', 'فلامية', 'حجة', 'عسلة', 'كفر جمال', 'كفر زيباد'],
+      'سلفيت': ['سلفيت', 'بديا', 'كفل حارس', 'مردا', 'الزاوية', 'دير استيا', 'قراوة بني حسان', 'بروقين', 'كفر الديك', 'حارس', 'اسكاكا', 'ياسوف', 'فرخة', 'دير بلوط', 'مسحة', 'رافات', 'سرطة', 'كفر عين'],
+      'رام الله': ['رام الله', 'البيرة', 'بيتونيا', 'بير زيت', 'الطيرة', 'الماصيون', 'عين مصباح', 'المنارة', 'الطيبة', 'كوبر', 'سنجل', 'ترمسعيا', 'المزرعة الشرقية', 'سلواد', 'دير دبوان', 'بيتين', 'عين يبرود', 'يبرود', 'دورا القرع', 'عين سينيا', 'جفنا', 'الجلزون', 'مخيم الجلزون', 'مخيم الأمعري', 'بيت لقيا', 'بيت عور التحتا', 'بيت عور الفوقا', 'صفا', 'خربثا المصباح', 'دير قديس', 'نعلين', 'بلعين', 'بدرس', 'قبيا', 'شقبا', 'دير عمار', 'كفر نعمة', 'عين عريك', 'دير ابزيع', 'بيت سيرا', 'أبو قش', 'سردا', 'عطارة', 'عابود', 'النبي صالح', 'دير أبو مشعل', 'أم الشرايط', 'البالوع', 'المدية', 'بطن الهوى', 'عجول', 'أبو شخيدم', 'المغير', 'كفر مالك', 'دير جرير', 'رمون', 'برقة', 'بيتللو', 'مزارع النوباني', 'بيت نوبا', 'عين قينيا', 'كفر عقب', 'قلنديا', 'مخيم قلنديا', 'رافات'],
+      'القدس': ['عناتا', 'العيزرية', 'أبو ديس', 'السواحرة الشرقية', 'الرام', 'ضاحية البريد', 'بير نبالا', 'الجيب', 'بيت حنينا', 'مخماس', 'جبع', 'حزما', 'بيت اكسا', 'بيت سوريك', 'بدو', 'قطنة', 'بيت دقو', 'بيت عنان', 'القبيبة', 'بيت اجزا', 'النبي صموئيل', 'الزعيم', 'شعفاط', 'مخيم شعفاط', 'العيسوية', 'الطور', 'سلوان', 'صور باهر', 'بيت صفافا', 'الشيخ جراح', 'راس العامود', 'جبل المكبر', 'الخان الأحمر', 'الجديرة', 'بيت حنينا البلد'],
+      'اريحا': ['اريحا', 'عقبة جبر', 'مخيم عقبة جبر', 'عين السلطان', 'مخيم عين السلطان', 'النويعمة', 'الديوك', 'العوجا', 'فصايل', 'الجفتلك', 'مرج نعجة', 'الزبيدات', 'صبيحة', 'اريحا هيلز'],
+      'بيت لحم': ['بيت لحم', 'بيت جالا', 'بيت ساحور', 'الخضر', 'الدوحة', 'مخيم الدهيشة', 'مخيم عايدة', 'العزة', 'بيت فجار', 'تقوع', 'العبيدية', 'زعترة', 'دار صلاح', 'الشواورة', 'بتير', 'حوسان', 'نحالين', 'وادي فوكين', 'الولجة', 'ارطاس', 'جناتا', 'المنية', 'كيسان', 'هندازة', 'بيت تعمر', 'مراح رباح', 'الخاص', 'النعمان'],
+      'الخليل': ['الخليل', 'حلحول', 'دورا', 'يطا', 'بني نعيم', 'سعير', 'الشيوخ', 'بيت أمر', 'الظاهرية', 'السموع', 'ترقوميا', 'اذنا', 'بيت أولا', 'نوبا', 'خاراس', 'صوريف', 'تفوح', 'بيت كاحل', 'العروب', 'مخيم العروب', 'الفوار', 'مخيم الفوار', 'الريحية', 'كريزة', 'الكوم', 'بيت عوا', 'دير سامت', 'المجد', 'البرج', 'الرماضين', 'بيت مرسم', 'الشيوخ']
+    };
+    const DEFAULT_EMP_TOWNS = { 'مراد شيخة': ['القدس:عناتا', 'القدس:العيزرية'] };
+    function townStem(t) { return nzAr(t).replace(/^ال/, '').replace(/[اه]$/, ''); }
+    const _townReC = {};
+    function townRe(t) {
+      if (_townReC[t]) return _townReC[t];
+      const st = townStem(t).replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s*');
+      const tail = st === 'رام' ? '(?!\\s*ال?له)' : '';
+      return (_townReC[t] = new RegExp(`(?:^|[^\\u0621-\\u064a])(?:ال)?${st}[اه]?(?![\\u0621-\\u064a])${tail}`));
+    }
+    function parseTown(e) { const i = String(e).indexOf(':'); return i > 0 ? { g: e.slice(0, i), t: e.slice(i + 1) } : { g: '', t: String(e) }; }
+    function townsOf(emp) { const m = loadAuthConfig().empTowns || {}, n = nzAr(emp); const k = Object.keys(m).find(x => nzAr(x) === n); return k ? (m[k] || []).map(parseTown) : []; }
+    // قرى خاصة: إذا اسم القرية موجود بأي خانة بالعينة (ومحافظتها نفس محافظة العينة)، العينة لصاحب القرية
+    function townOwner(x, gov) {
+      const a = loadAuthConfig(), txt = nzAr(Object.values(x.rawRow || {}).join(' | ') + ' | ' + ((x.src && x.src.sheet) || ''));
       if (!txt) return null;
-      for (const e of a.employees) for (const t of townsOf(e)) { const k = townKey(t); if (k.length >= 3 && txt.includes(k)) return { emp: e, town: t }; }
+      for (const e of a.employees) for (const r of townsOf(e)) { if (gov && r.g && r.g !== gov) continue; if (townStem(r.t).length >= 2 && townRe(r.t).test(txt)) return { emp: e, town: r.t, gov: r.g }; }
       return null;
     }
     function govsIn(text) {
@@ -6119,12 +6140,13 @@
     function empAreasMap() { const a = loadAuthConfig(); return a.empAreas || DEFAULT_EMP_AREAS; }
     function areasOf(emp) { const m = empAreasMap(), n = nzAr(emp); const k = Object.keys(m).find(x => nzAr(x) === n); return k ? (m[k] || []) : []; }
     function empForGov(gov) {
-      const a = loadAuthConfig(), m = a.empAreas || DEFAULT_EMP_AREAS;
+      const a = loadAuthConfig();
       for (const e of a.employees) if (areasOf(e).includes(gov)) return e;
       return null;
     }
     function regionsOf(govs) { return [...new Set(govs.map(g => GOV_REGION[g]).filter(Boolean))]; }
-    // من وين نعرف المحافظة: اسم الشيت، بعدين أعمدة District، بعدين المنطقة/المدينة، بعدين الدائرة الفنية، بعدين اسم الملف
+    // من وين نعرف المحافظة: اسم الشيت، بعدين أعمدة District، بعدين المنطقة/المدينة، رمز السنترال، الدائرة الفنية، اسم الملف
+    // بعدين القرى الخاصة بتغلب صاحب المحافظة
     function detectSampleGov(x, fileName) {
       const rr = x.rawRow || {}, keys = Object.keys(rr);
       const col = re => keys.filter(k => re.test(nzAr(k))).map(k => rr[k]).join(' | ');
@@ -6136,23 +6158,22 @@
         ['الدائرة الفنية', col(/technical department|الدائره الفنيه/)],
         ['اسم الملف', fileName || '']
       ];
-      let amb = null;
-      const tw = townOwner(x);
-      if (tw) {
-        const own = areasOf(tw.emp); let gov = null;
-        for (const [, t2] of sources) { const g2 = govsIn(t2); if (g2.length === 1) { gov = g2[0]; break; } }
-        return { gov: gov || own[0] || '', emp: tw.emp, from: 'بلدة ' + tw.town, town: tw.town };
-      }
+      let amb = null, base = null;
       for (const [from, txt] of sources) {
         const gs = govsIn(txt); if (!gs.length) continue;
-        const emps = [...new Set(gs.map(empForGov).filter(Boolean))];
-        if (emps.length === 1) {
-          let gov = gs.find(g => empForGov(g) === emps[0]);
-          if (gs.length > 1) for (const [, t2] of sources.slice(1)) { const g2 = govsIn(t2).filter(g => empForGov(g) === emps[0]); if (g2.length === 1) { gov = g2[0]; break; } }
-          return { gov, emp: emps[0], from };
+        if (gs.length === 1) { base = { gov: gs[0], emp: empForGov(gs[0]), from }; break; }
+        const emps = [...new Set(gs.map(g => empForGov(g) || '-'))];
+        if (emps.length === 1 && emps[0] !== '-') {
+          let gov = gs[0];
+          for (const [, t2] of sources.slice(1)) { const g2 = govsIn(t2).filter(g => gs.includes(g)); if (g2.length === 1) { gov = g2[0]; break; } }
+          base = { gov, emp: emps[0], from }; break;
         }
         if (!amb) amb = { govs: gs, from };
       }
+      const tw = townOwner(x, base && base.gov);
+      if (tw) return { gov: (base && base.gov) || tw.gov || areasOf(tw.emp)[0] || '', emp: tw.emp, from: 'قرية ' + tw.town, town: tw.town };
+      if (base && base.emp) return base;
+      if (base) return { amb: { govs: [base.gov], from: base.from }, gov: base.gov };
       return amb ? { amb } : null;
     }
     // تحميل/حفظ empAreas مع إعدادات الدخول
@@ -6171,7 +6192,7 @@
       populateAppSelects = function (session) {
         _pas54.apply(this, arguments);
         if (!session || session.role === 'admin') return;
-        const mine = areasOf(session.inspectorName);
+        const mine = [...new Set([...areasOf(session.inspectorName), ...townsOf(session.inspectorName).map(r => r.g).filter(Boolean)])];
         const iSel = document.getElementById('uploadInspectorName');
         iSel.innerHTML = `<option value="${escapeAttr(session.inspectorName)}" selected>${escapeHtml(session.inspectorName)}</option>`;
         if (mine.length) {
@@ -6190,11 +6211,12 @@
     }
     // ===== لوحة الإدارة: المحافظات والمنطقة جنب كل موظف =====
     function areaChipsHtml(emp) {
-      const g = areasOf(emp), tw = townsOf(emp);
-      const twH = tw.length ? `<span class="flex flex-wrap items-center gap-1 mt-1">🏘️ ${tw.map(x => `<span class="px-1.5 py-0.5 rounded-md bg-violet-50 text-violet-900 border border-violet-200 text-[11px] font-extrabold">${escapeHtml(x)}</span>`).join('')}</span>` : '';
-      if (!g.length && tw.length) return `<span class="block">${twH}</span>`;
-      if (!g.length) return `<span class="block text-[11px] font-extrabold text-amber-700">📍 لسا ما انحددله محافظات</span>`;
-      return `<span class="block"><span class="flex flex-wrap items-center gap-1 mt-1">📍 ${g.map(x => `<span class="px-1.5 py-0.5 rounded-md bg-sky-50 text-sky-900 border border-sky-200 text-[11px] font-extrabold">${escapeHtml(x)}</span>`).join('')}<span class="text-slate-400 text-[11px]">←</span>${regionsOf(g).map(r => `<span class="px-1.5 py-0.5 rounded-md bg-emerald-100 text-emerald-900 text-[11px] font-extrabold">${escapeHtml(r)}</span>`).join('')}</span>${twH}</span>`;
+      const g = areasOf(emp), tw = townsOf(emp), byG = {};
+      tw.forEach(r => { (byG[r.g || '؟'] = byG[r.g || '؟'] || []).push(r.t); });
+      const chip = (t, c) => `<span class="px-1.5 py-0.5 rounded-md ${c} text-[11px] font-extrabold">${escapeHtml(t)}</span>`;
+      const regs = regionsOf([...g, ...Object.keys(byG)]);
+      if (!g.length && !tw.length) return `<span class="block text-[11px] font-extrabold text-amber-700">📍 لسا ما انحددله محافظات</span>`;
+      return `<span class="flex flex-wrap items-center gap-1 mt-1">📍 ${g.map(x => chip(x + ' (كاملة)', 'bg-sky-50 text-sky-900 border border-sky-200')).join('')}${Object.entries(byG).map(([gv, ts]) => chip(`${gv}: ${ts.join('، ')}`, 'bg-violet-50 text-violet-900 border border-violet-200')).join('')}<span class="text-slate-400 text-[11px]">←</span>${regs.map(r => chip(r, 'bg-emerald-100 text-emerald-900')).join('')}</span>`;
     }
     {
       const _oas54 = openAdminSyncModal;
@@ -6207,7 +6229,7 @@
           const nameBox = row.firstElementChild; if (!nameBox) return;
           const d = document.createElement('div'); d.innerHTML = areaChipsHtml(emp); nameBox.appendChild(d.firstElementChild);
           const btns = row.lastElementChild;
-          const b = document.createElement('button'); b.type = 'button'; b.className = 'px-2.5 py-1 rounded-lg bg-sky-100 text-sky-900 text-[11px] font-extrabold'; b.textContent = '📍 المحافظات';
+          const b = document.createElement('button'); b.type = 'button'; b.className = 'px-2.5 py-1 rounded-lg bg-sky-100 text-sky-900 text-[11px] font-extrabold'; b.textContent = '👤 تفاصيل';
           b.onclick = () => openEmpAreasEditor(idx); btns.insertBefore(b, btns.firstChild);
         });
       };
@@ -6219,30 +6241,105 @@
         if (name && !a.employees.includes(name) && a.empAreas[name]) { delete a.empAreas[name]; saveAuthConfig(a); }
       };
     }
+    function seenTowns() { try { return JSON.parse(localStorage.getItem('dx_seen_towns') || '{}'); } catch (e) { return {}; } }
+    function learnTowns(samples) {
+      try {
+        const m = seenTowns(); let ch = false;
+        samples.forEach(x => {
+          if (!x.province || !GOV_REGION[x.province]) return;
+          const rr = x.rawRow || {};
+          Object.keys(rr).filter(k => /locality|exchange name|اسم السنترال|البلده|القريه/.test(nzAr(k))).forEach(k => {
+            let v = String(rr[k] || '').replace(/^(ftth|voip|isam)[\s\-\/]*/i, '').split(/\s+-\s+|\//)[0].replace(/[\d\s\-]+$/, '').trim();
+            if (!v || v.length > 22 || /[a-z]/i.test(v) || govsIn(v).length) return;
+            const l = (m[x.province] = m[x.province] || []);
+            if (!l.some(t => townStem(t) === townStem(v))) { l.push(v); ch = true; }
+          });
+        });
+        if (ch) localStorage.setItem('dx_seen_towns', JSON.stringify(m));
+      } catch (e) {}
+    }
+    let EA = null;
+    function townListFor(g) {
+      const a = loadAuthConfig(), all = [...(GOV_TOWNS[g] || []), ...(seenTowns()[g] || [])];
+      Object.values(a.empTowns || {}).forEach(l => (l || []).map(parseTown).forEach(r => { if (r.g === g) all.push(r.t); }));
+      const out = []; all.forEach(t => { if (!out.some(o => townStem(o) === townStem(t))) out.push(t); });
+      return out;
+    }
+    // صفحة تفاصيل الموظف: معلوماته + محافظاته (كاملة أو قرى معينة)
     function openEmpAreasEditor(idx) {
       const s = loadSession(); if (!s || s.role !== 'admin') return;
       const auth = loadAuthConfig(), emp = auth.employees[idx]; if (!emp) return;
-      const mine = areasOf(emp);
+      const towns = townsOf(emp);
+      EA = { idx, emp, areas: [...areasOf(emp)], towns: towns.map(r => ({ g: r.g, t: r.t })), part: [...new Set(towns.map(r => r.g).filter(g => g && !areasOf(emp).includes(g)))], open: {} };
+      closeAdminSyncModal(); eaRender();
+    }
+    function eaGovs() { return [...EA.areas, ...EA.part.filter(g => !EA.areas.includes(g))]; }
+    function eaRender() {
+      const auth = loadAuthConfig(), emp = EA.emp, bd = document.getElementById('customModalBody'), sc = bd.scrollTop;
       const owner = g => auth.employees.find(e => e !== emp && areasOf(e).includes(g));
-      closeAdminSyncModal();
-      document.getElementById('customModalTitle').textContent = `📍 محافظات ${emp}`;
-      const groups = ['شمال', 'وسط', 'جنوب'].map(r => `<div class="space-y-1"><div class="text-[11px] font-extrabold text-emerald-800">${r}</div><div class="grid grid-cols-2 gap-1.5">${PROVINCES.filter(p => GOV_REGION[p] === r).map(p => { const o = owner(p); return `<label class="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-bold"><input type="checkbox" class="dxAreaCk" value="${escapeAttr(p)}" ${mine.includes(p) ? 'checked' : ''}><span>${escapeHtml(p)}${o ? `<span class="block text-[10px] text-amber-700">مع ${escapeHtml(o)} هلأ</span>` : ''}</span></label>`; }).join('')}</div></div>`).join('');
-      const bd = document.getElementById('customModalBody');
-      bd.innerHTML = `<div class="space-y-2.5"><p class="text-[11px] font-bold text-slate-600">العينات من هاي المحافظات بتروح لـ«${escapeHtml(emp)}» لحالها لما ينرفع أي ملف. إذا محافظة كانت مع موظف ثاني بتنتقل لهاد.</p>${groups}<div class="space-y-1 pt-1 border-t border-slate-200"><div class="text-[11px] font-extrabold text-violet-800">🏘️ بلدات خاصة فيه (من محافظة مشتركة)</div><p class="text-[10px] font-bold text-slate-500">مثلاً «عناتا، العيزرية»: أي عينة فيها اسم البلدة بتروح لهاد الموظف، حتى لو المحافظة مع موظف ثاني.</p><input id="dxTownsIn" type="text" value="${escapeAttr(townsOf(emp).join('، '))}" placeholder="اكتب البلدات وافصل بينها بفاصلة" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs font-bold"></div></div>`;
-      bd.style.maxHeight = '65vh'; bd.style.overflowY = 'auto';
-      document.getElementById('customModalActions').innerHTML = `<button type="button" onclick="closeCustomModal();openAdminSyncModal()" class="px-4 py-2 rounded-xl bg-slate-200 text-slate-800 text-xs font-extrabold">إلغاء</button><button type="button" onclick="saveEmpAreasEditor(${idx})" class="px-5 py-2 rounded-xl bg-blue-900 text-white text-xs font-extrabold">حفظ</button>`;
+      const tOwner = (g, t) => auth.employees.find(e => e !== emp && townsOf(e).some(r => r.g === g && townStem(r.t) === townStem(t)));
+      const pass = auth.employeePasswords && auth.employeePasswords[emp];
+      const mail = (window.EMP_EMAILS || {})[emp] || localStorage.getItem(empEmailKey(emp)) || 'لم يُدخل إيميل';
+      const govs = eaGovs(), regs = regionsOf(govs);
+      const card = g => {
+        const whole = EA.areas.includes(g), mineT = EA.towns.filter(r => r.g === g), o = owner(g);
+        const others = auth.employees.filter(e => e !== emp && townsOf(e).some(r => r.g === g));
+        const list = townListFor(g);
+        return `<div class="rounded-xl border ${whole ? 'border-sky-300 bg-sky-50' : 'border-violet-300 bg-violet-50'} p-2 space-y-1.5">
+          <div class="flex items-center justify-between gap-2"><div class="text-xs font-extrabold text-slate-900">📍 ${escapeHtml(g)} <span class="px-1.5 py-0.5 rounded-md bg-emerald-100 text-emerald-900 text-[10px]">${escapeHtml(GOV_REGION[g] || '')}</span></div>
+            <button type="button" onclick="eaRemoveGov('${escapeAttr(g)}')" class="px-2 py-0.5 rounded-md bg-red-100 text-red-800 text-[11px] font-extrabold">✕ شيل</button></div>
+          <div class="flex gap-1.5 text-[11px] font-extrabold">
+            <button type="button" onclick="eaMode('${escapeAttr(g)}',1)" class="flex-1 px-2 py-1 rounded-lg ${whole ? 'bg-sky-700 text-white' : 'bg-white text-slate-700 border border-slate-300'}">كل المحافظة</button>
+            <button type="button" onclick="eaMode('${escapeAttr(g)}',0)" class="flex-1 px-2 py-1 rounded-lg ${!whole ? 'bg-violet-700 text-white' : 'bg-white text-slate-700 border border-slate-300'}">قرى معينة${mineT.length ? ` (${mineT.length})` : ''}</button>
+          </div>
+          ${whole && o ? `<div class="text-[10px] font-bold text-amber-700">كانت مع ${escapeHtml(o)}، وبتنتقل لـ${escapeHtml(emp)} لما تحفظ.</div>` : ''}
+          ${whole && others.length ? `<div class="text-[10px] font-bold text-slate-600">ما عدا قرى ${others.map(e => `${escapeHtml(e)}: ${townsOf(e).filter(r => r.g === g).map(r => escapeHtml(r.t)).join('، ')}`).join(' • ')}</div>` : ''}
+          ${!whole ? `<div class="space-y-1.5"><p class="text-[10px] font-bold text-slate-500">اختار القرى اللي إله. الباقي بضل مع صاحب المحافظة${o ? ` (${escapeHtml(o)})` : ''}.</p>
+            <div class="grid grid-cols-2 gap-1 max-h-56 overflow-y-auto bg-white rounded-lg border border-slate-200 p-1.5">${list.map(t => { const to = tOwner(g, t), on = mineT.some(r => townStem(r.t) === townStem(t)); return `<label class="flex items-center gap-1 text-[11px] font-bold"><input type="checkbox" ${on ? 'checked' : ''} onchange="eaTown('${escapeAttr(g)}',this.value,this.checked)" value="${escapeAttr(t)}"><span>${escapeHtml(t)}${to ? ` <span class="text-[10px] text-amber-700">(${escapeHtml(to)})</span>` : ''}</span></label>`; }).join('')}</div>
+            <div class="flex gap-1"><input id="dxNewTown" type="text" placeholder="قرية مش بالقائمة..." class="flex-1 rounded-md border border-slate-300 px-2 py-1 text-[11px] font-bold"><button type="button" onclick="eaAddTown('${escapeAttr(g)}')" class="px-2 py-1 rounded-md bg-violet-700 text-white text-[11px] font-extrabold">+ أضف</button></div></div>` : ''}
+        </div>`;
+      };
+      const free = PROVINCES.filter(p => !govs.includes(p));
+      document.getElementById('customModalTitle').textContent = `👤 تفاصيل ${emp}`;
+      bd.innerHTML = `<div class="space-y-2.5">
+        <div class="rounded-xl border border-slate-200 bg-white p-2.5 text-[11px] font-bold text-slate-700 space-y-0.5">
+          <div class="text-sm font-extrabold text-slate-900">${escapeHtml(emp)}</div>
+          <div dir="ltr" style="text-align:right">📧 ${escapeHtml(mail)}</div>
+          <div class="${pass ? 'text-emerald-700' : 'text-amber-700'}">🔑 ${pass ? 'كلمة السر معيّنة' : 'بانتظار تعيين كلمة سر عند أول دخول'}</div>
+          <div>🗺️ المنطقة: ${regs.length ? regs.map(r => `<span class="px-1.5 py-0.5 rounded-md bg-emerald-100 text-emerald-900 font-extrabold">${escapeHtml(r)}</span>`).join(' ') : '<span class="text-amber-700">لسا ما انحددت</span>'}</div>
+        </div>
+        <div class="text-xs font-extrabold text-slate-900">المحافظات اللي مسؤول عنها</div>
+        ${govs.length ? govs.map(card).join('') : '<div class="text-[11px] font-bold text-amber-700">ما في محافظات لسا.</div>'}
+        ${free.length ? `<div class="flex gap-1.5"><select id="dxAddGov" class="flex-1 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs font-bold">${['شمال', 'وسط', 'جنوب'].map(r => `<optgroup label="${r}">${free.filter(p => GOV_REGION[p] === r).map(p => { const o = owner(p); return `<option value="${escapeAttr(p)}">${escapeHtml(p)}${o ? ` (مع ${escapeHtml(o)})` : ''}</option>`; }).join('')}</optgroup>`).join('')}</select><button type="button" onclick="eaAddGov()" class="px-3 py-1.5 rounded-lg bg-blue-900 text-white text-xs font-extrabold">+ إضافة محافظة</button></div>` : ''}
+      </div>`;
+      bd.style.maxHeight = '65vh'; bd.style.overflowY = 'auto'; bd.scrollTop = sc;
+      document.getElementById('customModalActions').innerHTML = `<button type="button" onclick="closeCustomModal();openAdminSyncModal()" class="px-4 py-2 rounded-xl bg-slate-200 text-slate-800 text-xs font-extrabold">إلغاء</button><button type="button" onclick="saveEmpAreasEditor()" class="px-5 py-2 rounded-xl bg-blue-900 text-white text-xs font-extrabold">حفظ</button>`;
       document.getElementById('customModalBackdrop').classList.remove('hidden');
     }
-    function saveEmpAreasEditor(idx) {
-      const s = loadSession(); if (!s || s.role !== 'admin') return;
-      const auth = loadAuthConfig(), emp = auth.employees[idx]; if (!emp) return;
-      const sel = [...document.querySelectorAll('.dxAreaCk')].filter(c => c.checked).map(c => c.value);
-      const m = auth.empAreas || {};
-      Object.keys(m).forEach(e => { if (e !== emp) m[e] = (m[e] || []).filter(g => !sel.includes(g)); });
-      m[emp] = sel; auth.empAreas = m;
-      const tIn = document.getElementById('dxTownsIn');
-      if (tIn) { const tw = auth.empTowns || {}, list = [...new Set(tIn.value.split(/[،,\n]+/).map(x => x.trim()).filter(Boolean))]; Object.keys(tw).forEach(e => { if (e !== emp) tw[e] = (tw[e] || []).filter(t => !list.some(l => townKey(l) === townKey(t))); }); tw[emp] = list; auth.empTowns = tw; }
-      saveAuthConfig(auth);
+    function eaAddGov() { const g = document.getElementById('dxAddGov').value; if (g && !EA.areas.includes(g)) { EA.areas.push(g); EA.part = EA.part.filter(x => x !== g); } eaRender(); }
+    function eaRemoveGov(g) { EA.areas = EA.areas.filter(x => x !== g); EA.part = EA.part.filter(x => x !== g); EA.towns = EA.towns.filter(r => r.g !== g); eaRender(); }
+    function eaMode(g, whole) {
+      if (whole) { if (!EA.areas.includes(g)) EA.areas.push(g); EA.part = EA.part.filter(x => x !== g); EA.towns = EA.towns.filter(r => r.g !== g); }
+      else { EA.areas = EA.areas.filter(x => x !== g); if (!EA.part.includes(g)) EA.part.push(g); }
+      eaRender();
+    }
+    function eaTown(g, t, on) { EA.towns = EA.towns.filter(r => !(r.g === g && townStem(r.t) === townStem(t))); if (on) EA.towns.push({ g, t }); }
+    function eaAddTown(g) {
+      const inp = document.getElementById('dxNewTown'), v = (inp && inp.value || '').trim(); if (!v) return;
+      if (!EA.towns.some(r => r.g === g && townStem(r.t) === townStem(v))) EA.towns.push({ g, t: v });
+      const m = seenTowns(); m[g] = m[g] || []; if (!m[g].some(t => townStem(t) === townStem(v))) { m[g].push(v); localStorage.setItem('dx_seen_towns', JSON.stringify(m)); }
+      eaRender();
+    }
+    function saveEmpAreasEditor() {
+      const s = loadSession(); if (!s || s.role !== 'admin' || !EA) return;
+      const auth = loadAuthConfig(), emp = EA.emp; if (!auth.employees.includes(emp)) return;
+      const m = auth.empAreas || {}, tw = auth.empTowns || {};
+      Object.keys(m).forEach(e => { if (e !== emp) m[e] = (m[e] || []).filter(g => !EA.areas.includes(g)); });
+      m[emp] = [...EA.areas]; auth.empAreas = m;
+      // القرى اللي اختارها لهاد الموظف بتنشال من غيره، وقرى غيره بمحافظة صارت كاملة لهاد بتضل (استثناء)
+      Object.keys(tw).forEach(e => { if (e !== emp) tw[e] = (tw[e] || []).filter(x => { const r = parseTown(x); return !EA.towns.some(y => y.g === r.g && townStem(y.t) === townStem(r.t)); }); });
+      tw[emp] = EA.towns.map(r => r.g + ':' + r.t); auth.empTowns = tw;
+      saveAuthConfig(auth); EA = null;
       closeCustomModal(); openAdminSyncModal();
     }
     // ===== بعد رفع أي ملف: كل عينة لصاحب محافظتها =====
@@ -6261,7 +6358,7 @@
               const b = m.batches.find(z => z.id === x.batchId) || {};
               if (isEmp) x.inspectorName = sess.inspectorName;
               const r = detectSampleGov(x, b.fileName);
-              if (!r || r.amb) { unknown.push({ x, amb: r && r.amb }); return; }
+              if (!r || r.amb) { if (r && r.gov) x.province = r.gov; unknown.push({ x, amb: r && r.amb }); return; }
               x.province = r.gov;
               if (isEmp) {
                 if (r.emp && nzAr(r.emp) !== nzAr(sess.inspectorName)) { dropped.push({ x, r }); return; }
@@ -6275,7 +6372,7 @@
               m.batches = m.batches.filter(bt => left.has(bt.id) || !dropped.some(d => d.x.batchId === bt.id));
             }
             saveState(st);
-            list = m.samples.filter(x => ids.has(x.id));
+            list = m.samples.filter(x => ids.has(x.id)); learnTowns(list);
             const chip = (t, c) => `<span class="px-1.5 py-0.5 rounded-md ${c} text-[11px] font-extrabold">${escapeHtml(t)}</span>`;
             const rows = Object.entries(moved).map(([e, arr]) => { const gs = [...new Set(arr.map(x => x.province))]; return `<div class="flex flex-wrap items-center gap-1">👤 <b>${escapeHtml(e)}</b> ${gs.map(g => chip(g, 'bg-sky-50 text-sky-900')).join('')} ${regionsOf(gs).map(r => chip(r, 'bg-emerald-100 text-emerald-900')).join('')} • <b>${arr.length}</b> عينة</div>`; }).join('');
             const unk = unknown.length ? `<div class="text-amber-800">⚠️ ${unknown.length} عينة ما عرفت محافظتها${unknown.some(u => u.amb) ? ' (أو فيها أكثر من محافظة لموظفين مختلفين)' : ''}، ضلّت مع «${escapeHtml(unknown[0].x.inspectorName)}»: ${unknown.slice(0, 12).map(u => '#' + escapeHtml(u.x.lookupNumber)).join('، ')}${unknown.length > 12 ? '…' : ''}</div>` : '';
