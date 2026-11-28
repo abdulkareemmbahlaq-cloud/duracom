@@ -6545,7 +6545,7 @@
       const s = loadSession(); if (!s || s.role !== 'admin' || !SWAP_SEL) return;
       const to = document.getElementById('dxMoveTo').value; if (!to) return;
       const st = loadState(), m = ensureMonthState(st, s.monthKey), x = m.samples.find(z => z.id === SWAP_SEL); if (!x || x.inspectorName === to) return;
-      const at = new Date().toISOString().slice(0, 16).replace('T', ' '), from = x.inspectorName;
+      const at = dxNowLocal(), from = x.inspectorName;
       x.moves = [...(x.moves || []), { from, to, at }]; x.inspectorName = to;
       // الفحص وحسابه المالي بينتقلوا مع العينة
       let ni = 0; m.inspections.forEach(i => { if (i.sampleId === x.id && i.inspectorName !== to) { i.moves = [...(i.moves || []), { from: i.inspectorName, to, at }]; i.inspectorName = to; ni++; } });
@@ -6560,6 +6560,145 @@
         let b = document.getElementById('swapSampleBtn');
         if (s.role === 'admin' && !b) { head.insertAdjacentHTML('beforeend', `<button id="swapSampleBtn" type="button" onclick="openSwapSample()" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-200 text-xs font-extrabold transition">🔁 تبديل عينة بين الموظفين</button>`); }
         else if (s.role !== 'admin' && b) b.remove();
+      };
+    }
+    function dxNowLocal() { const d = new Date(), p = x => String(x).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; }
+    // ===== v26: إضافة عينة فردية من الإدارة، بتفتح عند الموظف بالإشعارات =====
+    // الخطوة 1: نوع الفحص، الخطوة 2: فورم الخانات المطلوبة لهالنوع (عليها نجمة)
+    function openAddSingleSample() {
+      const s = loadSession(); if (!s || s.role !== 'admin') return;
+      document.getElementById('customModalTitle').textContent = '➕ إضافة عينة فردية — نوع الفحص';
+      const bd = document.getElementById('customModalBody');
+      bd.innerHTML = `<div class="space-y-1.5"><p class="text-[11px] font-bold text-slate-600">أول إشي اختار نوع الفحص:</p>${INSPECTION_TYPES.map((t, i) => `<button type="button" onclick="asStep2(${i})" class="w-full text-right rounded-xl border border-slate-200 bg-white hover:bg-emerald-50 px-3 py-2 text-xs font-extrabold text-slate-900">${escapeHtml(t)}</button>`).join('')}</div>`;
+      bd.style.maxHeight = '70vh'; bd.style.overflowY = 'auto';
+      document.getElementById('customModalActions').innerHTML = `<button type="button" onclick="closeCustomModal()" class="px-4 py-2 rounded-xl bg-slate-200 text-slate-800 text-xs font-extrabold">إلغاء</button>`;
+      document.getElementById('customModalBackdrop').classList.remove('hidden');
+    }
+    const AS_SKIP = ['con', 'items', 'pics'];
+    let AS_T = '', AS_WARNED = false;
+    function asStep2(i) {
+      const t = INSPECTION_TYPES[i]; AS_T = t; AS_WARNED = false;
+      const c = 'w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold', emps = loadAuthConfig().employees;
+      const lab = (id, l, star) => `<label for="${id}" class="block text-[11px] font-extrabold text-slate-700 mb-1">${escapeHtml(l)}${star ? ' <span class="text-red-600">*</span>' : ''}</label>`;
+      const req = requiredFor(t).filter(k => !AS_SKIP.includes(k));
+      const typ = k => k === 'open' || k === 'close' ? 'date' : k === 'phone' ? 'tel' : 'text';
+      document.getElementById('customModalTitle').textContent = '➕ ' + t;
+      const bd = document.getElementById('customModalBody');
+      bd.innerHTML = `<div class="space-y-2.5">
+        <button type="button" onclick="openAddSingleSample()" class="text-[11px] font-extrabold text-blue-900">→ غيّر نوع الفحص</button>
+        <div>${lab('asNum', mnNumLabel(t), 1)}<input id="asNum" class="${c}" dir="ltr" style="text-align:right"></div>
+        <div>${lab('asCon', 'الشركة الفنية', 1)}${conInputHtml('asCon', '', t, c)}</div>
+        ${req.map(k => `<div>${lab('asF_' + k, REQ_LABEL[k] || k, 1)}<input id="asF_${k}" type="${typ(k)}" class="${c}"></div>`).join('')}
+        ${requiredFor(t).some(k => k === 'items' || k === 'pics') ? '<p class="text-[11px] font-bold text-slate-500">بنود العمل والصور بيعبّيهم الموظف جوا الفحص.</p>' : ''}
+        <div class="grid grid-cols-2 gap-2"><div>${lab('asProv', 'المحافظة')}<select id="asProv" onchange="asProvPick()" class="${c}"><option value="">—</option>${PROVINCES.map(p => `<option value="${escapeAttr(p)}">${escapeHtml(p)}</option>`).join('')}</select></div>
+        <div>${lab('asEmp', 'الموظف', 1)}<select id="asEmp" class="${c}"><option value="">اختار…</option>${emps.map(e => `<option value="${escapeAttr(e)}">${escapeHtml(e)}</option>`).join('')}</select></div></div>
+        <div>${lab('asNote', 'ملاحظة للموظف')}<input id="asNote" class="${c}" placeholder="اختياري"></div>
+        <p class="text-[11px] font-bold text-slate-500">العينة بتظهر عند الموظف بالإشعارات لحد ما ينفذها، وبتنحسب من عيناته وحسابه زي أي عينة.</p>
+        <div id="mnMsg" class="text-xs font-bold"></div></div>`;
+      document.getElementById('customModalActions').innerHTML = `<button type="button" onclick="closeCustomModal()" class="px-4 py-2 rounded-xl bg-slate-200 text-slate-800 text-xs font-extrabold">إلغاء</button><button id="asSend" type="button" onclick="saveSingleSample()" class="px-5 py-2 rounded-xl bg-emerald-700 text-white text-xs font-extrabold">📤 إرسال للموظف</button>`;
+      bd.querySelectorAll('input,select').forEach(el => el.addEventListener('input', () => { if (AS_WARNED) { AS_WARNED = false; document.getElementById('asSend').textContent = '📤 إرسال للموظف'; document.getElementById('mnMsg').innerHTML = ''; } }));
+      setTimeout(() => document.getElementById('asNum')?.focus(), 50);
+    }
+    function asProvPick() {
+      const g = document.getElementById('asProv').value, e = g && empForGov(g);
+      if (e) document.getElementById('asEmp').value = e;
+    }
+    function saveSingleSample() {
+      const sess = loadSession(); if (!sess || sess.role !== 'admin') return;
+      const g = i => (document.getElementById(i)?.value || '').trim(), t = AS_T;
+      const msg = (m, warn) => { document.getElementById('mnMsg').innerHTML = warn ? m : `<span class="text-red-700">${escapeHtml(m)}</span>`; };
+      if (!g('asNum')) return msg('اكتب ' + mnNumLabel(t) + '.');
+      const emp = g('asEmp'); if (!emp) return msg('اختار الموظف.');
+      const st = loadState(), m = ensureMonthState(st, sess.monthKey);
+      if (m.samples.some(x => String(x.lookupNumber) === g('asNum') && normalizeInspectionTypeName(x.inspectionType) === normalizeInspectionTypeName(t))) return msg('في عينة بنفس الرقم ونفس النوع بهالشهر.');
+      const req = requiredFor(t).filter(k => !AS_SKIP.includes(k)), missing = [...(g('asCon') ? [] : ['con']), ...req.filter(k => !g('asF_' + k))];
+      if (missing.length && !AS_WARNED) {
+        AS_WARNED = true; document.getElementById('asSend').textContent = '📤 إرسال ومتابعة على أي حال';
+        return msg(`<div class="rounded-xl border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-amber-900">⚠️ في خانات مطلوبة فاضية: ${missing.map(k => escapeHtml(REQ_LABEL[k] || k)).join('، ')}. عبّيها، أو اكبس «إرسال ومتابعة على أي حال».</div>`, true);
+      }
+      const v = k => g('asF_' + k), rr = {};
+      req.forEach(k => { if (v(k)) rr[REQ_COLS[k] ? REQ_COLS[k][0] : (REQ_LABEL[k] || k)] = v(k); });
+      if (g('asCon')) rr['الشركة الفنية'] = g('asCon');
+      const id = 'smp_' + Date.now() + '_a' + Math.random().toString(36).slice(2, 6), at = dxNowLocal();
+      const prov = g('asProv') || areasOf(emp)[0] || '';
+      m.samples.push({ id, monthKey: sess.monthKey, inspectionType: t, lookupNumber: g('asNum'), subscriberName: v('sub') || v('pname') || v('title') || '', contactPhone: v('phone') ? fixPhone(v('phone')) : '', contractorName: g('asCon') || '—', inspectorName: emp, province: prov, status: 'pending', rawRow: rr, manual: true, batchId: 'manual', entryDate: getTodayDateStr(), assigned: { by: sess.inspectorName, at, note: g('asNote'), sent: 1, missing: missing.map(k => REQ_LABEL[k] || k) }, extraDetails: { exchangeName: v('isamName'), exchangeId: v('isamCode') || g('asNum'), reference: '', boxName: v('box'), contractorJustification: '', techReply: v('issue'), actualOpenDate: v('open'), actualCloseDate: v('close') } });
+      saveState(st, true); closeCustomModal(); refreshAllViews();
+      dxToast(`📤 انبعتت العينة #${g('asNum')} لـ${emp}`, 2500);
+    }
+    function ignoreAssigned(id) {
+      const s = loadSession(), st = loadState(), m = ensureMonthState(st, s.monthKey), x = m.samples.find(z => z.id === id); if (!x || !canTouch(x)) return;
+      document.getElementById('customModalTitle').textContent = '🙈 تجاهل العينة #' + x.lookupNumber;
+      document.getElementById('customModalBody').innerHTML = `<div class="space-y-2 text-xs font-bold"><p>بتوصل رسالة للإدارة إنك تجاهلتها، وهم بقدروا يرجعوا يبعتوها.</p><input id="igNote" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold" placeholder="السبب (اختياري)"></div>`;
+      document.getElementById('customModalActions').innerHTML = `<button type="button" onclick="closeCustomModal()" class="px-4 py-2 rounded-xl bg-slate-200 text-slate-800 text-xs font-extrabold">رجوع</button><button type="button" onclick="doIgnoreAssigned('${escapeAttr(id)}')" class="px-4 py-2 rounded-xl bg-slate-700 text-white text-xs font-extrabold">تجاهل</button>`;
+      document.getElementById('customModalBackdrop').classList.remove('hidden');
+    }
+    function doIgnoreAssigned(id) {
+      const s = loadSession(), st = loadState(), m = ensureMonthState(st, s.monthKey), x = m.samples.find(z => z.id === id); if (!x || !canTouch(x)) return;
+      x.assignIgnored = { at: dxNowLocal(), note: (document.getElementById('igNote')?.value || '').trim(), by: s.inspectorName };
+      saveState(st, true); closeCustomModal(); refreshAllViews();
+    }
+    function resendAssigned(id) {
+      const s = loadSession(); if (!s || s.role !== 'admin') return;
+      const st = loadState(), m = ensureMonthState(st, s.monthKey), x = m.samples.find(z => z.id === id); if (!x) return;
+      x.assignIgnored = null; x.assigned = { ...(x.assigned || {}), sent: ((x.assigned && x.assigned.sent) || 1) + 1, at: dxNowLocal() };
+      saveState(st, true); refreshAllViews(); dxToast(`↩️ رجعت انبعتت لـ${x.inspectorName}`, 2200);
+    }
+    // ===== الإشعارات: الإدارة بتشوف إشعاراتها، وإشعارات كل موظف تحت اسمه =====
+    {
+      const _rsl58 = renderStatusLists;
+      const btn = (oc, l, cls) => `<button type="button" onclick="${oc}" class="px-2.5 py-1.5 rounded-xl ${cls || 'bg-blue-900 text-white'} text-xs font-extrabold shrink-0">${l}</button>`;
+      const row = (title, note, btns) => `<div class="rounded-xl bg-white border border-slate-200 p-2.5 flex flex-wrap items-center justify-between gap-2"><div class="min-w-0"><div class="text-xs font-extrabold text-slate-900">${title}</div><p class="text-[11px] font-bold text-slate-600">${note}</p></div><div class="flex gap-1.5">${btns || ''}</div></div>`;
+      const sT = x => `#${escapeHtml(x.lookupNumber)} <span class="text-[11px] font-bold text-blue-900">${escapeHtml(x.inspectionType)}</span>`;
+      const inject = (sec, rows) => {
+        if (!sec || !rows.length) return;
+        let grid = sec.querySelector('.grid');
+        if (!grid) { const p = sec.querySelector('p'); if (p) p.remove(); sec.insertAdjacentHTML('beforeend', '<div class="grid grid-cols-1 md:grid-cols-2 gap-2"></div>'); grid = sec.querySelector('.grid'); }
+        grid.insertAdjacentHTML('afterbegin', rows.join(''));
+        const b = sec.querySelector('span.rounded-full'); if (b) b.textContent = String(Number(b.textContent || 0) + rows.length);
+      };
+      const assignedRows = (emp, mState, admin) => mState.samples.filter(x => x.assigned && x.inspectorName === emp && x.status !== 'completed' && x.status !== 'notdone' && !x.assignIgnored && !(x.status === 'postponed' || x.status === 'awaiting')).map(x =>
+        row(sT(x), `📌 عينة من الإدارة${x.assigned.sent > 1 ? ' (انبعتت ' + x.assigned.sent + ' مرات)' : ''}${x.assigned.note ? ': «' + escapeHtml(x.assigned.note) + '»' : ''}${x.contractorName ? ' • ' + escapeHtml(x.contractorName) : ''}${x.assigned.missing && x.assigned.missing.length ? ' • ناقص: ' + escapeHtml(x.assigned.missing.join('، ')) : ''}`,
+          admin ? '' : btn(`openSampleInspectionForm('${escapeAttr(x.id)}')`, 'فتح') + btn(`ignoreAssigned('${escapeAttr(x.id)}')`, 'تجاهل', 'bg-slate-200 text-slate-700')));
+      renderStatusLists = function (session, mState) {
+        const box = document.getElementById('statusListsBox'); if (!box) return _rsl58.apply(this, arguments);
+        if (!session || session.role !== 'admin') {
+          _rsl58.apply(this, arguments);
+          if (session) inject(box.firstElementChild, assignedRows(session.inspectorName, mState, false));
+          return;
+        }
+        _rsl58.call(this, session, mState);
+        const ndHtml = box.lastElementChild ? box.lastElementChild.outerHTML : '';
+        const per = {};
+        for (const e of loadAuthConfig().employees) {
+          _rsl58.call(this, { ...session, role: 'employee', inspectorName: e }, mState);
+          const sec = box.firstElementChild; inject(sec, assignedRows(e, mState, true));
+          const g = sec && sec.querySelector('.grid'); per[e] = { n: g ? g.children.length : 0, html: g ? g.innerHTML : '' };
+        }
+        _rsl58.call(this, { ...session, role: 'employee', inspectorName: session.inspectorName }, mState);
+        const own = box.firstElementChild;
+        const ign = mState.samples.filter(x => x.assigned && x.assignIgnored && x.status !== 'completed').map(x => row(sT(x), `🙈 ${escapeHtml(x.inspectorName)} تجاهلها${x.assignIgnored.note ? ': «' + escapeHtml(x.assignIgnored.note) + '»' : ''} • ${escapeHtml(x.assignIgnored.at || '')}`, btn(`resendAssigned('${escapeAttr(x.id)}')`, '↩️ إعادة إرسال') + btn(`openSwapSample()`, '🔁 لموظف ثاني', 'bg-indigo-100 text-indigo-900')));
+        inject(own, ign);
+        window.__dxEmpNotes = per;
+        const empRows = Object.entries(per).map(([e, o]) => `<button type="button" onclick="showEmpNotes('${escapeAttr(e)}')" ${o.n ? '' : 'disabled'} class="rounded-xl bg-white border border-slate-200 p-2.5 flex items-center justify-between gap-2 text-right ${o.n ? 'hover:bg-violet-50' : 'opacity-60'}"><span class="text-xs font-extrabold text-slate-900">👤 ${escapeHtml(e)}</span><span class="px-2.5 py-0.5 rounded-full ${o.n ? 'bg-violet-700 text-white' : 'bg-slate-200 text-slate-600'} text-[11px] font-extrabold">${o.n} ${o.n === 1 ? 'إشعار' : 'إشعارات'}</span></button>`).join('');
+        const total = Object.values(per).reduce((a, o) => a + o.n, 0);
+        const empSec = `<div class="rounded-2xl border-2 border-indigo-300 bg-indigo-50 text-indigo-950 p-3.5 space-y-2"><div class="flex items-center justify-between"><h3 class="text-xs sm:text-sm font-extrabold">👥 إشعارات الموظفين</h3><span class="px-2.5 py-0.5 rounded-full bg-indigo-700 text-white text-[11px] font-extrabold">${total}</span></div><div class="grid grid-cols-1 md:grid-cols-2 gap-2">${empRows}</div></div>`;
+        box.innerHTML = (own ? own.outerHTML : '') + empSec + ndHtml;
+      };
+    }
+    function showEmpNotes(e) {
+      const o = (window.__dxEmpNotes || {})[e]; if (!o) return;
+      document.getElementById('customModalTitle').textContent = `🔔 إشعارات ${e} (${o.n})`;
+      const bd = document.getElementById('customModalBody'); bd.innerHTML = `<div class="grid grid-cols-1 gap-2">${o.html}</div>`; bd.style.maxHeight = '65vh'; bd.style.overflowY = 'auto';
+      bd.querySelectorAll('button').forEach(b => { const oc = b.getAttribute('onclick') || ''; b.setAttribute('onclick', 'closeCustomModal();' + oc); });
+      document.getElementById('customModalActions').innerHTML = '<button type="button" onclick="closeCustomModal()" class="px-5 py-2 rounded-xl bg-blue-900 text-white text-xs font-extrabold">تمام</button>';
+      document.getElementById('customModalBackdrop').classList.remove('hidden');
+    }
+    {
+      const _ap58 = applyUploadPerm;
+      applyUploadPerm = function () {
+        _ap58();
+        const s = loadSession(), sw = document.getElementById('swapSampleBtn');
+        if (s && s.role === 'admin' && sw && !document.getElementById('addSingleBtn')) sw.insertAdjacentHTML('afterend', `<button id="addSingleBtn" type="button" onclick="openAddSingleSample()" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 text-xs font-extrabold transition">➕ إضافة عينة فردية</button>`);
       };
     }
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
