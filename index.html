@@ -6656,9 +6656,10 @@
         grid.insertAdjacentHTML('afterbegin', rows.join(''));
         const b = sec.querySelector('span.rounded-full'); if (b) b.textContent = String(Number(b.textContent || 0) + rows.length);
       };
+      const rowA = (title, note, btns) => `<div class="rounded-xl bg-orange-50 border-2 border-orange-400 p-2.5 flex flex-wrap items-center justify-between gap-2"><div class="min-w-0"><div class="text-xs font-extrabold text-orange-950">${title}</div><p class="text-[11px] font-bold text-orange-900">${note}</p></div><div class="flex gap-1.5">${btns || ''}</div></div>`;
       const assignedRows = (emp, mState, admin) => mState.samples.filter(x => x.assigned && x.inspectorName === emp && x.status !== 'completed' && x.status !== 'notdone' && !x.assignIgnored && !(x.status === 'postponed' || x.status === 'awaiting')).map(x =>
-        row(sT(x), `📌 عينة من الإدارة${x.assigned.sent > 1 ? ' (انبعتت ' + x.assigned.sent + ' مرات)' : ''}${x.assigned.note ? ': «' + escapeHtml(x.assigned.note) + '»' : ''}${x.contractorName ? ' • ' + escapeHtml(x.contractorName) : ''}${x.assigned.missing && x.assigned.missing.length ? ' • ناقص: ' + escapeHtml(x.assigned.missing.join('، ')) : ''}`,
-          admin ? '' : btn(`openSampleInspectionForm('${escapeAttr(x.id)}')`, 'فتح') + btn(`ignoreAssigned('${escapeAttr(x.id)}')`, 'تجاهل', 'bg-slate-200 text-slate-700')));
+        rowA(sT(x), `📌 عينة من الإدارة${x.assigned.sent > 1 ? ' (انبعتت ' + x.assigned.sent + ' مرات)' : ''}${x.assigned.note ? ': «' + escapeHtml(x.assigned.note) + '»' : ''}${x.contractorName ? ' • ' + escapeHtml(x.contractorName) : ''}${x.assigned.missing && x.assigned.missing.length ? ' • ناقص: ' + escapeHtml(x.assigned.missing.join('، ')) : ''}`,
+          admin ? '' : btn(`openSampleInspectionForm('${escapeAttr(x.id)}')`, 'فتح', 'bg-orange-600 text-white') + btn(`ignoreAssigned('${escapeAttr(x.id)}')`, 'تجاهل', 'bg-white border border-orange-300 text-orange-900')));
       renderStatusLists = function (session, mState) {
         const box = document.getElementById('statusListsBox'); if (!box) return _rsl58.apply(this, arguments);
         if (!session || session.role !== 'admin') {
@@ -6679,9 +6680,10 @@
         const ign = mState.samples.filter(x => x.assigned && x.assignIgnored && x.status !== 'completed').map(x => row(sT(x), `🙈 ${escapeHtml(x.inspectorName)} تجاهلها${x.assignIgnored.note ? ': «' + escapeHtml(x.assignIgnored.note) + '»' : ''} • ${escapeHtml(x.assignIgnored.at || '')}`, btn(`resendAssigned('${escapeAttr(x.id)}')`, '↩️ إعادة إرسال') + btn(`openSwapSample()`, '🔁 لموظف ثاني', 'bg-indigo-100 text-indigo-900')));
         inject(own, ign);
         window.__dxEmpNotes = per;
-        const empRows = Object.entries(per).map(([e, o]) => `<button type="button" onclick="showEmpNotes('${escapeAttr(e)}')" ${o.n ? '' : 'disabled'} class="rounded-xl bg-white border border-slate-200 p-2.5 flex items-center justify-between gap-2 text-right ${o.n ? 'hover:bg-violet-50' : 'opacity-60'}"><span class="text-xs font-extrabold text-slate-900">👤 ${escapeHtml(e)}</span><span class="px-2.5 py-0.5 rounded-full ${o.n ? 'bg-violet-700 text-white' : 'bg-slate-200 text-slate-600'} text-[11px] font-extrabold">${o.n} ${o.n === 1 ? 'إشعار' : 'إشعارات'}</span></button>`).join('');
-        const total = Object.values(per).reduce((a, o) => a + o.n, 0);
-        const empSec = `<div class="rounded-2xl border-2 border-indigo-300 bg-indigo-50 text-indigo-950 p-3.5 space-y-2"><div class="flex items-center justify-between"><h3 class="text-xs sm:text-sm font-extrabold">👥 إشعارات الموظفين</h3><span class="px-2.5 py-0.5 rounded-full bg-indigo-700 text-white text-[11px] font-extrabold">${total}</span></div><div class="grid grid-cols-1 md:grid-cols-2 gap-2">${empRows}</div></div>`;
+        const withN = Object.entries(per).filter(([, o]) => o.n > 0);
+        const total = withN.reduce((a, [, o]) => a + o.n, 0);
+        const chips = withN.map(([e, o]) => `<button type="button" onclick="showEmpNotes('${escapeAttr(e)}')" class="inline-flex items-center gap-1.5 rounded-full bg-white border border-indigo-200 hover:bg-indigo-100 pl-1 pr-2.5 py-0.5 text-[11px] font-extrabold text-slate-900">👤 ${escapeHtml(e)} <span class="px-1.5 rounded-full bg-indigo-700 text-white">${o.n}</span></button>`).join('');
+        const empSec = `<div class="rounded-2xl border-2 border-indigo-300 bg-indigo-50 text-indigo-950 px-3 py-2 flex flex-wrap items-center gap-1.5"><span class="text-xs font-extrabold ml-1">👥 إشعارات الموظفين</span>${total ? chips : '<span class="text-[11px] font-bold opacity-70">ما في إشعارات عند حدا.</span>'}</div>`;
         box.innerHTML = (own ? own.outerHTML : '') + empSec + ndHtml;
       };
     }
