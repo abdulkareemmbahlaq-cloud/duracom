@@ -5127,7 +5127,7 @@
     // ===== v14: زر رجوع الجوال ما بطلّع من العينة ولا من الصورة =====
     const isOpen = id => { const e = document.getElementById(id); return !!e && !e.classList.contains('hidden'); };
     let BACK_ARMED = false;
-    function armBack() { if (BACK_ARMED) return; try { history.pushState({ dx: 1 }, ''); BACK_ARMED = true; } catch (e) {} }
+    function armBack() { if (BACK_ARMED || (window.__dxExiting && Date.now() < window.__dxExiting)) return; try { history.pushState({ dx: 1 }, ''); BACK_ARMED = true; } catch (e) {} }
     function dxToast(t, ms) {
       let el = document.getElementById('dxToast');
       if (!el) { el = document.createElement('div'); el.id = 'dxToast'; el.className = 'fixed bottom-6 left-1/2 -translate-x-1/2 z-[400] px-4 py-2.5 rounded-2xl bg-slate-900/95 text-white text-xs font-extrabold shadow-xl pointer-events-none transition-opacity'; document.body.appendChild(el); }
@@ -5151,6 +5151,7 @@
     }
     window.addEventListener('popstate', () => {
       BACK_ARMED = false;
+      if (window.__dxExiting && Date.now() < window.__dxExiting) { history.back(); return; }
       if (handleBack()) { armBack(); return; }
       dxAskExit();
     });
@@ -5162,6 +5163,7 @@
     }
     function dxExitApp() {
       try { autoSaveNow(); } catch (e) {}
+      window.__dxExiting = Date.now() + 5000;
       const here = location.href; history.back();
       setTimeout(() => { if (location.href === here && document.visibilityState === 'visible') { try { window.close(); } catch (e) {} setTimeout(() => { if (document.visibilityState === 'visible') dxToast('اكبس زر الرجوع بالجوال كمان مرة للخروج', 2500); }, 300); } }, 400);
     }
@@ -5888,6 +5890,19 @@
       const el = camEl(); el.classList.remove('hidden'); camUi(false); CAM.err = null;
       if (!(await camStart())) { if (!isOpen('dxCam')) return; el.classList.add('hidden'); camStopTracks(); camOpenOld(); }
     };
+    // ===== v20: زر الرجوع زي التطبيقات الحقيقية (CloseWatcher بأندرويد) =====
+    if (window.CloseWatcher) {
+      let CW = null, EXITING = 0;
+      const mkCW = () => {
+        if (CW || Date.now() < EXITING) return;
+        try { const w = new CloseWatcher(); w.onclose = () => { if (CW === w) CW = null; if (!handleBack()) dxAskExit(); setTimeout(mkCW, 0); }; CW = w; } catch (e) { CW = null; }
+      };
+      const _ab20 = armBack;
+      armBack = function () { mkCW(); return _ab20(); };
+      const _ex20 = dxExitApp;
+      dxExitApp = function () { EXITING = Date.now() + 5000; try { CW && CW.destroy(); } catch (e) {} CW = null; return _ex20(); };
+      mkCW();
+    }
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
       window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW', e)));
     }
