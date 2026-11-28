@@ -2997,7 +2997,7 @@
       try {
         const sess = loadSession(), st = loadState();
         if (sess && sess.role === 'admin') {
-          const j = JSON.stringify({ d: cfg.diracomPassword, e: cfg.employees, p: st.itemPrices, r: st.insuranceRate, a: st.insuranceAmount, x: st.extras, m: [loadSyncEmail(), localStorage.getItem('diracom_sync_email2_v1') || ''] });
+          const j = JSON.stringify({ d: cfg.diracomPassword, e: cfg.employees, p: st.itemPrices, r: st.insuranceRate, a: st.insuranceAmount, x: st.extras, z: cfg.empAreas || {}, m: [loadSyncEmail(), localStorage.getItem('diracom_sync_email2_v1') || ''] });
           if (j !== lastCfg) { await TO(DB.doc('cfg/main').set({ j })); lastCfg = j; }
         }
         const pw = cfg.employeePasswords || {};
@@ -3060,7 +3060,7 @@
         if (!d.exists) { authPush(loadAuthConfig()); return; }
         try {
           const c = JSON.parse(d.data().j); lastCfg = d.data().j;
-          const a = loadAuthConfig(); a.diracomPassword = c.d || ''; a.employees = c.e || a.employees;
+          const a = loadAuthConfig(); a.diracomPassword = c.d || ''; a.employees = c.e || a.employees; if (c.z && typeof c.z === 'object' && Object.keys(c.z).length) a.empAreas = c.z;
           localStorage.setItem(STORAGE_AUTH_KEY, JSON.stringify(a));
           const st = loadState(); st.itemPrices = { ...st.itemPrices, ...(c.p || {}) }; if (typeof c.r === 'number') st.insuranceRate = c.r;
           if (typeof c.a === 'number') st.insuranceAmount = c.a; if (c.x) st.extras = c.x;
@@ -6093,6 +6093,184 @@
       const bd = document.getElementById('customModalBody'); bd.innerHTML = `<div class="space-y-2">${body}</div>`; bd.style.maxHeight = '65vh'; bd.style.overflowY = 'auto';
       document.getElementById('customModalActions').innerHTML = '<button type="button" onclick="closeCustomModal()" class="px-5 py-2 rounded-xl bg-blue-900 text-white text-xs font-extrabold">تمام</button>';
       document.getElementById('customModalBackdrop').classList.remove('hidden');
+    }
+    // ===== v24: كل موظف مسؤول عن محافظات، والعينات بتتوزع لحالها حسب المحافظة =====
+    const GOV_REGION = { 'جنين': 'شمال', 'نابلس': 'شمال', 'طولكرم': 'شمال', 'قلقيلية': 'شمال', 'طوباس': 'شمال', 'سلفيت': 'شمال', 'رام الله': 'وسط', 'القدس': 'وسط', 'اريحا': 'وسط', 'بيت لحم': 'جنوب', 'الخليل': 'جنوب' };
+    const DEFAULT_EMP_AREAS = { 'مراد شيخة': ['اريحا', 'القدس', 'بيت لحم'], 'عبد الكريم بحلق': ['رام الله'], 'سامر بحلق': ['نابلس', 'سلفيت'], 'بنان ضمرة': ['طولكرم', 'قلقيلية'], 'زياد أبو شرخ': ['الخليل'], 'ماهر ابو الرب': ['جنين', 'طوباس'] };
+    const GOV_TOKENS = [
+      ['جنين', ['جنين', 'jenin']], ['نابلس', ['نابلس', 'nablus']], ['طولكرم', ['طولكرم', 'طول كرم', 'tulkar']], ['قلقيلية', ['قلقيليه', 'قلقيلي', 'qalqil']],
+      ['طوباس', ['طوباس', 'tubas']], ['سلفيت', ['سلفيت', 'salfit']], ['القدس', ['القدس', 'jerusalem', 'al quds', 'alquds']], ['رام الله', ['رام الله', 'رام اله', 'البيره', 'ramallah', 'bireh']],
+      ['اريحا', ['اريحا', 'jericho', 'ariha']], ['بيت لحم', ['بيت لحم', 'bethlehem']], ['الخليل', ['الخليل', 'hebron']]
+    ];
+    function govsIn(text) {
+      const t = nzAr(text); if (!t) return [];
+      return GOV_TOKENS.filter(([, toks]) => toks.some(k => t.includes(nzAr(k)))).map(([g]) => g);
+    }
+    function empAreasMap() { const a = loadAuthConfig(); return a.empAreas || DEFAULT_EMP_AREAS; }
+    function areasOf(emp) { const m = empAreasMap(), n = nzAr(emp); const k = Object.keys(m).find(x => nzAr(x) === n); return k ? (m[k] || []) : []; }
+    function empForGov(gov) {
+      const a = loadAuthConfig(), m = a.empAreas || DEFAULT_EMP_AREAS;
+      for (const e of a.employees) if (areasOf(e).includes(gov)) return e;
+      return null;
+    }
+    function regionsOf(govs) { return [...new Set(govs.map(g => GOV_REGION[g]).filter(Boolean))]; }
+    // من وين نعرف المحافظة: اسم الشيت، بعدين أعمدة District، بعدين المنطقة/المدينة، بعدين الدائرة الفنية، بعدين اسم الملف
+    function detectSampleGov(x, fileName) {
+      const rr = x.rawRow || {}, keys = Object.keys(rr);
+      const col = re => keys.filter(k => re.test(nzAr(k))).map(k => rr[k]).join(' | ');
+      const sources = [
+        ['اسم الشيت', (x.src && x.src.sheet) || ''],
+        ['عمود المحافظة', col(/district|محافظ|governorate/)],
+        ['عمود المنطقة', col(/منطقه|مدينه|city|region|locality/)],
+        ['الدائرة الفنية', col(/technical department|الدائره الفنيه/)],
+        ['اسم الملف', fileName || '']
+      ];
+      let amb = null;
+      for (const [from, txt] of sources) {
+        const gs = govsIn(txt); if (!gs.length) continue;
+        const emps = [...new Set(gs.map(empForGov).filter(Boolean))];
+        if (emps.length === 1) {
+          let gov = gs.find(g => empForGov(g) === emps[0]);
+          if (gs.length > 1) for (const [, t2] of sources.slice(1)) { const g2 = govsIn(t2).filter(g => empForGov(g) === emps[0]); if (g2.length === 1) { gov = g2[0]; break; } }
+          return { gov, emp: emps[0], from };
+        }
+        if (!amb) amb = { govs: gs, from };
+      }
+      return amb ? { amb } : null;
+    }
+    // تحميل/حفظ empAreas مع إعدادات الدخول
+    {
+      const _lac54 = loadAuthConfig;
+      loadAuthConfig = function () {
+        const a = _lac54.apply(this, arguments);
+        try { const p = JSON.parse(localStorage.getItem(STORAGE_AUTH_KEY) || 'null'); a.empAreas = (p && p.empAreas && typeof p.empAreas === 'object') ? p.empAreas : JSON.parse(JSON.stringify(DEFAULT_EMP_AREAS)); } catch (e) { a.empAreas = JSON.parse(JSON.stringify(DEFAULT_EMP_AREAS)); }
+        return a;
+      };
+    }
+    // الموظف بشوف حاله بس باسم الموظف، ومحافظاته بس
+    {
+      const _pas54 = populateAppSelects;
+      populateAppSelects = function (session) {
+        _pas54.apply(this, arguments);
+        if (!session || session.role === 'admin') return;
+        const mine = areasOf(session.inspectorName);
+        const iSel = document.getElementById('uploadInspectorName');
+        iSel.innerHTML = `<option value="${escapeAttr(session.inspectorName)}" selected>${escapeHtml(session.inspectorName)}</option>`;
+        if (mine.length) {
+          const pSel = document.getElementById('uploadProvince');
+          pSel.innerHTML = mine.map(p => `<option value="${escapeAttr(p)}" ${p === session.province ? 'selected' : ''}>${escapeHtml(p)}</option>`).join('');
+        }
+      };
+      // جلسة الموظف: محافظته الأولى بدل «رام الله» الثابتة
+      const _bl54 = bootLoggedInApp;
+      bootLoggedInApp = function (s) {
+        try {
+          if (s && s.role === 'employee') { const mine = areasOf(s.inspectorName); if (mine.length && !mine.includes(s.province)) { s.province = mine[0]; saveSession(s); } }
+        } catch (e) {}
+        return _bl54.apply(this, arguments);
+      };
+    }
+    // ===== لوحة الإدارة: المحافظات والمنطقة جنب كل موظف =====
+    function areaChipsHtml(emp) {
+      const g = areasOf(emp);
+      if (!g.length) return `<span class="block text-[11px] font-extrabold text-amber-700">📍 لسا ما انحددله محافظات</span>`;
+      return `<span class="flex flex-wrap items-center gap-1 mt-1">📍 ${g.map(x => `<span class="px-1.5 py-0.5 rounded-md bg-sky-50 text-sky-900 border border-sky-200 text-[11px] font-extrabold">${escapeHtml(x)}</span>`).join('')}<span class="text-slate-400 text-[11px]">←</span>${regionsOf(g).map(r => `<span class="px-1.5 py-0.5 rounded-md bg-emerald-100 text-emerald-900 text-[11px] font-extrabold">${escapeHtml(r)}</span>`).join('')}</span>`;
+    }
+    {
+      const _oas54 = openAdminSyncModal;
+      openAdminSyncModal = function () {
+        _oas54.apply(this, arguments);
+        const s = loadSession(); if (!s || s.role !== 'admin') return;
+        const auth = loadAuthConfig(), list = document.getElementById('employeesManagementList');
+        [...list.children].forEach((row, idx) => {
+          const emp = auth.employees[idx]; if (!emp) return;
+          const nameBox = row.firstElementChild; if (!nameBox) return;
+          const d = document.createElement('div'); d.innerHTML = areaChipsHtml(emp); nameBox.appendChild(d.firstElementChild);
+          const btns = row.lastElementChild;
+          const b = document.createElement('button'); b.type = 'button'; b.className = 'px-2.5 py-1 rounded-lg bg-sky-100 text-sky-900 text-[11px] font-extrabold'; b.textContent = '📍 المحافظات';
+          b.onclick = () => openEmpAreasEditor(idx); btns.insertBefore(b, btns.firstChild);
+        });
+      };
+      const _del54 = deleteEmployeeFromModal;
+      deleteEmployeeFromModal = async function (idx) {
+        const name = loadAuthConfig().employees[idx];
+        await _del54.apply(this, arguments);
+        const a = loadAuthConfig();
+        if (name && !a.employees.includes(name) && a.empAreas[name]) { delete a.empAreas[name]; saveAuthConfig(a); }
+      };
+    }
+    function openEmpAreasEditor(idx) {
+      const s = loadSession(); if (!s || s.role !== 'admin') return;
+      const auth = loadAuthConfig(), emp = auth.employees[idx]; if (!emp) return;
+      const mine = areasOf(emp);
+      const owner = g => auth.employees.find(e => e !== emp && areasOf(e).includes(g));
+      closeAdminSyncModal();
+      document.getElementById('customModalTitle').textContent = `📍 محافظات ${emp}`;
+      const groups = ['شمال', 'وسط', 'جنوب'].map(r => `<div class="space-y-1"><div class="text-[11px] font-extrabold text-emerald-800">${r}</div><div class="grid grid-cols-2 gap-1.5">${PROVINCES.filter(p => GOV_REGION[p] === r).map(p => { const o = owner(p); return `<label class="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-bold"><input type="checkbox" class="dxAreaCk" value="${escapeAttr(p)}" ${mine.includes(p) ? 'checked' : ''}><span>${escapeHtml(p)}${o ? `<span class="block text-[10px] text-amber-700">مع ${escapeHtml(o)} هلأ</span>` : ''}</span></label>`; }).join('')}</div></div>`).join('');
+      const bd = document.getElementById('customModalBody');
+      bd.innerHTML = `<div class="space-y-2.5"><p class="text-[11px] font-bold text-slate-600">العينات من هاي المحافظات بتروح لـ«${escapeHtml(emp)}» لحالها لما ينرفع أي ملف. إذا محافظة كانت مع موظف ثاني بتنتقل لهاد.</p>${groups}</div>`;
+      bd.style.maxHeight = '65vh'; bd.style.overflowY = 'auto';
+      document.getElementById('customModalActions').innerHTML = `<button type="button" onclick="closeCustomModal();openAdminSyncModal()" class="px-4 py-2 rounded-xl bg-slate-200 text-slate-800 text-xs font-extrabold">إلغاء</button><button type="button" onclick="saveEmpAreasEditor(${idx})" class="px-5 py-2 rounded-xl bg-blue-900 text-white text-xs font-extrabold">حفظ</button>`;
+      document.getElementById('customModalBackdrop').classList.remove('hidden');
+    }
+    function saveEmpAreasEditor(idx) {
+      const s = loadSession(); if (!s || s.role !== 'admin') return;
+      const auth = loadAuthConfig(), emp = auth.employees[idx]; if (!emp) return;
+      const sel = [...document.querySelectorAll('.dxAreaCk')].filter(c => c.checked).map(c => c.value);
+      const m = auth.empAreas || {};
+      Object.keys(m).forEach(e => { if (e !== emp) m[e] = (m[e] || []).filter(g => !sel.includes(g)); });
+      m[emp] = sel; auth.empAreas = m;
+      saveAuthConfig(auth);
+      closeCustomModal(); openAdminSyncModal();
+    }
+    // ===== بعد رفع أي ملف: كل عينة لصاحب محافظتها =====
+    {
+      const _sus54 = showUploadSummary;
+      showUploadSummary = function (list) {
+        let note = '';
+        try {
+          const sess = loadSession();
+          if (sess && list && list.length) {
+            const st = loadState(), m = ensureMonthState(st, sess.monthKey), ids = new Set(list.map(x => x.id));
+            const isEmp = sess.role !== 'admin', mine = isEmp ? areasOf(sess.inspectorName) : [];
+            const moved = {}, unknown = [], dropped = [];
+            m.samples.forEach(x => {
+              if (!ids.has(x.id)) return;
+              const b = m.batches.find(z => z.id === x.batchId) || {};
+              if (isEmp) x.inspectorName = sess.inspectorName;
+              const r = detectSampleGov(x, b.fileName);
+              if (!r || r.amb) { unknown.push({ x, amb: r && r.amb }); return; }
+              x.province = r.gov;
+              if (isEmp) {
+                if (mine.length && !mine.includes(r.gov)) { dropped.push({ x, r }); return; }
+              } else x.inspectorName = r.emp;
+              (moved[x.inspectorName] = moved[x.inspectorName] || []).push(x);
+            });
+            if (dropped.length) {
+              const dIds = new Set(dropped.map(d => d.x.id));
+              m.samples = m.samples.filter(x => !dIds.has(x.id));
+              const left = new Set(m.samples.map(x => x.batchId));
+              m.batches = m.batches.filter(bt => left.has(bt.id) || !dropped.some(d => d.x.batchId === bt.id));
+            }
+            saveState(st);
+            list = m.samples.filter(x => ids.has(x.id));
+            const chip = (t, c) => `<span class="px-1.5 py-0.5 rounded-md ${c} text-[11px] font-extrabold">${escapeHtml(t)}</span>`;
+            const rows = Object.entries(moved).map(([e, arr]) => { const gs = [...new Set(arr.map(x => x.province))]; return `<div class="flex flex-wrap items-center gap-1">👤 <b>${escapeHtml(e)}</b> ${gs.map(g => chip(g, 'bg-sky-50 text-sky-900')).join('')} ${regionsOf(gs).map(r => chip(r, 'bg-emerald-100 text-emerald-900')).join('')} • <b>${arr.length}</b> عينة</div>`; }).join('');
+            const unk = unknown.length ? `<div class="text-amber-800">⚠️ ${unknown.length} عينة ما عرفت محافظتها${unknown.some(u => u.amb) ? ' (أو فيها أكثر من محافظة لموظفين مختلفين)' : ''}، ضلّت مع «${escapeHtml(unknown[0].x.inspectorName)}»: ${unknown.slice(0, 12).map(u => '#' + escapeHtml(u.x.lookupNumber)).join('، ')}${unknown.length > 12 ? '…' : ''}</div>` : '';
+            const drp = dropped.length ? `<div class="text-red-800">⛔ ${dropped.length} عينة مش من محافظاتك وما انضافت: ${[...new Set(dropped.map(d => d.r.gov))].map(g => `${escapeHtml(g)} (تبعت ${escapeHtml(d0(g))})`).join('، ')}. ديركوم بيرفعها لأصحابها.</div>` : '';
+            function d0(g) { return (dropped.find(d => d.r.gov === g) || {}).r.emp || ''; }
+            if (rows || unk || drp) note = `<div class="rounded-xl border border-sky-300 bg-sky-50 px-2.5 py-1.5 text-[11px] font-bold text-slate-800 space-y-1"><div class="font-extrabold text-sky-900">📍 توزيع العينات حسب المحافظة</div>${rows}${unk}${drp}</div>`;
+            if (!list.length) {
+              if (note) { document.getElementById('customModalTitle').textContent = '📋 ملخص اللي انقرأ من الملف'; const bd = document.getElementById('customModalBody'); bd.innerHTML = note; document.getElementById('customModalActions').innerHTML = '<button type="button" onclick="closeCustomModal()" class="px-5 py-2 rounded-xl bg-blue-900 text-white text-xs font-extrabold">تمام</button>'; document.getElementById('customModalBackdrop').classList.remove('hidden'); }
+              refreshAllViews(); return;
+            }
+            refreshAllViews();
+          }
+        } catch (e) { console.warn('areas', e); }
+        const r = _sus54.call(this, list);
+        if (note) { const box = document.getElementById('customModalBody').firstElementChild; if (box) box.insertAdjacentHTML('afterbegin', note); }
+        return r;
+      };
     }
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
       window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW', e)));
