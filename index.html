@@ -1387,10 +1387,41 @@
           showAlertModal('لم يتم استيراد أي عينة', 'لم أجد عمود الرقم المرجعي (Service Number / رقم التركيبة / رقم المشترك...). تأكد من رؤوس الأعمدة واختيار نوع الفحص الصحيح.');
           return;
         }
-        const dupState = loadState();
-        if ((dupState.months[session.monthKey]?.batches || []).some(b => !b.deleted && b.fileName === file.name && b.inspectionType === chosenType)) {
-          const okDup = await showConfirmModal('ملف مكرر', 'تم رفع ملف بنفس الاسم ونوع الفحص سابقاً هذا الشهر. رفعه مرة ثانية سيكرر العينات.', 'رفع على أية حال', 'إلغاء');
-          if (!okDup) return;
+        let replaceNote = '';
+        {
+          const dm = ensureMonthState(loadState(), session.monthKey);
+          const keyOf = x => normalizeInspectionTypeName(x.inspectionType) + '|' + String(x.lookupNumber || '').trim();
+          const newKeys = new Set(samples.map(keyOf));
+          const liveB = new Set(dm.batches.filter(b => !b.deleted).map(b => b.id));
+          const oldS = dm.samples.filter(x => liveB.has(x.batchId) && newKeys.has(keyOf(x)));
+          const sameName = dm.batches.filter(b => !b.deleted && b.fileName === file.name);
+          if (oldS.length || sameName.length) {
+            const oldFiles = [...new Set([...oldS.map(x => (dm.batches.find(b => b.id === x.batchId) || {}).fileName), ...sameName.map(b => b.fileName)].filter(Boolean))];
+            const worked = oldS.filter(x => x.status !== 'pending' || localStorage.getItem('dx_auto:s:' + x.id));
+            const decision = await new Promise(resolve => {
+              modalResolveCallback = resolve;
+              document.getElementById('customModalTitle').textContent = '⚠️ هالملف مدخل قبل';
+              document.getElementById('customModalBody').innerHTML = `<p>الملف <strong>«${escapeHtml(file.name)}»</strong>: ${oldS.length ? `<strong class="text-red-700">${oldS.length} عينة من أصل ${samples.length}</strong> موجودة من قبل` : 'في ملف بنفس الاسم مرفوع قبل'}، بملف: ${oldFiles.map(f => '«' + escapeHtml(f) + '»').join('، ')}.</p>${worked.length ? `<p class="text-emerald-800">منها ${worked.length} عينة اشتغلت عليها، وهاي بتضل زي ما هي بأي اختيار.</p>` : ''}<p class="text-slate-500">• «اعتماد الجديد»: بشيل العينات القديمة اللي ما انشغلت وبحط بدالها الجديدة، بدون تكرار.<br>• «متابعة على أية حال»: بينرفع الملف كامل حتى لو تكررت العينات.<br>• «إلغاء»: ما بينرفع إشي.</p>`;
+              document.getElementById('customModalActions').innerHTML = `<button type="button" onclick="resolveCustomModal('cancel')" class="px-3 py-2 rounded-xl bg-slate-100 text-slate-800 text-xs font-extrabold">إلغاء</button><button type="button" onclick="resolveCustomModal('keep')" class="px-3 py-2 rounded-xl bg-amber-600 text-white text-xs font-extrabold">متابعة على أية حال</button><button type="button" onclick="resolveCustomModal('replace')" class="px-3.5 py-2 rounded-xl bg-blue-900 text-white text-xs font-extrabold">✅ اعتماد الجديد</button>`;
+              document.getElementById('customModalBackdrop').classList.remove('hidden');
+            });
+            if (decision === 'cancel' || !decision || decision === true) return;
+            if (decision === 'replace') {
+              const st = loadState(), m = ensureMonthState(st, session.monthKey);
+              const oldIds = new Set(oldS.map(x => x.id)), workedKeys = new Set(worked.map(keyOf));
+              const sameIds = new Set(sameName.map(b => b.id));
+              const drop = m.samples.filter(x => (oldIds.has(x.id) || sameIds.has(x.batchId)) && x.status === 'pending' && !localStorage.getItem('dx_auto:s:' + x.id));
+              const dropIds = new Set(drop.map(x => x.id));
+              m.samples = m.samples.filter(x => !dropIds.has(x.id));
+              const keptOld = m.samples.filter(x => sameIds.has(x.batchId)).map(keyOf);
+              keptOld.forEach(k => workedKeys.add(k));
+              for (let k = samples.length - 1; k >= 0; k--) if (workedKeys.has(keyOf(samples[k]))) samples.splice(k, 1);
+              m.batches.forEach(b => { if (b.deleted) return; const n = m.samples.filter(x => x.batchId === b.id).length; if (n !== b.samplesCount) { b.samplesCount = n; if (!n) { b.deleted = true; b.deletedAt = getTodayDateStr(); b.replacedBy = file.name; } } });
+              saveState(st, true);
+              replaceNote = ` (اعتمدت الجديد: انشالت ${drop.length} عينة قديمة ما انشغلت${worked.length ? `، وضلت ${worked.length} عينة اشتغلت عليها زي ما هي` : ''})`;
+              if (!samples.length) { refreshAllViews(); showAlertModal('ما في عينات جديدة', 'كل عينات الملف موجودة واشتغلت عليها، فما انضاف إشي جديد.' + replaceNote); return; }
+            }
+          }
         }
         const state = loadState();
         const mState = ensureMonthState(state, session.monthKey);
@@ -1415,7 +1446,7 @@
         refreshAllViews();
         const fb = document.getElementById('uploadFeedbackMessage');
         fb.className = 'text-xs font-extrabold rounded-xl px-3 py-2 border bg-emerald-50 border-emerald-200 text-emerald-800';
-        fb.textContent = `تم استيراد ${samples.length} عينة من الملف «${file.name}» بنجاح${skippedCount > 0 ? ` (تم استبعاد ${skippedCount} صفحة مستقلة)` : ''}.`;
+        fb.textContent = `تم استيراد ${samples.length} عينة من الملف «${file.name}» بنجاح${skippedCount > 0 ? ` (تم استبعاد ${skippedCount} صفحة مستقلة)` : ''}${replaceNote}.`;
         fb.classList.remove('hidden');
       } catch (err) {
         console.error(err); showAlertModal('خطأ في قراءة الملف', 'تعذر قراءة ملف الإكسل المحدد. تأكد من سلامة صيغة الملف. (' + (err && err.message ? err.message : '') + ')');
