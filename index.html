@@ -6715,7 +6715,12 @@
         let col = document.getElementById('upAdminBtns');
         if (!col) { col = document.createElement('div'); col.id = 'upAdminBtns'; col.className = 'flex flex-col items-stretch gap-1.5'; sw.parentElement.appendChild(col); }
         if (col.children[0] !== sw || col.children[1] !== ad || col.children[2] !== cl) { col.appendChild(sw); col.appendChild(ad); col.appendChild(cl); }
-        cl.className = 'self-end px-2 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-[10px] font-extrabold transition';
+        const head = col.parentElement; head.classList.remove('flex-wrap'); head.classList.add('items-start');
+        col.className = 'flex flex-col items-end gap-1 shrink-0';
+        const sm = 'whitespace-nowrap px-2 py-1 rounded-lg text-[10px] font-extrabold border transition ';
+        sw.className = sm + 'bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border-indigo-200';
+        ad.className = sm + 'bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border-emerald-200';
+        cl.className = sm + 'bg-red-50 hover:bg-red-100 text-red-700 border-red-200';
       };
     }
     // ===== v26: جدول «عرض»: الخانات اللي انعدلت بتنعلّم بلون ثاني =====
@@ -6756,6 +6761,71 @@
         });
         if (any) { const sub = v.firstElementChild?.firstElementChild; sub?.insertAdjacentHTML('beforeend', `<div class="text-[10px] font-extrabold text-fuchsia-100">🟪 الخانات الملوّنة انعدلت (${any})، والملف الأصلي ما انلمس</div>`); }
       };
+    }
+    // ===== v26: الكتابة بالصوت أدق: بدون تكرار الكلام (مشكلة كروم أندرويد)، وما بيضيع آخر إشي حكيته =====
+    {
+      const isAndroid = /Android/i.test(navigator.userAgent);
+      const norm = t => String(t || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/\s+/g, ' ').trim();
+      // كروم بالأندرويد بيرجع نفس الجملة أكثر من مرة وكل مرة أطول، فمنوخذ الأطول بدل ما نلزقهم
+      function mergeParts(list) {
+        const parts = [];
+        list.map(norm).filter(Boolean).forEach(t => {
+          const last = parts[parts.length - 1];
+          if (!last) { parts.push(t); return; }
+          if (t.startsWith(last)) { parts[parts.length - 1] = t; return; }
+          if (last.startsWith(t) || last.endsWith(t)) return;
+          parts.push(t);
+        });
+        return parts.join(' ');
+      }
+      function joinText(a, b) {
+        a = norm(a); b = norm(b); if (!a) return b; if (!b) return a;
+        if (b.startsWith(a)) return b; if (a.endsWith(b)) return a;
+        return a + ' ' + b;
+      }
+      const show = () => { const lv = document.getElementById('dictLive'); if (lv && DICT.stage === 'listen') lv.textContent = joinText(joinText(DICT.base, DICT.sess), DICT.interim) || ''; };
+      const flush = () => { DICT.base = joinText(DICT.base, joinText(DICT.sess, DICT.interim)); DICT.sess = ''; DICT.interim = ''; DICT.fin = DICT.base; };
+      dictStart = function () {
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR) { showAlertModal('الكتابة بالصوت', 'الكتابة بالصوت مش مدعومة بهالمتصفح. جرب Chrome.'); return; }
+        try { DICT.rec && (DICT.rec.onend = null, DICT.rec.abort()); } catch (e) {}
+        DICT.fin = ''; DICT.base = ''; DICT.sess = ''; DICT.interim = ''; DICT.stage = 'listen'; DICT.live = true; dictRender('');
+        let fails = 0;
+        const go = () => {
+          const rec = new SR(); DICT.rec = rec;
+          rec.lang = 'ar-PS'; rec.interimResults = true; rec.maxAlternatives = 1;
+          rec.continuous = !isAndroid; // بالأندرويد جملة جملة وبنرجع نشغله لحاله، أدق وبدون تكرار
+          rec.onresult = e => {
+            const fins = [], ints = [];
+            for (let i = 0; i < e.results.length; i++) { const r = e.results[i]; (r.isFinal ? fins : ints).push(r[0].transcript); }
+            DICT.sess = mergeParts(fins); DICT.interim = mergeParts(ints); fails = 0;
+            DICT.fin = joinText(DICT.base, DICT.sess); show();
+          };
+          rec.onerror = ev => {
+            if (ev && (ev.error === 'not-allowed' || ev.error === 'service-not-allowed')) { DICT.live = false; dictClose(); showAlertModal('الميكروفون', 'لازم تسمح للتطبيق يستعمل الميكروفون من إعدادات المتصفح.'); return; }
+            if (ev && ev.error === 'network') { fails++; }
+          };
+          rec.onend = () => {
+            if (DICT.rec !== rec) return;
+            flush(); show();
+            if (DICT.live && DICT.stage === 'listen') {
+              if (fails > 3) { DICT.live = false; dictStop(); dxToast('⚠️ النت ضعيف، الكتابة بالصوت بدها نت', 3000); return; }
+              setTimeout(() => { if (DICT.live && DICT.stage === 'listen') { try { go(); } catch (e) {} } }, 120);
+            }
+          };
+          rec.start();
+        };
+        try { go(); } catch (e) { DICT.live = false; dictClose(); showAlertModal('الميكروفون', 'تعذر تشغيل الميكروفون.'); }
+      };
+      dictStop = function () {
+        DICT.live = false;
+        const rec = DICT.rec;
+        let done = false;
+        const fin = () => { if (done) return; done = true; flush(); DICT.stage = 'review'; dictRender(); };
+        if (rec) { const oe = rec.onend; rec.onend = () => { try { oe && oe(); } catch (e) {} fin(); }; try { rec.stop(); } catch (e) {} }
+        setTimeout(fin, 1200); // لو ما رجع جواب من كروم، منكمّل باللي معنا
+      };
+      window.__dictTest = { mergeParts, joinText, norm };
     }
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
       window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW', e)));
