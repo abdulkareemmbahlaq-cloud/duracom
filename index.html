@@ -5463,6 +5463,16 @@
         finally { SAVING = false; if (btn) { btn.disabled = false; btn.innerHTML = old; } }
       };
     }
+    // ===== v14b: فحص الأعطال مع تمديد داخلي: بس اسم المشترك ورقم التركيبة والشركة الفنية من الإكسل =====
+    {
+      const _oifiX = openInspectionFormInternal;
+      openInspectionFormInternal = function (a) {
+        _oifiX(a);
+        if (!isInternalExtensionFaultType(normalizeInspectionTypeName(a.inspectionType || currentManualInspectionType || ''))) return;
+        document.getElementById('extFaultExtraDetailsBox')?.classList.add('hidden');
+        document.querySelectorAll('#formAutoFieldsGrid > *').forEach(el => { if (/Box Name|رقم الصندوق/.test(el.textContent || '')) el.classList.add('hidden'); });
+      };
+    }
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
       window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW', e)));
     }
