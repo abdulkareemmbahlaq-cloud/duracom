@@ -1543,7 +1543,7 @@
       const scopedIns = getScopedInspectionsForCurrentUser(session, mState);
       const completed = scopedSamples.filter(s => s.status === 'completed').length + scopedIns.filter(i => !i.sampleId).length;
       const total = scopedSamples.length + scopedIns.filter(i => !i.sampleId).length;
-      const remaining = Math.max(0, total - completed);
+      const remaining = Math.max(0, total - completed - scopedSamples.filter(s => s.status === 'notdone').length);
       const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
       const circumference = 2 * Math.PI * 40;
       const offset = circumference - (pct / 100) * circumference;
@@ -1563,7 +1563,7 @@
         const n = normalizeInspectionTypeName(t);
         const ts = scopedSamples.filter(x => normalizeInspectionTypeName(x.inspectionType) === n);
         if (!ts.length) return '';
-        const rem = ts.filter(x => x.status !== 'completed').length;
+        const rem = ts.filter(x => x.status !== 'completed' && x.status !== 'notdone').length;
         return `<div class="rounded-xl border border-slate-200 bg-slate-50 p-3 flex items-center justify-between gap-2 text-xs font-extrabold"><span>${escapeHtml(t)}</span><span class="${rem ? 'text-red-700' : 'text-emerald-700'} shrink-0">متبقي ${rem} من ${ts.length}</span></div>`;
       }).join('');
       let empHtml = '';
@@ -1628,7 +1628,7 @@
         if (!FIELD_TAB_TYPES.includes(normType)) return false;
         if (subType !== 'all' && normType !== subType) return false;
         if (stFilter === 'completed' && s.status !== 'completed') return false;
-        if (stFilter === 'pending' && s.status === 'completed') return false;
+        if (stFilter === 'pending' && (s.status === 'completed' || s.status === 'notdone')) return false;
         if (q && !String(s.lookupNumber || '').toLowerCase().includes(q)) return false;
         return true;
       });
@@ -1772,7 +1772,7 @@
         const typeSamples = scopedSamples.filter(s => normalizeInspectionTypeName(s.inspectionType) === normT);
         const total = typeSamples.length;
         const done = typeSamples.filter(s => s.status === 'completed').length;
-        const rem = Math.max(0, total - done);
+        const rem = Math.max(0, total - done - typeSamples.filter(s => s.status === 'notdone').length);
         return `
           <tr>
             <td class="p-2.5 font-extrabold text-slate-900">${escapeHtml(t)}</td>
@@ -2950,7 +2950,7 @@
       const row = (x, note, btn) => `<div class="rounded-xl bg-white border border-slate-200 p-2.5 flex items-center justify-between gap-2"><div class="min-w-0"><div class="text-xs font-extrabold text-slate-900">#${escapeHtml(x.lookupNumber)} <span class="text-[11px] font-bold text-blue-900">${escapeHtml(x.inspectionType)}</span></div><p class="text-[11px] font-bold text-slate-600">📝 ${escapeHtml(note || '')}${session.role === 'admin' ? ' • ' + escapeHtml(x.inspectorName) : ''}</p></div>${canTouch(x) ? `<button type="button" onclick="openSampleInspectionForm('${escapeAttr(x.id)}')" class="px-3 py-1.5 rounded-xl bg-blue-900 text-white text-xs font-extrabold shrink-0">${btn}</button>` : ''}</div>`;
       const sec = (list, title, cls, badge, fn) => list.length ? `<div class="rounded-2xl border-2 ${cls} p-3.5 space-y-2"><div class="flex items-center justify-between"><h3 class="text-xs sm:text-sm font-extrabold">${title}</h3><span class="px-2.5 py-0.5 rounded-full ${badge} text-white text-[11px] font-extrabold">${list.length}</span></div><div class="grid grid-cols-1 md:grid-cols-2 gap-2">${list.map(fn).join('')}</div></div>` : '';
       const aw = sc.filter(x => x.status === 'awaiting');
-      const notes = [...pp.map(x => ({ x, note: '⏸️ مؤجلة: ' + (x.postponeNote || '') })), ...aw.map(x => ({ x, note: '⏳ بانتظار رد الشركة الفنية (ارفع ملف الردود)' }))];
+      const notes = [...pp.map(x => ({ x, note: `⏸️ إنت كاتب على هالعينة: «${x.postponeNote || ''}» — الرجاء المتابعة` })), ...aw.map(x => ({ x, note: '⏳ بانتظار رد الشركة الفنية (ارفع ملف «رد الشركة الفنية»)' }))];
       box.innerHTML = sec(notes, '🔔 الإشعارات — أشياء لسا ما انتهت', 'border-violet-400 bg-violet-50 text-violet-950', 'bg-violet-700', o => row(o.x, o.note, 'متابعة')) +
         sec(nd, '⛔ أشياء لم تتم', 'border-red-400 bg-red-50 text-red-950', 'bg-red-600', x => row(x, 'السبب: ' + (x.notDoneNote || ''), 'بدء الفحص'));
     }
@@ -3123,7 +3123,7 @@
       if (session.role === 'admin') {
         const m = ensureMonthState(loadState(), session.monthKey), ti = INSPECTION_TYPES.indexOf(typeName);
         const html = loadAuthConfig().employees.map((e, ei) => {
-          const rem = m.samples.filter(x => x.inspectorName === e && normalizeInspectionTypeName(x.inspectionType) === norm && x.status !== 'completed').length;
+          const rem = m.samples.filter(x => x.inspectorName === e && normalizeInspectionTypeName(x.inspectionType) === norm && x.status !== 'completed' && x.status !== 'notdone').length;
           return `<div class="flex items-center justify-between gap-2 border-b border-slate-100 py-1.5"><span class="font-extrabold">${escapeHtml(e)}</span><span class="${rem ? 'text-red-700' : 'text-emerald-700'} font-extrabold">متبقي ${rem}</span>${rem ? `<button type="button" onclick="showPendingSamples(${ei}, ${ti})" class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 text-[11px] font-extrabold">عرض العينات</button>` : '<span></span>'}</div>`;
         }).join('');
         openBox('المتبقي — ' + typeName, html); return;
@@ -3136,7 +3136,7 @@
     function showPendingSamples(ei, ti) {
       const sess = loadSession(), m = ensureMonthState(loadState(), sess.monthKey);
       const e = loadAuthConfig().employees[ei], t = INSPECTION_TYPES[ti], n = normalizeInspectionTypeName(t);
-      const l = m.samples.filter(x => x.inspectorName === e && normalizeInspectionTypeName(x.inspectionType) === n && x.status !== 'completed');
+      const l = m.samples.filter(x => x.inspectorName === e && normalizeInspectionTypeName(x.inspectionType) === n && x.status !== 'completed' && x.status !== 'notdone');
       openBox(`${e} — ${t}`, l.map(x => `<div class="border-b border-slate-100 py-1.5 text-[11px] font-bold"><span class="text-xs font-extrabold">${escapeHtml(x.lookupNumber)}</span> ${escapeHtml([x.subscriberName, x.contactPhone, x.contractorName, (x.extraDetails || {}).exchangeName, x.province].filter(Boolean).join(' • '))}</div>`).join(''), `openRemainingForType(INSPECTION_TYPES[${ti}])`);
     }
     function downloadBlob(blob, filename) {
