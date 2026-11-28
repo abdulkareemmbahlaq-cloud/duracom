@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="vendor/tailwind.css" />
   <script src="vendor/xlsx.full.min.js"></script>
   <script src="vendor/exceljs.min.js"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script src="vendor/firebase-app-compat.js"></script>
   <script src="vendor/firebase-auth-compat.js"></script>
   <script src="vendor/firebase-firestore-compat.js"></script>
@@ -129,6 +130,7 @@
         <input id="syncEmailInput2" type="email" placeholder="إيميل ثاني (اختياري)" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-900" />
         <p id="syncStatusLabel" class="text-[11px] font-bold text-emerald-700"></p>
       </div>
+      <div id="adminDriveBox"></div>
       <div id="adminCleanupBox"></div>
       <!-- النسخ الاحتياطي -->
       <div class="rounded-xl border border-violet-200 bg-violet-50/50 p-3.5 space-y-2.5">
@@ -215,6 +217,7 @@
             ⚙️ المزامنة والحسابات
           </button>
           <span id="syncBadge" class="px-2 py-1 rounded-lg bg-white/10 text-[11px] font-bold text-blue-100"></span>
+          <button id="drvBadge" type="button" onclick="drvBadgeClick()" class="hidden px-2 py-1 rounded-lg bg-white/10 text-[11px] font-bold text-blue-100"></button>
 <button type="button" onclick="openSettings()" class="px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-[11px] sm:text-xs font-extrabold transition">⚙️ إعدادات</button>
 <button type="button" onclick="switchAccountSession()" class="px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-[11px] sm:text-xs font-extrabold transition">تسجيل خروج</button>
         </div>
@@ -918,7 +921,7 @@
       try {
         if (broadcast) { let prev = null; try { prev = JSON.parse(localStorage.getItem(STORAGE_STATE_KEY) || 'null'); } catch (e) {} markPending(prev, state); }
         localStorage.setItem(STORAGE_STATE_KEY, JSON.stringify(state));
-        if (broadcast) syncPush(state);
+        if (broadcast) { syncPush(state); if (typeof driveSyncSoon === 'function') driveSyncSoon(); }
         if (broadcast && syncChannel) {
           syncChannel.postMessage({ type: 'state-updated', at: Date.now() });
         }
@@ -1087,7 +1090,7 @@
       const inp = 'w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold';
       const em = localStorage.getItem(empEmailKey(_s.inspectorName)) || '';
       document.getElementById('customModalTitle').textContent = '⚙️ الإعدادات';
-      setTimeout(() => { const b = document.getElementById('customModalBody'); if (b && !b.querySelector('#cleanupYear')) { b.insertAdjacentHTML('beforeend', '<div class="mt-3">' + cleanupSectionHtml() + '</div>'); cleanupFillMonths(); } }, 0);
+      setTimeout(() => { const b = document.getElementById('customModalBody'); if (b && !b.querySelector('#cleanupYear')) { b.insertAdjacentHTML('beforeend', '<div class="mt-3">' + drvSectionHtml(localStorage.getItem(empEmailKey((loadSession() || {}).inspectorName)) || '') + '</div><div class="mt-3">' + cleanupSectionHtml() + '</div>'); cleanupFillMonths(); } }, 0);
       document.getElementById('customModalBody').innerHTML = `<div class="space-y-1.5"><div class="text-xs font-extrabold text-blue-950">📧 إيميل المزامنة</div><input id="empEmailIn" type="email" dir="ltr" value="${escapeAttr(em)}" placeholder="name@example.com" class="${inp}" /><p id="empEmailMsg" class="text-xs font-bold text-red-700"></p><p class="text-[11px] text-slate-500">${DB ? '✅ المزامنة السحابية متصلة.' : '⚠️ المزامنة غير متصلة: تأكد من الإنترنت.'}</p></div><div class="space-y-1.5 pt-2 border-t border-slate-200"><div class="text-xs font-extrabold text-blue-950">🔐 تغيير كلمة السر</div><input id="stOld" type="password" placeholder="كلمة السر الحالية" class="${inp}" /><input id="stNew" type="password" placeholder="كلمة السر الجديدة" class="${inp}" /><p id="stMsg" class="text-xs font-bold text-red-700"></p></div>`;
       document.getElementById('customModalActions').innerHTML = '<button type="button" onclick="closeCustomModal()" class="px-3 py-2 rounded-xl bg-slate-100 text-xs font-extrabold">إغلاق</button><button type="button" onclick="saveEmpEmail()" class="px-3 py-2 rounded-xl bg-emerald-700 text-white text-xs font-extrabold">حفظ الإيميل</button><button type="button" onclick="saveMyPassword()" class="px-4 py-2 rounded-xl bg-blue-900 text-white text-xs font-extrabold">تغيير كلمة السر</button>';
       document.getElementById('customModalBackdrop').classList.remove('hidden');
@@ -1168,6 +1171,7 @@
       const auth = loadAuthConfig();
       document.getElementById('syncEmailInput').value = loadSyncEmail();
       document.getElementById('adminCleanupBox').innerHTML = cleanupSectionHtml(); cleanupFillMonths();
+      document.getElementById('adminDriveBox').innerHTML = drvSectionHtml(loadSyncEmail());
       document.getElementById('syncEmailInput2').value = localStorage.getItem('diracom_sync_email2_v1') || '';
       document.getElementById('diracomNewPassInput').value = '';
       document.getElementById('newEmployeeNameInput').value = '';
@@ -1208,6 +1212,7 @@
         ? `تم حفظ الإيميل (${email}).`
         : 'تم مسح إيميل المزامنة.';
       saveState(loadState(), true);
+      if (email) drvLink(email);
     }
     async function updateDiracomPasswordFromModal() {
       const newPass = document.getElementById('diracomNewPassInput').value.trim();
@@ -2473,7 +2478,7 @@
       }
       box.innerHTML = formAttachments.map((att, idx) => `
         <div class="relative w-24 h-24 rounded-xl overflow-hidden border-2 border-slate-200 bg-slate-100 shadow-sm">
-          ${att.id ? (att.kind === 'video' ? `<video data-vid="${escapeAttr(att.id)}" muted playsinline preload="metadata" class="w-full h-full object-cover bg-black"></video><span class="pointer-events-none absolute inset-0 flex items-center justify-center text-white text-2xl drop-shadow">▶️</span>` : `<img data-pid="${escapeAttr(att.id)}" alt="..." class="w-full h-full object-cover" />`) : `<span class="text-[10px] p-1 block">${escapeHtml(att.name)}</span>`}
+          ${att.id ? (att.kind === 'video' ? `<video data-vid="${escapeAttr(att.id)}" data-drv="${escapeAttr(att.drv || '')}" muted playsinline preload="metadata" class="w-full h-full object-cover bg-black"></video><span class="pointer-events-none absolute inset-0 flex items-center justify-center text-white text-2xl drop-shadow">▶️</span>` : `<img data-pid="${escapeAttr(att.id)}" data-drv="${escapeAttr(att.drv || '')}" alt="..." class="w-full h-full object-cover" />`) : `<span class="text-[10px] p-1 block">${escapeHtml(att.name)}</span>`}
           <button type="button" onclick="event.stopPropagation();removeAttachmentAt(${idx})" class="absolute top-1 left-1 w-6 h-6 rounded-full bg-red-600 text-white text-xs font-extrabold shadow">✕</button>
         </div>
       `).join('');
@@ -2838,7 +2843,7 @@
         sheetRows.forEach((r, i) => {
           const row = ws.addRow(headers.map(h => r[h] ?? ''));
           const pics = (insList[i].attachments || []).filter(a => a.id);
-          pics.forEach((a, k) => { const c = row.getCell(headers.length + k + 1); c.value = { text: (a.kind === 'video' ? '🎥 فيديو ' : '📷 صورة ') + (k + 1), hyperlink: PHOTO_PAGE_URL + '#' + a.id }; c.font = { color: { argb: 'FF1D4ED8' }, underline: true, name: 'Arial', size: 10 }; });
+          pics.forEach((a, k) => { const c = row.getCell(headers.length + k + 1); c.value = { text: (a.kind === 'video' ? '🎥 فيديو ' : '📷 صورة ') + (k + 1), hyperlink: a.drv ? 'https://drive.google.com/file/d/' + a.drv + '/view' : PHOTO_PAGE_URL + '#' + a.id }; c.font = { color: { argb: 'FF1D4ED8' }, underline: true, name: 'Arial', size: 10 }; });
           row.eachCell({ includeEmpty: true }, (c, col) => {
             c.border = border; c.alignment = { vertical: 'top', horizontal: 'right', wrapText: true };
             if (!c.font || !c.font.underline) c.font = { name: 'Arial', size: 10 };
@@ -3001,6 +3006,244 @@
     }
     let picQ = (() => { try { return JSON.parse(localStorage.getItem('dx_pq') || '[]'); } catch (e) { return []; } })();
     const IDB = new Promise(r => { try { const q = indexedDB.open('dx_photos', 1); q.onupgradeneeded = () => q.result.createObjectStore('p'); q.onsuccess = () => r(q.result); q.onerror = () => r(null); } catch (e) { r(null); } });
+    // ===== Google Drive: كل واحد بيحفظ على جيميله =====
+    const GOOGLE_CLIENT_ID = '500459808768-6uud0ske6r91m3cui8ds3o6fk9hmcuhh.apps.googleusercontent.com';
+    const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
+    const DRV = { tok: null, exp: 0, busy: false, need: false, err: '' };
+    function drvWho() { const s = loadSession() || {}; return s.role === 'admin' ? 'admin' : (s.inspectorName || ''); }
+    function drvKey(k) { return 'dx_drv_' + k + ':' + drvWho(); }
+    function drvLinked() { return drvWho() ? (localStorage.getItem(drvKey('email')) || '') : ''; }
+    function drvMap(n) { try { return JSON.parse(localStorage.getItem(drvKey(n)) || '{}'); } catch (e) { return {}; } }
+    function drvSetMap(n, m) { localStorage.setItem(drvKey(n), JSON.stringify(m)); }
+    function drvLoadTok() {
+      if (DRV.tok && DRV.exp > Date.now() + 60000) return true;
+      try { const x = JSON.parse(localStorage.getItem(drvKey('tok')) || 'null'); if (x && x.exp > Date.now() + 60000) { DRV.tok = x.t; DRV.exp = x.exp; return true; } } catch (e) {}
+      DRV.tok = null; return false;
+    }
+    function drvGetToken(prompt) {
+      return new Promise((res, rej) => {
+        if (!(window.google && google.accounts && google.accounts.oauth2)) { rej(new Error('gis')); return; }
+        const c = google.accounts.oauth2.initTokenClient({
+          client_id: GOOGLE_CLIENT_ID, scope: DRIVE_SCOPE, prompt: prompt || '', hint: drvLinked() || undefined,
+          callback: r => {
+            if (!r || r.error) { rej(new Error((r && r.error) || 'denied')); return; }
+            DRV.tok = r.access_token; DRV.exp = Date.now() + (Number(r.expires_in) || 3600) * 1000; DRV.need = false;
+            localStorage.setItem(drvKey('tok'), JSON.stringify({ t: DRV.tok, exp: DRV.exp })); res(DRV.tok);
+          },
+          error_callback: e => rej(new Error((e && e.type) || 'popup'))
+        });
+        c.requestAccessToken();
+      });
+    }
+    async function gapi(path, opt = {}) {
+      const r = await fetch(path.startsWith('http') ? path : 'https://www.googleapis.com/drive/v3/' + path, { ...opt, headers: { Authorization: 'Bearer ' + DRV.tok, ...(opt.headers || {}) } });
+      if (r.status === 401) { DRV.tok = null; localStorage.removeItem(drvKey('tok')); throw new Error('auth'); }
+      if (r.status === 404 && opt.ok404) return null;
+      if (!r.ok) throw new Error('drive ' + r.status);
+      if (opt.raw) return r; const t = await r.text(); return t ? JSON.parse(t) : {};
+    }
+    async function drvFind(q) {
+      let out = [], tok = '';
+      do { const j = await gapi('files?q=' + encodeURIComponent(q + ' and trashed=false') + '&fields=nextPageToken,files(id,name,appProperties)&pageSize=1000&spaces=drive' + (tok ? '&pageToken=' + tok : '')); out = out.concat(j.files || []); tok = j.nextPageToken || ''; } while (tok);
+      return out;
+    }
+    const drvQ = props => Object.entries(props).map(([k, v]) => `appProperties has { key='${k}' and value='${v}' }`).join(' and ');
+    async function drvFolder(name, parent, props) {
+      const cache = drvMap('folders'), ck = JSON.stringify(props); if (cache[ck]) return cache[ck];
+      let f = (await drvFind(drvQ(props) + " and mimeType='application/vnd.google-apps.folder'"))[0];
+      if (!f) f = await gapi('files?fields=id', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, mimeType: 'application/vnd.google-apps.folder', parents: parent ? [parent] : undefined, appProperties: props }) });
+      cache[ck] = f.id; drvSetMap('folders', cache); return f.id;
+    }
+    async function drvUpload(meta, blob, fileId) {
+      const b = 'dx' + Math.random().toString(36).slice(2);
+      const m = fileId ? { name: meta.name } : meta;
+      const body = new Blob([`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(m)}\r\n--${b}\r\nContent-Type: ${blob.type || 'application/octet-stream'}\r\n\r\n`, blob, `\r\n--${b}--`]);
+      return gapi('https://www.googleapis.com/upload/drive/v3/files' + (fileId ? '/' + fileId : '') + '?uploadType=multipart&fields=id', { method: fileId ? 'PATCH' : 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + b }, body });
+    }
+    function dataUrlToBlob(d) {
+      const i = d.indexOf(','), mime = d.slice(5, d.indexOf(';')), bin = atob(d.slice(i + 1)), u8 = new Uint8Array(bin.length);
+      for (let k = 0; k < bin.length; k++) u8[k] = bin.charCodeAt(k);
+      return new Blob([u8], { type: mime });
+    }
+    const drvClean = v => String(v || '').trim().replace(/[\\/:*?"<>|#%&{}$!'@+`=]+/g, '').replace(/\s+/g, '-');
+    async function drvGetPic(id) {
+      if (!drvLinked() || !drvLoadTok()) return null;
+      const pics = drvMap('pics'); let fid = pics[id];
+      if (!fid) { const f = (await drvFind(drvQ({ dx: 'pic', pid: id })))[0]; if (!f) return null; fid = f.id; pics[id] = fid; drvSetMap('pics', pics); }
+      const r = await gapi('files/' + fid + '?alt=media', { raw: true, ok404: true }); if (!r) return null;
+      return blobToDataUrl(await r.blob());
+    }
+    async function drvEmpLinked(name) {
+      if (!DB || !name) return false;
+      try { const x = (await TOL(DB.doc('drv/' + await H(name)).get())).data(); return !!(x && x.l); } catch (e) { return true; }
+    }
+    async function drvMarkDelivered(pid, inspector) {
+      if (!DB) return;
+      const admin = (loadSession() || {}).role === 'admin';
+      try {
+        const ref = DB.doc('picsMeta/' + pid);
+        await TOL(ref.set(admin ? { a: 1 } : { e: 1 }, { merge: true }));
+        const m = (await TOL(ref.get())).data() || {};
+        if (m.a && (m.e || !(await drvEmpLinked(inspector)))) {
+          const x = (await TOL(DB.doc('pics/' + pid).get())).data() || {};
+          for (let i = 0; i < (x.n || 0); i++) await TOL(DB.doc('pics/' + pid + '_c' + i).delete());
+          await TOL(DB.doc('pics/' + pid).delete()); await TOL(ref.delete());
+        }
+      } catch (e) { console.error(e); }
+    }
+    function setDrvBadge() {
+      const el = document.getElementById('drvBadge'); if (!el) return;
+      if (!loadSession() || !window.FIREBASE_CONFIG) { el.classList.add('hidden'); return; }
+      el.classList.remove('hidden');
+      const em = drvLinked();
+      if (!em) el.textContent = '☁️ اربط جيميلك';
+      else if (DRV.busy) el.textContent = '☁️ ⏳ جاري الحفظ على الدرايف...';
+      else if (!drvLoadTok()) el.textContent = '☁️ اكبس هون للحفظ على الدرايف';
+      else { const l = Number(localStorage.getItem(drvKey('last')) || 0); el.textContent = '☁️ ✅ الدرايف' + (l ? ' ' + new Date(l).toLocaleTimeString('ar-PS', { hour: '2-digit', minute: '2-digit' }) : ''); }
+    }
+    async function drvBadgeClick() {
+      if (!drvLinked()) { openSettings(); return; }
+      if (!drvLoadTok()) { try { await drvGetToken(''); } catch (e) { showAlertModal('Google Drive', 'ما قدرنا نوصل للدرايف. جرّب كمان مرة.'); return; } }
+      driveSync();
+    }
+    function drvSectionHtml(defEmail) {
+      const em = drvLinked(), isAdm = (loadSession() || {}).role === 'admin';
+      const l = Number(localStorage.getItem(drvKey('last')) || 0);
+      return `<div class="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3.5 space-y-2">
+        <div class="text-xs font-extrabold text-emerald-900">☁️ الحفظ على Google Drive</div>
+        <p class="text-[11px] font-semibold text-slate-600">${isAdm ? 'كل شغل كل الموظفين (البيانات والصور والفيديو) بينحفظ على درايف هالجيميل.' : 'شغلك إنت (البيانات والصور والفيديو) بينحفظ على درايف جيميلك. لو غيّرت جوالك، بتربط نفس الجيميل وبترجع كل بياناتك.'}</p>
+        ${em ? `<p class="text-[11px] font-extrabold text-emerald-800" dir="auto">✅ مربوط بـ ${escapeHtml(em)}${l ? ' • آخر حفظ ' + new Date(l).toLocaleString('en-GB', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : ''}</p>
+        <div class="flex flex-wrap gap-2"><button type="button" onclick="drvBadgeClick()" class="px-3 py-2 rounded-xl bg-emerald-700 text-white text-xs font-extrabold">🔄 احفظ هلأ</button><button type="button" onclick="drvUnlink()" class="px-3 py-2 rounded-xl bg-white border border-slate-300 text-slate-700 text-xs font-extrabold">فك الربط</button></div>`
+        : `<div class="flex flex-wrap gap-2"><input id="drvEmailIn" type="email" dir="ltr" value="${escapeAttr(defEmail || '')}" placeholder="name@gmail.com" class="flex-1 min-w-[180px] rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold" /><button type="button" onclick="drvLink(document.getElementById('drvEmailIn').value.trim())" class="px-3 py-2 rounded-xl bg-emerald-700 text-white text-xs font-extrabold">ربط الجيميل</button></div>`}
+        <p id="drvMsg" class="text-[11px] font-bold text-slate-700"></p>
+      </div>`;
+    }
+    function drvRefreshSections() {
+      const a = document.getElementById('adminDriveBox'); if (a) a.innerHTML = drvSectionHtml(loadSyncEmail());
+      const m = document.getElementById('drvMsg'); if (m && !a) { const box = m.closest('.rounded-xl'); if (box) box.outerHTML = drvSectionHtml(''); }
+      setDrvBadge();
+    }
+    async function drvLink(email) {
+      if (!window.FIREBASE_CONFIG) { showAlertModal('Google Drive', 'الربط بيشتغل على رابط التطبيق الحقيقي بس، مش بالمعاينة.'); return false; }
+      const msg = t => { const m = document.getElementById('drvMsg'); if (m) m.textContent = t; };
+      if (email) localStorage.setItem(drvKey('hint'), email);
+      try {
+        await new Promise((res, rej) => {
+          if (!(window.google && google.accounts && google.accounts.oauth2)) { rej(new Error('gis')); return; }
+          google.accounts.oauth2.initTokenClient({
+            client_id: GOOGLE_CLIENT_ID, scope: DRIVE_SCOPE, prompt: 'consent', hint: email || undefined,
+            callback: r => { if (!r || r.error) { rej(new Error((r && r.error) || 'denied')); return; } DRV.tok = r.access_token; DRV.exp = Date.now() + (Number(r.expires_in) || 3600) * 1000; res(); },
+            error_callback: e => rej(new Error((e && e.type) || 'popup'))
+          }).requestAccessToken();
+        });
+      } catch (e) {
+        showAlertModal('Google Drive', String(e.message) === 'gis' ? 'ما قدرنا نفتح تسجيل دخول جوجل. تأكد إنك متصل بالنت وجرّب كمان مرة.' : 'ما تم الربط. لازم تختار الجيميل وتكبس «سماح» (Allow).');
+        return false;
+      }
+      let em = email;
+      try { const ab = await gapi('about?fields=user(emailAddress)'); em = (ab.user && ab.user.emailAddress) || email; } catch (e) {}
+      localStorage.setItem(drvKey('email'), em); localStorage.setItem(drvKey('tok'), JSON.stringify({ t: DRV.tok, exp: DRV.exp }));
+      const s = loadSession() || {};
+      if (DB && s.role !== 'admin') { try { await TOL(DB.doc('drv/' + await H(s.inspectorName)).set({ l: 1, n: s.inspectorName })); } catch (e) {} }
+      msg('⏳ جاري استرجاع بياناتك من الدرايف...');
+      let added = 0; try { added = await drvRestore(); } catch (e) { console.error(e); }
+      drvRefreshSections();
+      showAlertModal('☁️ تم ربط Google Drive', `انربط ${em}.` + (added ? ` ورجعنا ${added} سجل كانوا محفوظين على الدرايف.` : '') + ' من هلأ كل شغلك بينحفظ عليه لحاله.');
+      driveSync();
+      return true;
+    }
+    function drvUnlink() {
+      ['email', 'tok', 'pics', 'months', 'folders', 'last'].forEach(k => localStorage.removeItem(drvKey(k)));
+      DRV.tok = null; drvRefreshSections();
+    }
+    async function drvRestore() {
+      const files = await drvFind(drvQ({ dx: 'data' }));
+      const st = loadState(); let added = 0; const mm = drvMap('months');
+      for (const f of files) {
+        let j; try { const r = await gapi('files/' + f.id + '?alt=media', { raw: true }); j = await r.json(); } catch (e) { continue; }
+        if (!j || !j.mk) continue; const ms = ensureMonthState(st, j.mk);
+        ['batches', 'samples', 'inspections'].forEach(k => (j[k] || []).forEach(rec => { if (rec && rec.id && !ms[k].some(x => x.id === rec.id)) { ms[k].push(rec); added++; } }));
+        if (!mm[j.mk]) mm[j.mk] = { id: f.id, h: '' };
+      }
+      drvSetMap('months', mm);
+      if (added) { saveState(st); if (typeof refreshAllViews === 'function') refreshAllViews(); }
+      const pics = drvMap('pics'); (await drvFind(drvQ({ dx: 'pic' }))).forEach(f => { if (f.appProperties && f.appProperties.pid) pics[f.appProperties.pid] = f.id; }); drvSetMap('pics', pics);
+      return added;
+    }
+    async function driveSync() {
+      if (DRV.busy || !drvLinked() || !navigator.onLine) { setDrvBadge(); return; }
+      if (!drvLoadTok()) { DRV.need = true; setDrvBadge(); return; }
+      DRV.busy = true; setDrvBadge();
+      const admin = (loadSession() || {}).role === 'admin', newDrv = {}, delivered = [];
+      try {
+        const st = loadState(), root = await drvFolder('DURACOM', null, { dx: 'root' });
+        const mm = drvMap('months'), pics = drvMap('pics');
+        for (const [mk, m] of Object.entries(st.months || {})) {
+          if (!/^\d{4}-\d{2}$/.test(mk)) continue;
+          const recs = (m.batches || []).length + (m.samples || []).length + (m.inspections || []).length; if (!recs && !mm[mk]) continue;
+          const fld = await drvFolder(`${mk} (${monthLabel(mk)})`, root, { dx: 'month', mk });
+          const json = JSON.stringify({ v: 1, mk, batches: m.batches || [], samples: m.samples || [], inspections: m.inspections || [] });
+          const h = await H(json);
+          if (!mm[mk] || mm[mk].h !== h) {
+            let f; try { f = await drvUpload({ name: `DURACOM-بيانات-${mk}.json`, parents: [fld], mimeType: 'application/json', appProperties: { dx: 'data', mk } }, new Blob([json], { type: 'application/json' }), mm[mk] && mm[mk].id); }
+            catch (e) { if (mm[mk] && mm[mk].id) f = await drvUpload({ name: `DURACOM-بيانات-${mk}.json`, parents: [fld], mimeType: 'application/json', appProperties: { dx: 'data', mk } }, new Blob([json], { type: 'application/json' })); else throw e; }
+            mm[mk] = { id: (f && f.id) || mm[mk].id, h }; drvSetMap('months', mm);
+          }
+          const recsWithPics = (m.inspections || []).concat((m.samples || []).filter(x => x.draft).map(x => x.draft));
+          for (const ins of recsWithPics) {
+            const atts = (ins.attachments || []).filter(a => a.id);
+            for (let k = 0; k < atts.length; k++) {
+              const a = atts[k]; if (pics[a.id]) continue;
+              const d = await getPhoto(a.id); if (!d) continue;
+              const blob = dataUrlToBlob(d), ext = blob.type.includes('mp4') ? 'mp4' : blob.type.includes('webm') ? 'webm' : 'jpg';
+              const nm = ['DURACOM', ins.inspectionType, ins.lookupNumber, ins.inspectorName].map(drvClean).filter(Boolean).join('_') + `_${a.kind === 'video' ? 'فيديو' : 'صورة'}${k + 1}.${ext}`;
+              const f = await drvUpload({ name: nm, parents: [fld], appProperties: { dx: 'pic', pid: a.id, mk } }, blob);
+              pics[a.id] = f.id; drvSetMap('pics', pics);
+              if (admin) { try { await gapi('files/' + f.id + '/permissions', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ role: 'reader', type: 'anyone' }) }); } catch (e) {} newDrv[a.id] = f.id; }
+              delivered.push([a.id, ins.inspectorName]);
+            }
+          }
+        }
+        if (admin && Object.keys(newDrv).length) {
+          const s2 = loadState(); let ch = false;
+          Object.values(s2.months || {}).forEach(m => (m.inspections || []).concat((m.samples || []).filter(x => x.draft).map(x => x.draft)).forEach(i => (i.attachments || []).forEach(a => { if (a.id && newDrv[a.id] && a.drv !== newDrv[a.id]) { a.drv = newDrv[a.id]; ch = true; } })));
+          if (ch) { saveState(s2); await syncPush(s2); }
+        }
+        for (const [pid, who] of delivered) await drvMarkDelivered(pid, who);
+        localStorage.setItem(drvKey('last'), String(Date.now()));
+      } catch (e) { console.error('driveSync', e); if (String(e.message) === 'auth') DRV.need = true; }
+      DRV.busy = false; setDrvBadge();
+    }
+    async function drvCleanup(t) {
+      if (!drvLinked() || !drvLoadTok()) { if (drvLinked()) throw new Error('auth'); return; }
+      const pics = drvMap('pics');
+      for (const a of t.atts) {
+        let fid = pics[a.id] || a.drv;
+        if (!fid) { const f = (await drvFind(drvQ({ dx: 'pic', pid: a.id })))[0]; fid = f && f.id; }
+        if (fid) { await gapi('files/' + fid, { method: 'DELETE', ok404: true }); delete pics[a.id]; }
+      }
+      drvSetMap('pics', pics);
+      if (t.what === 'all') {
+        const mm = drvMap('months'), fc = drvMap('folders');
+        for (const mk of t.keys) {
+          const fs = await drvFind(drvQ({ dx: 'month', mk }) + " and mimeType='application/vnd.google-apps.folder'");
+          for (const f of fs) await gapi('files/' + f.id, { method: 'DELETE', ok404: true });
+          const ds = await drvFind(drvQ({ dx: 'data', mk })); for (const f of ds) await gapi('files/' + f.id, { method: 'DELETE', ok404: true });
+          delete mm[mk]; delete fc[JSON.stringify({ dx: 'month', mk })];
+        }
+        drvSetMap('months', mm); drvSetMap('folders', fc);
+      }
+    }
+    // تشغيل تلقائي: بعد كل حفظ، كل 3 دقايق، ولما يرجع النت. ولما يكبس «إرسال وحفظ» بنجدد الصلاحية إذا خلصت.
+    let DRV_T = null;
+    function driveSyncSoon() { clearTimeout(DRV_T); DRV_T = setTimeout(driveSync, 8000); }
+    setInterval(() => { if (loadSession()) driveSync(); }, 180000);
+    window.addEventListener('online', () => driveSyncSoon());
+    document.addEventListener('click', e => {
+      const b = e.target.closest && e.target.closest('button'); if (!b) return;
+      const oc = b.getAttribute('onclick') || '';
+      if (/saveInspectionForm|saveDraftForm/.test(oc) && drvLinked() && !drvLoadTok() && navigator.onLine) drvGetToken('').then(() => driveSyncSoon()).catch(() => {});
+    }, true);
     async function idbDel(k) { const d = await IDB; if (!d) return; return new Promise(r => { const tx = d.transaction('p', 'readwrite'); tx.objectStore('p').delete(k); tx.oncomplete = () => r(); tx.onerror = () => r(); }); }
     // ===== توفير المساحة: حذف صور/بيانات حسب السنة والشهر =====
     function cleanupSectionHtml() {
@@ -3060,8 +3303,10 @@
     async function cleanupRun() {
       const t = window.CLEANUP_T; if (!t) return;
       const btn = document.getElementById('cleanupGo'); btn.disabled = true;
+      if (drvLinked() && !drvLoadTok()) { try { await drvGetToken(''); } catch (e) {} }
       let done = 0, failed = 0;
       for (const a of t.atts) { btn.textContent = `⏳ ${done + 1}/${t.atts.length}`; try { await deletePicEverywhere(a.id); done++; } catch (e) { failed++; } }
+      let drvFail = false; try { await drvCleanup(t); } catch (e) { drvFail = drvLinked() ? true : false; }
       const st = loadState();
       if (t.what === 'all') t.keys.forEach(k => { delete st.months[k]; });
       else {
@@ -3073,7 +3318,7 @@
       saveState(st); await syncPush(st);
       if (typeof refreshAllViews === 'function') refreshAllViews();
       window.CLEANUP_T = null;
-      showAlertModal('تم الحذف', `${t.what === 'all' ? 'انحذفت كل بيانات ' : 'انحذفت صور وفيديوهات '}${t.label}. (${done} ملف${failed ? `، وفشل ${failed}، جرّب كمان مرة` : ''})`);
+      showAlertModal('تم الحذف', `${t.what === 'all' ? 'انحذفت كل بيانات ' : 'انحذفت صور وفيديوهات '}${t.label}. (${done} ملف${failed ? `، وفشل ${failed}، جرّب كمان مرة` : ''})${drvLinked() ? (drvFail ? '\n⚠️ ما قدرنا نحذفها من Google Drive هلأ، جرّب كمان مرة وإنت متصل.' : '\n☁️ وانحذفت كمان من Google Drive.') : ''}`);
     }
     async function idbGet(k) { const d = await IDB; if (!d) return null; return new Promise(r => { const q = d.transaction('p').objectStore('p').get(k); q.onsuccess = () => r(q.result || null); q.onerror = () => r(null); }); }
     async function idbSet(k, v) { const d = await IDB; if (!d) return; return new Promise(r => { const tx = d.transaction('p', 'readwrite'); tx.objectStore('p').put(v, k); tx.oncomplete = () => r(); tx.onerror = () => r(); }); }
@@ -3112,6 +3357,7 @@
         else if (x.n) { const parts = await Promise.all(Array.from({ length: x.n }, (_, i) => TOL(DB.doc('pics/' + id + '_c' + i).get()).then(s2 => (s2.data() || {}).d || ''))); if (parts.every(Boolean)) d = parts.join(''); }
         if (d) { await idbSet(id, d); return d; }
       } catch (e) {}
+      try { d = await drvGetPic(id); if (d) { await idbSet(id, d); return d; } } catch (e) {}
       return null;
     }
     function openPhotoViewer(src) {
@@ -3144,13 +3390,16 @@
     }
     function fillPhotoThumbs(root) {
       (root || document).querySelectorAll('video[data-vid]:not([data-filled])').forEach(async vd => {
-        vd.dataset.filled = '1'; const d = await getPhoto(vd.dataset.vid); if (!d) return;
+        vd.dataset.filled = '1'; const d = await getPhoto(vd.dataset.vid);
+        if (!d) { if (vd.dataset.drv) { const a = document.createElement('a'); a.href = 'https://drive.google.com/file/d/' + vd.dataset.drv + '/view'; a.target = '_blank'; a.rel = 'noopener'; a.className = 'flex items-center justify-center w-full h-full min-h-16 bg-black text-white text-xs font-extrabold rounded-lg'; a.textContent = '▶️ فتح الفيديو'; vd.replaceWith(a); } return; }
         const url = dataUrlToBlobUrl(d); vd.src = url + '#t=0.1';
         if (!vd.controls) { vd.parentElement.onclick = () => openVideoViewer(url); vd.parentElement.classList.add('cursor-pointer'); }
       });
       (root || document).querySelectorAll('img[data-pid]:not([data-filled])').forEach(async im => {
         im.dataset.filled = '1'; const d = await getPhoto(im.dataset.pid);
-        if (d) { im.src = d; im.onclick = () => openPhotoViewer(d); im.classList.add('cursor-zoom-in'); } else { im.alt = 'الصورة غير متوفرة بعد'; }
+        if (d) { im.src = d; im.onclick = () => openPhotoViewer(d); im.classList.add('cursor-zoom-in'); }
+        else if (im.dataset.drv) { const u = 'https://drive.google.com/thumbnail?id=' + im.dataset.drv + '&sz=w1600'; im.src = u; im.onclick = () => openPhotoViewer(u); im.classList.add('cursor-zoom-in'); }
+        else { im.alt = 'الصورة غير متوفرة بعد'; }
       });
     }
     async function handleAttachmentsChange(event) {
@@ -3533,7 +3782,7 @@
       if (ins.adminEdit) h += row('✏️ ملاحظة', 'تم التعديل عليها من قبل الإدارة (' + ins.adminEdit.at + ')');
       if (ins.missingItems && ins.missingItems.length) h += row('⚠️ ناقص', ins.missingItems.join('، '));
       const at = ins.attachments || [];
-      h += `<div class="pt-2 font-extrabold">الصور (${at.length})</div><div class="grid grid-cols-2 gap-2">` + at.map(a => a.id ? `<div>${a.kind === 'video' ? `<video data-vid="${escapeAttr(a.id)}" controls playsinline preload="metadata" class="w-full rounded-lg border bg-black min-h-16"></video>` : `<img data-pid="${escapeAttr(a.id)}" alt="جاري التحميل..." class="w-full rounded-lg border bg-slate-100 min-h-16" />`}</div>` : `<span class="text-[11px]">${escapeHtml(a.name)} ${a.removed ? '(🗑️ انحذفت لتوفير المساحة)' : '(غير محفوظة)'}</span>`).join('') + '</div>';
+      h += `<div class="pt-2 font-extrabold">الصور (${at.length})</div><div class="grid grid-cols-2 gap-2">` + at.map(a => a.id ? `<div>${a.kind === 'video' ? `<video data-vid="${escapeAttr(a.id)}" data-drv="${escapeAttr(a.drv || '')}" controls playsinline preload="metadata" class="w-full rounded-lg border bg-black min-h-16"></video>` : `<img data-pid="${escapeAttr(a.id)}" data-drv="${escapeAttr(a.drv || '')}" alt="جاري التحميل..." class="w-full rounded-lg border bg-slate-100 min-h-16" />`}</div>` : `<span class="text-[11px]">${escapeHtml(a.name)} ${a.removed ? '(🗑️ انحذفت لتوفير المساحة)' : '(غير محفوظة)'}</span>`).join('') + '</div>';
       openBox('تفاصيل الفحص', h);
       fillPhotoThumbs(document.getElementById('customModalBody'));
     }
@@ -3887,7 +4136,7 @@
     const DEFAULT_PASSWORD = '123456';
     const DEFAULT_PASSWORDS = new Proxy({}, { get: () => DEFAULT_PASSWORD });
     const empEmailKey = n => 'diracom_emp_email_v1:' + n;
-    function bootLoggedInApp(s) { if (window.LAST_RECS_SNAP && !window.LAST_RECS_SNAP.empty && window.applyRecsSnap) window.applyRecsSnap(window.LAST_RECS_SNAP); bootLoggedInAppBase(s); ensureEmpEmail(s); }
+    function bootLoggedInApp(s) { if (window.LAST_RECS_SNAP && !window.LAST_RECS_SNAP.empty && window.applyRecsSnap) window.applyRecsSnap(window.LAST_RECS_SNAP); bootLoggedInAppBase(s); ensureEmpEmail(s); setDrvBadge(); setTimeout(driveSync, 3000); }
     async function ensureEmpEmail(sess) {
       if (!sess || sess.role !== 'employee') return;
       let em = localStorage.getItem(empEmailKey(sess.inspectorName)) || '';
@@ -3906,6 +4155,7 @@
       const sess = loadSession(), em = (document.getElementById('empEmailIn')?.value || '').trim().toLowerCase();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { document.getElementById('empEmailMsg').textContent = 'أدخل إيميل صحيح.'; return; }
       localStorage.setItem(empEmailKey(sess.inspectorName), em);
+      drvLink(em);
       if (DB) { try { await TO(DB.doc('emails/' + await H(sess.inspectorName)).set({ n: sess.inspectorName, e: em })); } catch (e) {} }
       closeCustomModal();
       const el = document.getElementById('headerSessionSub'); if (el && !el.textContent.includes('📧')) el.textContent += ' • 📧 ' + em;
