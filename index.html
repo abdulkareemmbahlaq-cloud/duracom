@@ -576,11 +576,11 @@
         <!-- التفاصيل الإضافية الخاصة بالأعطال المكررة -->
         <div id="repeatFaultExtraDetailsBox" class="hidden border border-indigo-200 rounded-xl p-2.5 bg-indigo-50/40 space-y-2">
           <button type="button" onclick="toggleRepeatExtraDetailsCard()" class="w-full flex items-center justify-between text-xs font-extrabold text-indigo-950">
-            <span>📋 التفاصيل الإضافية (تبرير المقاول Issue Summary وتاريخ الفتح والإغلاق)</span>
+            <span>📋 التفاصيل الإضافية (كل بيانات الرقم بالملف، رقم الصندوق، وتاريخ الفتح والإغلاق)</span>
             <span id="repeatExtraToggleLabel" class="px-2 py-0.5 rounded-md bg-white border border-indigo-300 text-[11px]">إظهار</span>
           </button>
           <div id="repeatExtraDetailsBody" class="hidden space-y-2 pt-2 border-t border-indigo-200">
-            <div>
+            <div class="hidden">
               <label for="repeatContractorJustificationInput" class="block text-[11px] font-bold text-slate-700 mb-1">تبرير الشركة الفنية / المقاول (Issue Summary)</label>
               <textarea id="repeatContractorJustificationInput" rows="3" placeholder="تبرير المقاول المستخرج من الملف (Issue Summary)..." class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-900"></textarea>
             </div>
@@ -1382,11 +1382,12 @@
       const issueKey = K(['issue summary', 'issuesummary', 'رد الفني', 'تبرير المقاول']);
       const openKey = K(['actual open date', 'actualopendate', 'open date', 'تاريخ الفتح']);
       const closeKey = K(['actual close date', 'actualclosedate', 'close date', 'تاريخ الاغلاق', 'تاريخ الإغلاق']);
+      const respKey = K(['رد الشركة الفنية', 'رد الشركه الفنيه', 'رد الشركة']);
       if (subKey && subKey === serviceNumKey) subKey = null;
       if (phoneKey && phoneKey === serviceNumKey) phoneKey = null;
       const isam = isIsamFilterType(meta.inspectionType);
       const g = (r, k) => (k ? cleanCell(r[k]) : '');
-      const entryOf = r => ({ issue: g(r, issueKey), open: g(r, openKey), close: g(r, closeKey) });
+      const entryOf = r => ({ issue: g(r, issueKey), open: g(r, openKey), close: g(r, closeKey), box: g(r, boxKey) });
       const groups = [];
       let cur = null;
       rows.forEach((row, idx) => {
@@ -1405,7 +1406,7 @@
       });
       return groups.map((grp, i) => {
         const m = grp.mergedRow;
-        const entries = grp.rows.map(entryOf).filter(e => e.issue || e.open || e.close);
+        const entries = grp.rows.map(entryOf).filter(e => e.issue || e.open || e.close || e.box);
         const first = entries[0] || { issue: '', open: '', close: '' };
         return {
           id: `smp_${Date.now()}_${i}_${Math.random().toString(36).slice(2, 6)}`,
@@ -1427,7 +1428,8 @@
             techReply: first.issue,
             actualOpenDate: first.open,
             actualCloseDate: first.close,
-            faultEntries: entries
+            faultEntries: entries,
+            companyResponse: g(m, respKey)
           }
         };
       });
@@ -3197,7 +3199,15 @@
       const t = normalizeInspectionTypeName(a.inspectionType);
       const rep = isRepeatFaultType(t), ext = isInternalExtensionFaultType(t);
       if (!rep && !ext) return;
-      const es = (a.sample && a.sample.extraDetails && a.sample.extraDetails.faultEntries) || [];
+      let es = (a.sample && a.sample.extraDetails && a.sample.extraDetails.faultEntries) || [];
+      const sBox = (a.sample && a.sample.extraDetails && a.sample.extraDetails.boxName) || '';
+      if (rep) {
+        if (!es.length && sBox) es = [{ box: sBox }];
+        if (!es.length) return;
+        const fr = (l, v) => `<div class="flex justify-between gap-3 border-b border-slate-100 py-0.5"><span class="text-slate-500">${l}</span><span class="font-extrabold text-right">${escapeHtml(v || '—')}</span></div>`;
+        document.getElementById('repeatExtraDetailsBody').insertAdjacentHTML('afterbegin', `<div id="faultEntriesBox" class="rounded-xl border border-slate-300 bg-white p-2.5 space-y-2 text-[11px] font-semibold"><div class="text-xs font-extrabold text-blue-950">📎 كل البيانات المرتبطة بنفس الرقم في الملف (${es.length})</div>${es.map((e, i) => `<div class="rounded-lg bg-slate-50 border border-slate-200 p-2"><div class="font-extrabold text-slate-800 mb-0.5">السطر ${i + 1}</div>${fr('رقم الصندوق (Box Name)', e.box || sBox)}${fr('Issue Summary', e.issue)}${fr('تاريخ الفتح (Actual Open Date)', e.open)}${fr('تاريخ الإغلاق (Actual Close Date)', e.close)}</div>`).join('')}</div>`);
+        return;
+      }
       if (es.length < 2) return;
       const anchor = document.getElementById(rep ? 'repeatFaultExtraDetailsBox' : 'extFaultExtraDetailsBox'); if (!anchor) return;
       const f = (l, v) => `<div class="flex justify-between gap-3 border-b border-slate-100 py-0.5"><span class="text-slate-500">${l}</span><span class="font-extrabold text-right">${escapeHtml(v || '—')}</span></div>`;
