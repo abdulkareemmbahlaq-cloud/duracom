@@ -51,18 +51,19 @@
       border: 1px solid #E2E8F0;
       border-radius: 14px;
     }
-  .hidden{display:none!important}</style>
+  .hidden{display:none!important}
+  .nav-scroll{scrollbar-width:none}.nav-scroll::-webkit-scrollbar{display:none}</style>
 </head>
 <body class="min-h-screen antialiased selection:bg-blue-900 selection:text-white">
   <!-- شاشة الإشعارات والتنبيهات المخصصة (بديل alert / confirm) -->
   <div id="customModalBackdrop" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="w-full max-w-md rounded-2xl bg-white border border-slate-200 shadow-2xl p-5 space-y-4">
-      <div class="flex items-start justify-between gap-3">
+    <div class="w-full max-w-md rounded-2xl bg-white border border-slate-200 shadow-2xl p-5 space-y-4 max-h-[90vh] flex flex-col">
+      <div class="flex items-start justify-between gap-3 shrink-0">
         <h3 id="customModalTitle" class="text-base font-extrabold text-slate-900">تنبيه</h3>
         <button type="button" onclick="closeCustomModal()" class="text-slate-400 hover:text-slate-700 font-bold text-lg leading-none">✕</button>
       </div>
-      <div id="customModalBody" class="text-xs sm:text-sm font-semibold text-slate-700 leading-relaxed space-y-2"></div>
-      <div id="customModalActions" class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-100"></div>
+      <div id="customModalBody" class="text-xs sm:text-sm font-semibold text-slate-700 leading-relaxed space-y-2 overflow-y-auto min-h-0 flex-1 -mx-1 px-1"></div>
+      <div id="customModalActions" class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-100 shrink-0"></div>
     </div>
   </div>
   <!-- محرر الصور: رسم + كتابة -->
@@ -112,7 +113,7 @@
   </div>
   <!-- نافذة الإعدادات والمزامنة وإدارة الموظفين (لحساب ديركوم) -->
   <div id="adminSyncModal" class="hidden fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-    <div class="w-full max-w-2xl rounded-2xl bg-white border border-slate-200 shadow-2xl p-4 sm:p-6 space-y-5 my-auto max-h-[92vh] overflow-y-auto">
+    <div class="w-full max-w-2xl rounded-2xl bg-white border border-slate-200 shadow-2xl p-4 sm:p-6 pb-0 sm:pb-0 space-y-5 my-auto max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-slate-200 pb-3">
         <div>
           <h2 class="text-base sm:text-lg font-extrabold text-blue-950">⚙️ الإعدادات والمزامنة وإدارة الحسابات (ديركوم)</h2>
@@ -136,7 +137,6 @@
         <label for="diracomNewPassInput" class="block text-xs font-extrabold text-slate-900">🔐 تغيير كلمة سر الحساب الرئيسي «ديركوم»</label>
         <div class="flex flex-col sm:flex-row gap-2">
           <input id="diracomNewPassInput" type="password" placeholder="كلمة السر الجديدة لحساب ديركوم..." class="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-900" />
-          <button type="button" onclick="updateDiracomPasswordFromModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-extrabold">تحديث كلمة السر</button>
         </div>
       </div>
       <!-- إضافة موظف جديد -->
@@ -153,6 +153,7 @@
         <div class="text-xs font-extrabold text-slate-900">👥 الموظفون وكلمات السر (يتم تعديلها وتصفيرها من داخل التطبيق فقط)</div>
         <div id="employeesManagementList" class="space-y-2"></div>
       </div>
+      <div id="adminSettingsFooter" class="sticky bottom-0 -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 bg-white border-t border-slate-200 shadow-[0_-6px_12px_-8px_rgba(0,0,0,0.15)]"></div>
     </div>
   </div>
   <!-- شاشة تسجيل الدخول المبدئية -->
@@ -187,7 +188,7 @@
   <!-- التطبيق الرئيسي -->
   <div id="appShell" class="hidden min-h-screen flex flex-col">
     <!-- الهيدر العلوي -->
-    <header class="sticky top-0 z-30 bg-blue-950 text-white shadow-md">
+    <header class="relative sm:sticky top-0 z-30 bg-blue-950 text-white shadow-md">
       <div class="max-w-6xl mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2.5 min-w-0">
           <div class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center font-extrabold text-base shrink-0">D</div>
@@ -196,7 +197,7 @@
               <span class="font-extrabold text-sm sm:text-base tracking-tight">DURACOM</span>
               <span id="headerCompletionBadge" class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-300/40 text-emerald-200 text-[11px] font-extrabold">منفّذ 0 / 0</span>
             </div>
-            <p id="headerSessionSub" class="text-[11px] text-blue-200 font-semibold truncate"></p>
+            <p id="headerSessionSub" class="text-[11px] text-blue-200 font-semibold sm:truncate"></p>
           </div>
         </div>
         <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
@@ -214,30 +215,30 @@
       </div>
       <!-- شريط التنقل لحساب «ديركوم» -->
       <nav id="adminNavBar" class="hidden bg-blue-900/95 border-t border-blue-800">
-        <div class="max-w-6xl mx-auto px-3 sm:px-5 py-1.5 flex flex-wrap items-center gap-1.5">
-          <button type="button" data-nav="home" onclick="switchTab('home')" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-extrabold transition">الرئيسية</button>
-          <button type="button" data-nav="inspection-search" onclick="switchTab('inspection-search')" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-extrabold transition">البحث حسب الفحص</button>
-          <button type="button" data-nav="upload" onclick="switchTab('upload')" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-extrabold transition">إدخال العينات</button>
-<button type="button" data-nav="summary" onclick="switchTab('summary')" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-extrabold transition">الملخص</button>
-          <button type="button" data-nav="financial" onclick="switchTab('financial')" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-extrabold transition">التقرير المالي</button>
+        <div class="max-w-6xl mx-auto px-3 sm:px-5 py-1.5 flex flex-nowrap sm:flex-wrap items-center gap-1.5 overflow-x-auto nav-scroll">
+          <button type="button" data-nav="home" onclick="switchTab('home')" class="nav-btn shrink-0 whitespace-nowrap px-3 py-1.5 rounded-xl text-xs font-extrabold transition">الرئيسية</button>
+          <button type="button" data-nav="inspection-search" onclick="switchTab('inspection-search')" class="nav-btn shrink-0 whitespace-nowrap px-3 py-1.5 rounded-xl text-xs font-extrabold transition">البحث حسب الفحص</button>
+          <button type="button" data-nav="upload" onclick="switchTab('upload')" class="nav-btn shrink-0 whitespace-nowrap px-3 py-1.5 rounded-xl text-xs font-extrabold transition">إدخال العينات</button>
+<button type="button" data-nav="summary" onclick="switchTab('summary')" class="nav-btn shrink-0 whitespace-nowrap px-3 py-1.5 rounded-xl text-xs font-extrabold transition">الملخص</button>
+          <button type="button" data-nav="financial" onclick="switchTab('financial')" class="nav-btn shrink-0 whitespace-nowrap px-3 py-1.5 rounded-xl text-xs font-extrabold transition">التقرير المالي</button>
         </div>
       </nav>
       <!-- شريط التنقل للموظفين الميدانيين (صفان واضحان) -->
       <nav id="employeeNavBar" class="hidden bg-blue-900/95 border-t border-blue-800">
         <div class="max-w-6xl mx-auto px-3 sm:px-5 py-1.5 space-y-1.5">
           <!-- الصف العلوي: الرئيسية، الملخص، التقرير المالي -->
-          <div class="flex flex-wrap items-center gap-1.5">
-            <button type="button" data-nav="home" onclick="switchTab('home')" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-extrabold transition">الرئيسية</button>
-            <button type="button" data-nav="upload" onclick="switchTab('upload')" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-extrabold transition">إدخال العينات</button>
-<button type="button" data-nav="summary" onclick="switchTab('summary')" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-extrabold transition">الملخص</button>
-            <button type="button" data-nav="financial" onclick="switchTab('financial')" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-extrabold transition">التقرير المالي</button>
+          <div class="flex flex-nowrap sm:flex-wrap items-center gap-1.5 overflow-x-auto nav-scroll">
+            <button type="button" data-nav="home" onclick="switchTab('home')" class="nav-btn shrink-0 whitespace-nowrap px-3 py-1.5 rounded-xl text-xs font-extrabold transition">الرئيسية</button>
+            <button type="button" data-nav="upload" onclick="switchTab('upload')" class="nav-btn shrink-0 whitespace-nowrap px-3 py-1.5 rounded-xl text-xs font-extrabold transition">إدخال العينات</button>
+<button type="button" data-nav="summary" onclick="switchTab('summary')" class="nav-btn shrink-0 whitespace-nowrap px-3 py-1.5 rounded-xl text-xs font-extrabold transition">الملخص</button>
+            <button type="button" data-nav="financial" onclick="switchTab('financial')" class="nav-btn shrink-0 whitespace-nowrap px-3 py-1.5 rounded-xl text-xs font-extrabold transition">التقرير المالي</button>
           </div>
           <!-- الصف السفلي: تركيبات، فحص نظافة فلاتر الأيسامات، الأعطال المكررة، فحوصات أخرى -->
-          <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-blue-800/70">
-            <button type="button" data-nav="field" onclick="switchTab('field')" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-extrabold transition">تركيبات</button>
-            <button type="button" data-nav="isam-filters" onclick="switchTab('isam-filters')" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-extrabold transition">فحص نظافة فلاتر الأيسامات</button>
-            <button type="button" data-nav="repeat-faults" onclick="switchTab('repeat-faults')" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-extrabold transition">الأعطال المكررة</button>
-            <button type="button" data-nav="other" onclick="switchTab('other')" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-extrabold transition">فحوصات أخرى</button>
+          <div class="flex flex-nowrap sm:flex-wrap items-center gap-1.5 pt-1 border-t border-blue-800/70 overflow-x-auto nav-scroll">
+            <button type="button" data-nav="field" onclick="switchTab('field')" class="nav-btn shrink-0 whitespace-nowrap px-3 py-1.5 rounded-xl text-xs font-extrabold transition">تركيبات</button>
+            <button type="button" data-nav="isam-filters" onclick="switchTab('isam-filters')" class="nav-btn shrink-0 whitespace-nowrap px-3 py-1.5 rounded-xl text-xs font-extrabold transition">فحص نظافة فلاتر الأيسامات</button>
+            <button type="button" data-nav="repeat-faults" onclick="switchTab('repeat-faults')" class="nav-btn shrink-0 whitespace-nowrap px-3 py-1.5 rounded-xl text-xs font-extrabold transition">الأعطال المكررة</button>
+            <button type="button" data-nav="other" onclick="switchTab('other')" class="nav-btn shrink-0 whitespace-nowrap px-3 py-1.5 rounded-xl text-xs font-extrabold transition">فحوصات أخرى</button>
           </div>
         </div>
       </nav>
@@ -1083,10 +1084,10 @@
       EMAIL_UI = '';
       const sec = 'rounded-xl border p-3.5 space-y-2';
       document.getElementById('customModalBody').innerHTML = emailSectionHtml() +
-        `<div class="${sec} border-blue-200 bg-blue-50/40 mt-3"><div class="text-xs font-extrabold text-blue-950">🔐 تغيير كلمة السر</div><input id="stOld" type="password" placeholder="كلمة السر الحالية" class="${inp} bg-white" /><input id="stNew" type="password" placeholder="كلمة السر الجديدة" class="${inp} bg-white" /><div class="flex justify-end"><button type="button" onclick="saveMyPassword()" class="px-4 py-2 rounded-xl bg-blue-900 text-white text-xs font-extrabold">تغيير كلمة السر</button></div><p id="stMsg" class="text-xs font-bold text-red-700"></p></div>` +
+        `<div class="${sec} border-blue-200 bg-blue-50/40 mt-3"><div class="text-xs font-extrabold text-blue-950">🔐 تغيير كلمة السر</div><input id="stOld" type="password" placeholder="كلمة السر الحالية" class="${inp} bg-white" /><input id="stNew" type="password" placeholder="كلمة السر الجديدة" class="${inp} bg-white" /><p id="stMsg" class="text-xs font-bold text-red-700"></p></div>` +
         '<div class="mt-3">' + cleanupSectionHtml() + '</div>';
       cleanupFillMonths();
-      document.getElementById('customModalActions').innerHTML = '<button type="button" onclick="closeCustomModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-xs font-extrabold">إغلاق</button>';
+      document.getElementById('customModalActions').innerHTML = settingsFooterHtml('closeCustomModal()');
       document.getElementById('customModalBackdrop').classList.remove('hidden');
     }
     async function saveMyPassword() {
@@ -1155,6 +1156,7 @@
         btn.classList.toggle('text-blue-950', isCurrent);
         btn.classList.toggle('bg-blue-800/70', !isCurrent);
         btn.classList.toggle('text-blue-100', !isCurrent);
+        if (isCurrent && btn.offsetParent && btn.parentElement.scrollWidth > btn.parentElement.clientWidth) { const p = btn.parentElement, br = btn.getBoundingClientRect(), pr = p.getBoundingClientRect(); if (br.left < pr.left || br.right > pr.right) p.scrollLeft += (br.left + br.width / 2) - (pr.left + pr.width / 2); }
       });
       renderActiveTabContent();
     }
@@ -1165,6 +1167,7 @@
       const auth = loadAuthConfig();
       EMAIL_UI = '';
       document.getElementById('adminEmailBox').innerHTML = emailSectionHtml();
+      document.getElementById('adminSettingsFooter').innerHTML = settingsFooterHtml('closeAdminSyncModal()');
       document.getElementById('adminCleanupBox').innerHTML = cleanupSectionHtml(); cleanupFillMonths();
       document.getElementById('diracomNewPassInput').value = '';
       document.getElementById('newEmployeeNameInput').value = '';
@@ -3125,12 +3128,11 @@
       let body;
       if (!cur || EMAIL_UI === 'edit') {
         body = `<div class="flex flex-wrap gap-2"><input id="emailSecIn" type="email" dir="ltr" value="${escapeAttr(cur)}" placeholder="name@gmail.com" class="${inp}" />
-          <button type="button" onclick="emailSave()" class="${btn('bg-emerald-700 text-white')}">${cur ? '💾 حفظ التغيير' : '💾 حفظ الإيميل'}</button>
-          ${cur ? `<button type="button" onclick="EMAIL_UI='';drvRefreshSections()" class="${btn('bg-white border border-slate-300 text-slate-700')}">إلغاء</button>` : ''}</div>
-          <p class="text-[11px] font-semibold text-slate-500">بعد الحفظ بتطلع نافذة جوجل: اختار نفس الجيميل واكبس «سماح».</p>`;
+          ${cur ? `<button type="button" onclick="EMAIL_UI='';drvRefreshSections()" class="${btn('bg-white border border-slate-300 text-slate-700')}">تراجع</button>` : ''}</div>
+          <p class="text-[11px] font-semibold text-slate-500">اكبس «💾 حفظ» تحت، وبعدها بتطلع نافذة جوجل: اختار نفس الجيميل واكبس «سماح».</p>`;
       } else if (EMAIL_UI === 'del') {
-        body = `<div class="rounded-lg bg-red-50 border border-red-200 p-2.5 space-y-2"><p class="text-[11px] font-extrabold text-red-800">متأكد بدك تحذف ${escapeHtml(cur)}؟ الحفظ على الدرايف بيوقف. الملفات اللي انحفظت عليه بتضل عليه.</p>
-          <div class="flex gap-2"><button type="button" onclick="emailRemove()" class="${btn('bg-red-700 text-white')}">نعم، احذف</button><button type="button" onclick="EMAIL_UI='';drvRefreshSections()" class="${btn('bg-white border border-slate-300 text-slate-700')}">لا</button></div></div>`;
+        body = `<div class="rounded-lg bg-red-50 border border-red-200 p-2.5 flex flex-wrap items-center justify-between gap-2"><p class="text-[11px] font-extrabold text-red-800">🗑️ ${escapeHtml(cur)} رح ينحذف لما تكبس «💾 حفظ» تحت. الحفظ على الدرايف بيوقف، والملفات اللي عليه بتضل.</p>
+          <button type="button" onclick="EMAIL_UI='';drvRefreshSections()" class="${btn('bg-white border border-slate-300 text-slate-700')}">تراجع</button></div>`;
       } else {
         body = `<div class="flex flex-wrap items-center gap-2"><div dir="ltr" class="flex-1 min-w-[180px] rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-extrabold text-slate-900">${escapeHtml(cur)}</div>
           <button type="button" onclick="EMAIL_UI='edit';drvRefreshSections()" class="${btn('bg-blue-900 text-white')}">✏️ تغيير</button>
@@ -3144,11 +3146,8 @@
         <p class="text-[11px] font-semibold text-slate-600">${adm ? 'كل شغل كل الموظفين (البيانات والصور والفيديو) بينحفظ على Google Drive تبع هالجيميل.' : 'شغلك (البيانات والصور والفيديو) بينحفظ على Google Drive تبع جيميلك. لو غيّرت جوالك، بتحط نفس الجيميل وبترجع كل بياناتك.'}</p>
         ${body}<p id="emailSecMsg" class="text-[11px] font-bold text-red-700"></p></div>`;
     }
-    function emailSave() {
+    function emailApply(em) {
       const s = loadSession() || {}, adm = s.role === 'admin';
-      const em = (document.getElementById('emailSecIn')?.value || '').trim().toLowerCase();
-      const msg = document.getElementById('emailSecMsg');
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { if (msg) msg.textContent = 'أدخل إيميل صحيح.'; return; }
       const old = myEmail();
       if (old && old !== em && drvLinked()) drvUnlink();
       if (adm) saveSyncEmail(em); else localStorage.setItem(empEmailKey(s.inspectorName), em);
@@ -3158,6 +3157,46 @@
       if (!adm && DB) H(s.inspectorName).then(h => TO(DB.doc('emails/' + h).set({ n: s.inspectorName, e: em }))).catch(() => {});
       if (adm) saveState(loadState(), true);
     }
+    function settingsFooterHtml(closeFn) {
+      return `<div class="w-full space-y-2"><div id="setConfirm"></div>
+        <div class="flex items-center justify-between gap-2"><button type="button" onclick="${closeFn}" class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold">إغلاق</button>
+        <button type="button" onclick="settingsSave()" class="px-6 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-extrabold">💾 حفظ</button></div>
+        <p id="setMsg" class="text-[11px] font-extrabold text-red-700 text-right"></p></div>`;
+    }
+    function settingsChanges() {
+      const s = loadSession() || {}, adm = s.role === 'admin', ch = [], cur = myEmail();
+      if (EMAIL_UI === 'del' && cur) ch.push({ k: 'emailDel', t: `حذف إيميل المزامنة (${cur})` });
+      else { const inp = document.getElementById('emailSecIn'); if (inp) { const v = inp.value.trim().toLowerCase(); if (v && v !== cur) ch.push({ k: 'email', v, t: cur ? `تغيير إيميل المزامنة إلى ${v}` : `حفظ إيميل المزامنة ${v}` }); } }
+      if (adm) { const p = document.getElementById('diracomNewPassInput'); if (p && p.value.trim()) ch.push({ k: 'pwA', t: 'تغيير كلمة سر حساب «ديركوم»' }); }
+      else { const o = document.getElementById('stOld'), n = document.getElementById('stNew'); if ((o && o.value.trim()) || (n && n.value.trim())) ch.push({ k: 'pwE', t: 'تغيير كلمة السر' }); }
+      return ch;
+    }
+    function setMsg(t, ok) { const m = document.getElementById('setMsg'); if (m) { m.className = 'text-[11px] font-extrabold text-right ' + (ok ? 'text-emerald-700' : 'text-red-700'); m.textContent = t; } }
+    function settingsSave() {
+      const ch = settingsChanges(), box = document.getElementById('setConfirm'); setMsg('');
+      if (!ch.length) { setMsg('ما في تعديلات للحفظ.'); return; }
+      const e = ch.find(c => c.k === 'email'); if (e && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e.v)) { setMsg('أدخل إيميل صحيح.'); return; }
+      const pe = ch.find(c => c.k === 'pwE'); if (pe && (!document.getElementById('stOld').value.trim() || !document.getElementById('stNew').value.trim())) { setMsg('لتغيير كلمة السر عبّي الحقلين: الحالية والجديدة.'); return; }
+      box.innerHTML = `<div class="rounded-xl border border-amber-300 bg-amber-50 p-3 space-y-2 text-right"><p class="text-xs font-extrabold text-amber-900">هل أنت متأكد من التعديلات اللي عملتها؟</p>
+        <ul class="text-[11px] font-bold text-slate-700 list-disc pr-5 space-y-0.5">${ch.map(c => `<li>${escapeHtml(c.t)}</li>`).join('')}</ul>
+        <div class="flex gap-2 justify-end"><button type="button" onclick="document.getElementById('setConfirm').innerHTML=''" class="px-4 py-2 rounded-xl bg-white border border-slate-300 text-slate-700 text-xs font-extrabold">لا</button><button type="button" onclick="settingsApply()" class="px-4 py-2 rounded-xl bg-emerald-700 text-white text-xs font-extrabold">نعم، احفظ</button></div></div>`;
+    }
+    async function settingsApply() {
+      const ch = settingsChanges(); document.getElementById('setConfirm').innerHTML = '';
+      const s = loadSession() || {}, done = [];
+      const em = ch.find(c => c.k === 'email');
+      if (em) { emailApply(em.v); done.push('الإيميل'); } else if (ch.find(c => c.k === 'emailDel')) { emailRemove(); done.push('حذف الإيميل'); }
+      if (ch.find(c => c.k === 'pwA')) {
+        const inp = document.getElementById('diracomNewPassInput'), a = loadAuthConfig();
+        a.diracomPassword = await H('ديركوم:' + inp.value.trim()); saveAuthConfig(a); inp.value = ''; done.push('كلمة السر');
+      }
+      if (ch.find(c => c.k === 'pwE')) {
+        const o = document.getElementById('stOld'), n = document.getElementById('stNew'), a = loadAuthConfig();
+        if (await H(s.inspectorName + ':' + o.value.trim()) !== a.employeePasswords[s.inspectorName]) { setMsg('كلمة السر الحالية غير صحيحة، وما تغيّرت.' + (done.length ? ' (انحفظ: ' + done.join('، ') + ')' : '')); return; }
+        a.employeePasswords[s.inspectorName] = await H(s.inspectorName + ':' + n.value.trim()); saveAuthConfig(a); o.value = ''; n.value = ''; done.push('كلمة السر');
+      }
+      setMsg('✅ انحفظت التعديلات: ' + done.join('، ') + '.', true);
+    }
     function emailRemove() {
       const s = loadSession() || {}, adm = s.role === 'admin';
       drvUnlink();
@@ -3166,8 +3205,13 @@
       EMAIL_UI = ''; drvRefreshSections();
       if (adm) saveState(loadState(), true);
     }
+    function drvNotify(ok, text) {
+      const sec = document.getElementById('emailSec'), m = document.getElementById('emailSecMsg');
+      if (sec && m && sec.offsetParent !== null) { m.className = 'text-[11px] font-bold ' + (ok ? 'text-emerald-700' : 'text-red-700'); m.textContent = (ok ? '☁️ ' : '⚠️ ') + text; }
+      else showAlertModal(ok ? '☁️ تم ربط Google Drive' : 'Google Drive', text);
+    }
     async function drvLink(email) {
-      if (!window.FIREBASE_CONFIG) { showAlertModal('Google Drive', 'الربط بيشتغل على رابط التطبيق الحقيقي بس، مش بالمعاينة.'); return false; }
+      if (!window.FIREBASE_CONFIG) { drvNotify(false, 'الربط بيشتغل على رابط التطبيق الحقيقي بس، مش بالمعاينة.'); return false; }
       const msg = t => { const m = document.getElementById('drvMsg'); if (m) m.textContent = t; };
       if (email) localStorage.setItem(drvKey('hint'), email);
       try {
@@ -3180,7 +3224,7 @@
           }).requestAccessToken();
         });
       } catch (e) {
-        showAlertModal('Google Drive', String(e.message) === 'gis' ? 'ما قدرنا نفتح تسجيل دخول جوجل. تأكد إنك متصل بالنت وجرّب كمان مرة.' : 'ما تم الربط. لازم تختار الجيميل وتكبس «سماح» (Allow).');
+        drvNotify(false, String(e.message) === 'gis' ? 'ما قدرنا نفتح تسجيل دخول جوجل. تأكد إنك متصل بالنت وجرّب كمان مرة.' : 'ما تم الربط. لازم تختار الجيميل وتكبس «سماح» (Allow).');
         return false;
       }
       let em = email;
@@ -3191,7 +3235,7 @@
       msg('⏳ جاري استرجاع بياناتك من الدرايف...');
       let added = 0; try { added = await drvRestore(); } catch (e) { console.error(e); }
       drvRefreshSections();
-      showAlertModal('☁️ تم ربط Google Drive', `انربط ${em}.` + (added ? ` ورجعنا ${added} سجل كانوا محفوظين على الدرايف.` : '') + ' من هلأ كل شغلك بينحفظ عليه لحاله.');
+      drvNotify(true, `انربط ${em}.` + (added ? ` ورجعنا ${added} سجل كانوا محفوظين على الدرايف.` : '') + ' من هلأ كل شغلك بينحفظ عليه لحاله.');
       driveSync();
       return true;
     }
@@ -3847,7 +3891,7 @@
       const area = document.getElementById('adminSearchResultsArea');
       const ab = document.getElementById('adminAllMonthsBtn'); if (ab) ab.className = 'px-2 py-1 rounded-xl text-[11px] font-extrabold shrink-0 border border-blue-900 ' + (ADMIN_ALL_MONTHS ? 'bg-blue-900 text-white' : 'bg-white text-blue-900');
       if (!list.length) { area.innerHTML = '<div class="glass-card p-4 text-xs font-bold text-slate-500">لا توجد نتائج مطابقة' + (ADMIN_ALL_MONTHS ? ' بكل الأشهر' : ' بهالشهر — جرّب «🗓️ كل الأشهر»') + '.</div>'; return; }
-      area.innerHTML = list.slice(0, 100).map(x => `<div class="glass-card p-3.5 flex items-center justify-between gap-3"><div class="space-y-0.5 min-w-0"><div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold ${x.ins ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${x.ins ? (x.ins.missingItems && x.ins.missingItems.length ? 'مدخل — ناقص' : 'مدخل') : 'لم يُدخل بعد'}</span><span class="text-xs sm:text-sm font-extrabold text-slate-900">${escapeHtml(x.num || '—')}</span></div><p class="text-[11px] font-bold text-slate-600">${escapeHtml(x.type)} • ${escapeHtml(x.emp)} • ${escapeHtml(x.prov || '')} • ${escapeHtml(x.con || '')} • ${escapeHtml(x.date || '')}${ADMIN_ALL_MONTHS ? ` • <span class="text-blue-900">شهر ${escapeHtml(monthLabel(x.mk))}</span>` : ''}${x.ins && x.ins.adminEdit ? ' • <span class="text-amber-700">✏️ معدّل من الإدارة</span>' : ''}</p></div><div class="flex flex-wrap gap-1.5 shrink-0">${x.ins ? `<button type="button" onclick="showInspectionDetail('${escapeAttr(x.ins.id)}')" class="px-3 py-2 rounded-xl bg-blue-900 text-white text-xs font-extrabold">التفاصيل</button>` + (x.cur ? `<button type="button" onclick="openExistingInspectionById('${escapeAttr(x.ins.id)}')" class="px-3 py-2 rounded-xl bg-amber-600 text-white text-xs font-extrabold">تعديل</button><button type="button" onclick="adminDeleteInspection('${escapeAttr(x.ins.id)}')" class="px-3 py-2 rounded-xl bg-red-100 text-red-800 text-xs font-extrabold">حذف الفحص</button>` : '') : (x.cur ? `<button type="button" onclick="openSampleInspectionForm('${escapeAttr(x.s.id)}')" class="px-3 py-2 rounded-xl bg-blue-900 text-white text-xs font-extrabold">فحص</button>` : '')}${x.s && x.cur ? `<button type="button" onclick="adminDeleteSample('${escapeAttr(x.s.id)}')" class="px-3 py-2 rounded-xl bg-red-700 text-white text-xs font-extrabold">حذف العينة</button>` : ''}</div></div>`).join('');
+      area.innerHTML = list.slice(0, 100).map(x => `<div class="glass-card p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"><div class="space-y-0.5 min-w-0"><div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold ${x.ins ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${x.ins ? (x.ins.missingItems && x.ins.missingItems.length ? 'مدخل — ناقص' : 'مدخل') : 'لم يُدخل بعد'}</span><span class="text-xs sm:text-sm font-extrabold text-slate-900">${escapeHtml(x.num || '—')}</span></div><p class="text-[11px] font-bold text-slate-600">${escapeHtml(x.type)} • ${escapeHtml(x.emp)} • ${escapeHtml(x.prov || '')} • ${escapeHtml(x.con || '')} • ${escapeHtml(x.date || '')}${ADMIN_ALL_MONTHS ? ` • <span class="text-blue-900">شهر ${escapeHtml(monthLabel(x.mk))}</span>` : ''}${x.ins && x.ins.adminEdit ? ' • <span class="text-amber-700">✏️ معدّل من الإدارة</span>' : ''}</p></div><div class="flex flex-wrap gap-1.5 sm:shrink-0">${x.ins ? `<button type="button" onclick="showInspectionDetail('${escapeAttr(x.ins.id)}')" class="px-3 py-2 rounded-xl bg-blue-900 text-white text-xs font-extrabold">التفاصيل</button>` + (x.cur ? `<button type="button" onclick="openExistingInspectionById('${escapeAttr(x.ins.id)}')" class="px-3 py-2 rounded-xl bg-amber-600 text-white text-xs font-extrabold">تعديل</button><button type="button" onclick="adminDeleteInspection('${escapeAttr(x.ins.id)}')" class="px-3 py-2 rounded-xl bg-red-100 text-red-800 text-xs font-extrabold">حذف الفحص</button>` : '') : (x.cur ? `<button type="button" onclick="openSampleInspectionForm('${escapeAttr(x.s.id)}')" class="px-3 py-2 rounded-xl bg-blue-900 text-white text-xs font-extrabold">فحص</button>` : '')}${x.s && x.cur ? `<button type="button" onclick="adminDeleteSample('${escapeAttr(x.s.id)}')" class="px-3 py-2 rounded-xl bg-red-700 text-white text-xs font-extrabold">حذف العينة</button>` : ''}</div></div>`).join('');
     }
     function openRemainingForType(typeName) {
       const session = loadSession(); if (!session) return;
