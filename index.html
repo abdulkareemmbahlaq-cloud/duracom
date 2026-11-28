@@ -425,12 +425,11 @@
               <h3 class="text-sm sm:text-base font-extrabold text-blue-950">🔁 الأعطال المكررة</h3>
               <p class="text-[11px] text-slate-500 font-semibold">فحص الأعطال المكررة مع عرض تبرير المقاول (Issue Summary) وتواريخ الفتح والإغلاق وزر الاتصال المباشر</p>
             </div>
-            <input id="repeatSearchInput" type="text" oninput="renderRepeatFaultsTab()" placeholder="ابحث برقم المشترك أو اسم المشترك..." class="w-full sm:w-64 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold" />
+            <div class="flex items-center gap-1.5 w-full sm:w-auto">
+              <input id="repeatSearchInput" type="text" oninput="renderRepeatFaultsTab()" placeholder="ابحث برقم المشترك أو اسم المشترك..." class="flex-1 sm:w-64 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold" />
+              <label title="رفع ملف ردود الشركة الفنية (إكسل)" class="shrink-0 px-2.5 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-600 text-white text-[11px] font-extrabold cursor-pointer whitespace-nowrap">📥 ردود الشركة<input type="file" accept=".xlsx,.xls,.csv" onchange="handleCompanyResponsesFile(event)" class="hidden" /></label>
+            </div>
           </div>
-        </div>
-        <div class="glass-card p-3 flex flex-wrap items-center justify-between gap-2 border border-indigo-200">
-          <div class="text-xs font-extrabold text-indigo-950">📥 ملف ردود الشركة الفنية (إكسل) <span class="block text-[11px] font-semibold text-slate-500">فيه رقم المشترك ورد الشركة الفنية، وبتعبّى الردود تلقائياً بنماذج العينات</span></div>
-          <label class="px-3 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-600 text-white text-xs font-extrabold cursor-pointer">رفع ملف الردود<input type="file" accept=".xlsx,.xls,.csv" onchange="handleCompanyResponsesFile(event)" class="hidden" /></label>
         </div>
         <p id="companyRespFeedback" class="hidden text-xs font-extrabold rounded-xl px-3 py-2 border"></p>
         <button type="button" onclick="startManual('repeat')" class="px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-extrabold">➕ إدخال فحص يدوي</button>
@@ -2683,6 +2682,14 @@
       });
       Object.keys(groupedByType).forEach((tName, idx) => {
         const sheetRows = groupedByType[tName].map(ins => {
+          if (isRepeatFaultType(tName)) {
+            const r = { 'رقم المشترك': ins.lookupNumber, 'اسم الموظف': ins.inspectorName, 'المنطقة': ins.province, 'التاريخ': ins.inspectionDate };
+            getChecklistForInspectionType(ins.inspectionType).forEach(q => { r[q.label] = (ins.checklistAnswers && ins.checklistAnswers[q.key]) || ''; });
+            r['التقييم العام'] = ins.overallCompliance || '';
+            r['رد الشركة الفنية'] = (ins.extraDetails && ins.extraDetails.companyResponse) || '';
+            r['رد الجودة على العطل'] = ins.notes || '';
+            return r;
+          }
           const base = {
             'اسم الموظف': ins.inspectorName,
             'المنطقة': ins.province,
