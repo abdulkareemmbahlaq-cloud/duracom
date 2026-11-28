@@ -188,57 +188,54 @@
   <!-- التطبيق الرئيسي -->
   <div id="appShell" class="hidden min-h-screen flex flex-col">
     <!-- الهيدر العلوي -->
-    <header class="relative sm:sticky top-0 z-30 bg-blue-950 text-white shadow-md">
-      <div class="max-w-6xl mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <div class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center font-extrabold text-base shrink-0">D</div>
+    <header class="sticky top-0 z-30 bg-blue-950 text-white shadow-md">
+      <div class="max-w-6xl mx-auto px-3 sm:px-5 py-1.5 sm:py-2.5 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <div class="w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-white/15 flex items-center justify-center font-extrabold text-sm sm:text-base shrink-0">D</div>
           <div class="min-w-0">
-            <div class="flex items-center gap-2">
-              <span class="font-extrabold text-sm sm:text-base tracking-tight">DURACOM</span>
-              <span id="headerCompletionBadge" class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-300/40 text-emerald-200 text-[11px] font-extrabold">منفّذ 0 / 0</span>
+            <div class="flex items-center gap-1.5">
+              <span class="font-extrabold text-xs sm:text-base tracking-tight">DURACOM</span>
+              <span id="headerCompletionBadge" class="px-1.5 sm:px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-300/40 text-emerald-200 text-[10px] sm:text-[11px] font-extrabold whitespace-nowrap">منفّذ 0 / 0</span>
             </div>
-            <p id="headerSessionSub" class="text-[11px] text-blue-200 font-semibold sm:truncate"></p>
+            <p id="headerSessionSub" class="text-[10px] sm:text-[11px] leading-tight text-blue-200 font-semibold truncate"></p>
+            <p id="headerEmailSub" dir="ltr" class="hidden text-[10px] sm:text-[11px] leading-tight text-blue-200 font-semibold truncate text-right"></p>
           </div>
         </div>
-        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
-          <button type="button" onclick="openExcelExportModal()" class="px-2.5 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-[11px] sm:text-xs font-extrabold transition">
-            📊 تصدير ملخص اكسل
-          </button>
-          <button id="headerAdminSyncBtn" type="button" onclick="openAdminSyncModal()" class="hidden px-2.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-[11px] sm:text-xs font-extrabold transition">
-            ⚙️ المزامنة والحسابات
-          </button>
-          <span id="syncBadge" class="px-2 py-1 rounded-lg bg-white/10 text-[11px] font-bold text-blue-100"></span>
-          <button id="drvBadge" type="button" onclick="drvBadgeClick()" class="hidden px-2 py-1 rounded-lg bg-white/10 text-[11px] font-bold text-blue-100"></button>
-<button type="button" onclick="openSettings()" class="px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-[11px] sm:text-xs font-extrabold transition">⚙️ إعدادات</button>
-<button type="button" onclick="switchAccountSession()" class="px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-[11px] sm:text-xs font-extrabold transition">تسجيل خروج</button>
+        <div class="flex items-center gap-1 sm:gap-2 shrink-0">
+          <button id="headerAdminSyncBtn" type="button" onclick="openAdminSyncModal()" class="hidden px-2 sm:px-2.5 py-1.5 rounded-lg sm:rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-[11px] sm:text-xs font-extrabold transition">⚙️<span class="hidden sm:inline"> المزامنة والحسابات</span></button>
+          <button id="syncBadge" type="button" onclick="drvBadgeClick()" title="المزامنة" class="max-w-[6rem] sm:max-w-none truncate px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[10px] sm:text-[11px] font-bold text-blue-100"></button>
+          <button id="drvBadge" type="button" class="hidden"></button>
+          <button type="button" onclick="openSettings()" title="إعدادات" class="px-2 sm:px-2.5 py-1.5 rounded-lg sm:rounded-xl bg-white/15 hover:bg-white/25 text-white text-[11px] sm:text-xs font-extrabold transition">⚙️<span class="hidden sm:inline"> إعدادات</span></button>
+          <button type="button" onclick="switchAccountSession()" title="تسجيل خروج" class="px-2 sm:px-2.5 py-1.5 rounded-lg sm:rounded-xl bg-white/15 hover:bg-white/25 text-white text-[11px] sm:text-xs font-extrabold transition">🚪<span class="hidden sm:inline"> تسجيل خروج</span></button>
         </div>
       </div>
       <!-- شريط التنقل لحساب «ديركوم» -->
       <nav id="adminNavBar" class="hidden bg-blue-900/95 border-t border-blue-800">
         <div class="max-w-6xl mx-auto px-3 sm:px-5 py-1.5 flex flex-nowrap sm:flex-wrap items-center gap-1.5 overflow-x-auto nav-scroll">
-          <button type="button" data-nav="home" onclick="switchTab('home')" class="nav-btn shrink-0 whitespace-nowrap px-3 py-1.5 rounded-xl text-xs font-extrabold transition">الرئيسية</button>
-          <button type="button" data-nav="inspection-search" onclick="switchTab('inspection-search')" class="nav-btn shrink-0 whitespace-nowrap px-3 py-1.5 rounded-xl text-xs font-extrabold transition">البحث حسب الفحص</button>
-          <button type="button" data-nav="upload" onclick="switchTab('upload')" class="nav-btn shrink-0 whitespace-nowrap px-3 py-1.5 rounded-xl text-xs font-extrabold transition">إدخال العينات</button>
-<button type="button" data-nav="summary" onclick="switchTab('summary')" class="nav-btn shrink-0 whitespace-nowrap px-3 py-1.5 rounded-xl text-xs font-extrabold transition">الملخص</button>
-          <button type="button" data-nav="financial" onclick="switchTab('financial')" class="nav-btn shrink-0 whitespace-nowrap px-3 py-1.5 rounded-xl text-xs font-extrabold transition">التقرير المالي</button>
+          <button type="button" data-nav="home" onclick="switchTab('home')" class="nav-btn shrink-0 whitespace-nowrap px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold transition">الرئيسية</button>
+          <button type="button" data-nav="inspection-search" onclick="switchTab('inspection-search')" class="nav-btn shrink-0 whitespace-nowrap px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold transition">البحث حسب الفحص</button>
+          <button type="button" data-nav="upload" onclick="switchTab('upload')" class="nav-btn shrink-0 whitespace-nowrap px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold transition">إدخال العينات</button>
+          <button type="button" data-nav="summary" onclick="switchTab('summary')" class="nav-btn shrink-0 whitespace-nowrap px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold transition">الملخص</button>
+          <button type="button" data-nav="financial" onclick="switchTab('financial')" class="nav-btn shrink-0 whitespace-nowrap px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold transition">التقرير المالي</button>
+          <button type="button" onclick="openExcelExportFromNav()" class="shrink-0 whitespace-nowrap px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold transition bg-emerald-700 hover:bg-emerald-600 text-white">📊 تصدير إكسل</button>
         </div>
       </nav>
-      <!-- شريط التنقل للموظفين الميدانيين (صفان واضحان) -->
+      <!-- شريط التنقل للموظفين: شريط واحد، و«العمل في الميدان» بيفتح تحته أقسامه -->
       <nav id="employeeNavBar" class="hidden bg-blue-900/95 border-t border-blue-800">
-        <div class="max-w-6xl mx-auto px-3 sm:px-5 py-1.5 space-y-1.5">
-          <!-- الصف العلوي: الرئيسية، الملخص، التقرير المالي -->
-          <div class="flex flex-nowrap sm:flex-wrap items-center gap-1.5 overflow-x-auto nav-scroll">
-            <button type="button" data-nav="home" onclick="switchTab('home')" class="nav-btn shrink-0 whitespace-nowrap px-3 py-1.5 rounded-xl text-xs font-extrabold transition">الرئيسية</button>
-            <button type="button" data-nav="upload" onclick="switchTab('upload')" class="nav-btn shrink-0 whitespace-nowrap px-3 py-1.5 rounded-xl text-xs font-extrabold transition">إدخال العينات</button>
-<button type="button" data-nav="summary" onclick="switchTab('summary')" class="nav-btn shrink-0 whitespace-nowrap px-3 py-1.5 rounded-xl text-xs font-extrabold transition">الملخص</button>
-            <button type="button" data-nav="financial" onclick="switchTab('financial')" class="nav-btn shrink-0 whitespace-nowrap px-3 py-1.5 rounded-xl text-xs font-extrabold transition">التقرير المالي</button>
-          </div>
-          <!-- الصف السفلي: تركيبات، فحص نظافة فلاتر الأيسامات، الأعطال المكررة، فحوصات أخرى -->
-          <div class="flex flex-nowrap sm:flex-wrap items-center gap-1.5 pt-1 border-t border-blue-800/70 overflow-x-auto nav-scroll">
-            <button type="button" data-nav="field" onclick="switchTab('field')" class="nav-btn shrink-0 whitespace-nowrap px-3 py-1.5 rounded-xl text-xs font-extrabold transition">تركيبات</button>
-            <button type="button" data-nav="isam-filters" onclick="switchTab('isam-filters')" class="nav-btn shrink-0 whitespace-nowrap px-3 py-1.5 rounded-xl text-xs font-extrabold transition">فحص نظافة فلاتر الأيسامات</button>
-            <button type="button" data-nav="repeat-faults" onclick="switchTab('repeat-faults')" class="nav-btn shrink-0 whitespace-nowrap px-3 py-1.5 rounded-xl text-xs font-extrabold transition">الأعطال المكررة</button>
-            <button type="button" data-nav="other" onclick="switchTab('other')" class="nav-btn shrink-0 whitespace-nowrap px-3 py-1.5 rounded-xl text-xs font-extrabold transition">فحوصات أخرى</button>
+        <div class="max-w-6xl mx-auto px-3 sm:px-5 py-1.5 flex flex-nowrap sm:flex-wrap items-center gap-1.5 overflow-x-auto nav-scroll">
+          <button type="button" data-nav="home" onclick="switchTab('home')" class="nav-btn shrink-0 whitespace-nowrap px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold transition">الرئيسية</button>
+          <button type="button" data-nav="upload" onclick="switchTab('upload')" class="nav-btn shrink-0 whitespace-nowrap px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold transition">إدخال العينات</button>
+          <button type="button" data-nav="fieldwork" onclick="openFieldWork()" class="nav-btn shrink-0 whitespace-nowrap px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold transition">🛠️ العمل في الميدان ▾</button>
+          <button type="button" data-nav="summary" onclick="switchTab('summary')" class="nav-btn shrink-0 whitespace-nowrap px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold transition">الملخص</button>
+          <button type="button" data-nav="financial" onclick="switchTab('financial')" class="nav-btn shrink-0 whitespace-nowrap px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold transition">التقرير المالي</button>
+          <button type="button" onclick="openExcelExportFromNav()" class="shrink-0 whitespace-nowrap px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold transition bg-emerald-700 hover:bg-emerald-600 text-white">📊 تصدير إكسل</button>
+        </div>
+        <div id="fieldSubNav" class="hidden bg-blue-800/60 border-t border-blue-700">
+          <div class="max-w-6xl mx-auto px-3 sm:px-5 py-1.5 flex flex-nowrap sm:flex-wrap items-center gap-1.5 overflow-x-auto nav-scroll">
+            <button type="button" data-nav="field" onclick="switchTab('field')" class="nav-btn shrink-0 whitespace-nowrap px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold transition">تركيبات</button>
+            <button type="button" data-nav="isam-filters" onclick="switchTab('isam-filters')" class="nav-btn shrink-0 whitespace-nowrap px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold transition">فحص نظافة فلاتر الأيسامات</button>
+            <button type="button" data-nav="repeat-faults" onclick="switchTab('repeat-faults')" class="nav-btn shrink-0 whitespace-nowrap px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold transition">الأعطال المكررة</button>
+            <button type="button" data-nav="other" onclick="switchTab('other')" class="nav-btn shrink-0 whitespace-nowrap px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold transition">فحوصات أخرى</button>
           </div>
         </div>
       </nav>
@@ -306,8 +303,8 @@
             <select id="uploadProvince" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-bold"></select>
           </div>
           <div>
-            <label for="excelFileInput" class="block text-[11px] font-bold text-slate-700 mb-1">ملف الإكسل (xlsx, xls, csv)</label>
-            <input id="excelFileInput" type="file" accept=".xlsx,.xls,.csv" onchange="handleExcelFileSelected(event)" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-2 py-1.5 text-xs font-bold file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:bg-blue-900 file:text-white file:font-extrabold" />
+            <label for="excelFileInput" class="block text-[11px] font-bold text-slate-700 mb-1">ملفات الإكسل (بتقدر تختار أكثر من ملف)</label>
+            <input id="excelFileInput" type="file" accept=".xlsx,.xls,.csv" multiple onchange="handleExcelFilesSelected(event)" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-2 py-1.5 text-xs font-bold file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:bg-blue-900 file:text-white file:font-extrabold" />
           </div>
         </div>
         <p id="uploadFeedbackMessage" class="hidden text-xs font-bold rounded-xl px-3 py-2 border"></p>
@@ -333,7 +330,7 @@
             </div>
           </div>
           <div id="statusListsBox" class="space-y-3"></div>
-          <div id="missingItemsNotificationBanner" class="hidden rounded-2xl border-2 border-amber-400 bg-amber-50 p-4 space-y-2.5">
+          <div id="missingItemsNotificationBanner" style="display:none" class="hidden rounded-2xl border-2 border-amber-400 bg-amber-50 p-4 space-y-2.5">
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2">
               <span class="text-lg">⚠️</span>
@@ -463,19 +460,20 @@
         <div class="glass-card p-4 sm:p-5 space-y-3">
           <div>
             <h3 class="text-sm sm:text-base font-extrabold text-blue-950">📂 فحوصات أخرى</h3>
-            <p class="text-[11px] text-slate-500 font-semibold">اختر نوع الفحص ليظهر ملخص كل ما أُدخل عليه، ومنه يمكنك الإدخال اليدوي</p>
+            <p class="text-[11px] text-slate-500 font-semibold">كل عينات الفحوصات الأخرى. ابحث عن العينة وافتحها، أو اختار نوع الفحص للفلترة</p>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <div>
-              <label for="otherInspectionTypeSelect" class="block text-[11px] font-bold text-slate-700 mb-1">اختر نوع الفحص (يفتح النموذج مباشرة)</label>
-              <select id="otherInspectionTypeSelect" onchange="onOtherInspectionTypeSelected()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold"></select>
+              <label for="otherSampleSearchInput" class="block text-[11px] font-bold text-slate-700 mb-1">ابحث عن العينة</label>
+              <input id="otherSampleSearchInput" type="text" oninput="renderOtherTabSamples()" placeholder="ابحث برقم العينة (آخر 3 أو 4 أرقام أو كامل الرقم)..." class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold" />
             </div>
             <div>
-              <label for="otherSampleSearchInput" class="block text-[11px] font-bold text-slate-700 mb-1">أو ابحث في عينات النوع المختار</label>
-              <input id="otherSampleSearchInput" type="text" oninput="renderOtherTabSamples()" placeholder="ابحث برقم العينة..." class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold" />
+              <label for="otherInspectionTypeSelect" class="block text-[11px] font-bold text-slate-700 mb-1">نوع الفحص (اختياري)</label>
+              <select id="otherInspectionTypeSelect" onchange="renderOtherTabSamples()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold"></select>
             </div>
           </div>
         </div>
+        <button type="button" onclick="startManual('other')" class="px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-extrabold">➕ إدخال فحص يدوي</button>
         <div id="otherSamplesList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
       </section>
       <!-- تبويب: الملخص -->
@@ -554,9 +552,12 @@
               <h3 id="formSampleHeading" class="text-sm sm:text-base font-extrabold text-slate-900"></h3>
             </div>
           </div>
-          <button type="button" onclick="cancelInspectionForm()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold">
+          <div class="flex items-center gap-1.5">
+            <button id="formExcelBtn" type="button" onclick="openFormExcel()" class="hidden px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-extrabold">📊 فتح الإكسل</button>
+            <button type="button" onclick="cancelInspectionForm()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold">
             ← رجوع
           </button>
+          </div>
         </div>
         <!-- الحقول التلقائية -->
         <div id="formAutoFieldsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
@@ -681,9 +682,8 @@
               <span class="text-[11px] font-semibold text-slate-500">(حتى 10 صور أو فيديوهات، الفيديو لحد <span class="vidMaxSec">20</span> ثانية)</span>
             </label>
             <div class="flex flex-wrap gap-1.5">
-              <label class="px-3 py-1.5 rounded-lg bg-blue-900 text-white text-xs font-extrabold cursor-pointer">📷 تصوير<input type="file" accept="image/*" capture="environment" onchange="handleAttachmentsChange(event)" class="hidden" /></label>
-              <label class="px-3 py-1.5 rounded-lg bg-slate-700 text-white text-xs font-extrabold cursor-pointer">🖼️ من المعرض<input type="file" accept="image/*" multiple onchange="handleAttachmentsChange(event)" class="hidden" /></label>
-              <label class="px-3 py-1.5 rounded-lg bg-rose-700 text-white text-xs font-extrabold cursor-pointer">🎥 فيديو<input id="formVideoInput" type="file" accept="video/*" capture="environment" onchange="handleVideoChange(event)" class="hidden" /></label>
+              <label class="px-3 py-1.5 rounded-lg bg-blue-900 text-white text-xs font-extrabold cursor-pointer">📷 الكاميرا (صورة أو فيديو)<input type="file" accept="image/*,video/*" capture="environment" onchange="handleMediaChange(event)" class="hidden" /></label>
+              <label class="px-3 py-1.5 rounded-lg bg-slate-700 text-white text-xs font-extrabold cursor-pointer">🖼️ من المعرض<input type="file" accept="image/*,video/*" multiple onchange="handleMediaChange(event)" class="hidden" /></label>
             </div>
             <input id="formAttachmentsInput" type="file" accept="image/*" multiple onchange="handleAttachmentsChange(event)" style="display:none" class="text-xs font-bold file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:bg-blue-900 file:text-white file:font-extrabold" />
           </div>
@@ -694,7 +694,7 @@
           <button type="button" onclick="saveInspectionForm()" class="px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs sm:text-sm font-extrabold shadow-sm transition">
             ✅ إرسال وحفظ التلخيص
           </button>
-          <button id="draftSaveBtn" type="button" onclick="saveDraftForm()" class="hidden px-4 py-2.5 rounded-xl bg-violet-700 hover:bg-violet-600 text-white text-xs sm:text-sm font-extrabold">⏸️ حفظ مؤقت (مؤجلة)</button>
+          <button id="draftSaveBtn" type="button" onclick="postponeFromForm()" class="hidden px-4 py-2.5 rounded-xl bg-violet-700 hover:bg-violet-600 text-white text-xs sm:text-sm font-extrabold">⏸️ تأجيل الرد</button>
           <button type="button" onclick="copyCurrentSummaryText()" class="px-4 py-2.5 rounded-xl bg-blue-900 hover:bg-blue-800 text-white text-xs font-extrabold transition">
             📋 نسخ الملخص النصي
           </button>
@@ -1110,8 +1110,9 @@
       document.getElementById('employeeNavBar').classList.toggle('hidden', isAdmin);
       document.getElementById('headerAdminSyncBtn').classList.add('hidden');
       document.getElementById('headerSessionSub').textContent = isAdmin
-        ? `الحساب: ديركوم (إدارة) • الشهر: ${monthLabel(session.monthKey)}`
-        : `الموظف: ${session.inspectorName} • الشهر: ${monthLabel(session.monthKey)}`;
+        ? `ديركوم (إدارة) • ${session.monthKey}`
+        : `${session.inspectorName} • ${session.monthKey}`;
+      setHeaderEmail('');
       populateAppSelects(session);
       switchTab('home');
       refreshAllViews();
@@ -1132,7 +1133,7 @@
         !FIELD_TAB_TYPES.includes(t) && !isIsamFilterType(t) && !isRepeatFaultType(t)
       );
       const otherSel = document.getElementById('otherInspectionTypeSelect');
-      otherSel.innerHTML = `<option value="">— اختر نوع الفحص لفتح النموذج مباشرة —</option>` +
+      otherSel.innerHTML = `<option value="">كل الفحوصات الأخرى</option>` +
         otherTypes.map(t => `<option value="${escapeAttr(t)}">${escapeHtml(t)}</option>`).join('');
       document.getElementById('adminSearchType').innerHTML =
         `<option value="all">الكل</option>` + typeOptionsHtml;
@@ -1565,6 +1566,7 @@
             <span class="block text-[11px] font-extrabold"><span class="text-slate-700">${b.samplesCount} عينة</span> • <span class="text-emerald-700">منفّذ ${dn}</span>${b.deleted ? '' : ` • <span class="text-red-700">متبقي ${sm.length - dn}</span>`}</span>
           </div>
           <div class="flex flex-wrap gap-1.5">
+            <button type="button" onclick="showBatchTable('${escapeAttr(b.id)}')" class="px-2.5 py-1 rounded-lg bg-blue-900 hover:bg-blue-800 text-white font-extrabold text-[11px]">📂 عرض</button>
             ${dn ? `<button type="button" onclick="showBatchDone('${escapeAttr(b.id)}')" class="px-2.5 py-1 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-extrabold text-[11px]">👁️ عرض المنفّذ</button>` : ''}
             ${!b.deleted && canTouch(b) ? `<button type="button" onclick="deleteBatchById('${escapeAttr(b.id)}')" class="px-2.5 py-1 rounded-lg bg-red-100 hover:bg-red-200 text-red-800 font-extrabold text-[11px]">🗑️ حذف الملف</button>` : ''}
           </div>
@@ -1734,7 +1736,7 @@
             <button type="button" onclick="openSampleInspectionForm('${escapeAttr(s.id)}')" class="px-3 py-2 rounded-xl bg-blue-900 hover:bg-blue-800 text-white text-xs font-extrabold shrink-0">
               ${isDone ? 'تعديل' : (s.status === 'postponed' || s.status === 'awaiting' ? 'متابعة الفحص' : 'فحص')}
             </button>
-            ${!isDone && canTouch(s) ? `<button type="button" onclick="markNotDone('${escapeAttr(s.id)}')" class="px-2.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-extrabold">⛔ لم يتم</button><button type="button" onclick="postponeSample('${escapeAttr(s.id)}')" class="px-2.5 py-1.5 rounded-xl bg-violet-700 hover:bg-violet-600 text-white text-xs font-extrabold">⏸️ تأجيل الرد</button>` : ''}
+            ${!isDone && canTouch(s) ? `<button type="button" onclick="markNotDone('${escapeAttr(s.id)}')" class="px-2.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-extrabold">⛔ لم يتم</button>` : ''}
             ${isDone && canTouch(s) ? `<button type="button" onclick="deleteDoneSample('${escapeAttr(s.id)}')" class="px-2.5 py-2 rounded-xl bg-red-100 hover:bg-red-200 text-red-800 text-xs font-extrabold shrink-0">🗑️</button>` : ''}
           </div>
         `;
@@ -1814,7 +1816,7 @@
             <button type="button" onclick="openSampleInspectionForm('${escapeAttr(s.id)}')" class="px-3 py-1.5 rounded-xl bg-blue-900 hover:bg-blue-800 text-white text-xs font-extrabold">
               ${isDone ? 'عرض/تعديل' : (s.status === 'postponed' || s.status === 'awaiting' ? 'متابعة الفحص' : 'بدء الفحص')}
             </button>
-            ${!isDone && canTouch(s) ? `<button type="button" onclick="markNotDone('${escapeAttr(s.id)}')" class="px-2.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-extrabold">⛔ لم يتم</button><button type="button" onclick="postponeSample('${escapeAttr(s.id)}')" class="px-2.5 py-1.5 rounded-xl bg-violet-700 hover:bg-violet-600 text-white text-xs font-extrabold">⏸️ تأجيل الرد</button>` : ''}
+            ${!isDone && canTouch(s) ? `<button type="button" onclick="markNotDone('${escapeAttr(s.id)}')" class="px-2.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-extrabold">⛔ لم يتم</button>` : ''}
             ${isDone && canTouch(s) ? `<button type="button" onclick="deleteDoneSample('${escapeAttr(s.id)}')" class="px-2.5 py-1.5 rounded-xl bg-red-100 hover:bg-red-200 text-red-800 text-xs font-extrabold">🗑️</button>` : ''}
           </div>
         </div>
@@ -3999,10 +4001,10 @@
         if (a.existingInspection && a.existingInspection.adminEdit) document.getElementById('formSampleHeading').insertAdjacentHTML('afterend', `<span id="adminEditNote" class="block text-[11px] font-extrabold text-amber-700">✏️ تم التعديل عليها من قبل الإدارة (${escapeHtml(a.existingInspection.adminEdit.at)})</span>`);
         const crIn = document.getElementById('repeatCompanyResponseInput');
         crIn.value = rep ? ((sd && sd.companyResponse) || (ex && ex.companyResponse) || '') : '';
-        const fromFile = rep && !!a.sample;
+        const fromFile = rep && !!a.sample && !a.sample.manual;
         crIn.readOnly = fromFile; crIn.classList.toggle('bg-slate-100', fromFile);
         document.getElementById('repeatCompanyResponseWarn').classList.toggle('hidden', !(fromFile && !crIn.value));
-        document.getElementById('draftSaveBtn').classList.toggle('hidden', !(a.sample && (a.sample.status === 'postponed' || a.sample.status === 'awaiting')));
+        document.getElementById('draftSaveBtn').classList.toggle('hidden', !(a.sample && a.sample.status !== 'completed' && canTouch(a.sample)));
       };
     }
     function applyManualFields(a) {
@@ -4229,7 +4231,7 @@
       let em = localStorage.getItem(empEmailKey(sess.inspectorName)) || '';
       for (let i = 0; i < 12 && !em && !DB; i++) await new Promise(r => setTimeout(r, 500));
       if (!em && DB) { try { const sn = await TO(DB.doc('emails/' + await H(sess.inspectorName)).get()); em = (sn.data() && sn.data().e) || ''; if (em) localStorage.setItem(empEmailKey(sess.inspectorName), em); } catch (e) {} }
-      if (em) { const el = document.getElementById('headerSessionSub'); if (el && !el.textContent.includes('📧')) el.textContent += ' • 📧 ' + em; }
+      if (em) setHeaderEmail(em);
       else promptEmpEmail();
     }
     function promptEmpEmail() {
@@ -4245,7 +4247,7 @@
       drvLink(em);
       if (DB) { try { await TO(DB.doc('emails/' + await H(sess.inspectorName)).set({ n: sess.inspectorName, e: em })); } catch (e) {} }
       closeCustomModal();
-      const el = document.getElementById('headerSessionSub'); if (el && !el.textContent.includes('📧')) el.textContent += ' • 📧 ' + em;
+      setHeaderEmail(em);
       showAlertModal('تم ربط المزامنة', 'تم ربط عيناتك بالإيميل ' + em + '، والمزامنة تتم تلقائياً كل دقيقة.');
       syncPush(loadState()); refreshAllViews();
     }
@@ -4263,6 +4265,293 @@
       const colT = emps.map((_, i) => rows.reduce((a, x) => a + x.by[i], 0));
       w.innerHTML = `<h4 class="text-xs sm:text-sm font-extrabold text-blue-950 pt-2">📊 مجموع الفحوصات المنجزة لكل نوع (حسب الموظف)</h4>` + (rows.length ? `<table class="w-full text-right border-collapse text-xs"><thead><tr class="bg-slate-100 text-slate-700 border-b border-slate-200"><th class="p-2.5 font-extrabold">نوع الفحص</th>${emps.map(e => `<th class="p-2.5 font-extrabold text-center">${escapeHtml(e)}</th>`).join('')}<th class="p-2.5 font-extrabold text-center">المجموع</th></tr></thead><tbody class="divide-y divide-slate-100">${rows.map(x => `<tr><td class="p-2.5 font-extrabold text-slate-900">${escapeHtml(x.t)}</td>${x.by.map(v => `<td class="p-2.5 text-center font-bold">${v}</td>`).join('')}<td class="p-2.5 text-center font-extrabold text-emerald-700">${x.c}</td></tr>`).join('')}<tr class="bg-slate-100 font-extrabold"><td class="p-2.5">المجموع</td>${colT.map(v => `<td class="p-2.5 text-center">${v}</td>`).join('')}<td class="p-2.5 text-center text-emerald-700">${tc}</td></tr></tbody></table>` : '<p class="text-xs font-semibold text-slate-500">لا توجد فحوصات منجزة بعد.</p>');
     };
+    // ===== شارة مزامنة وحدة (قاعدة البيانات + الدرايف) =====
+    function renderSyncBadge() {
+      const el = document.getElementById('syncBadge'); if (!el) return;
+      let t;
+      try {
+        const _p = loadPend(); const n = new Set([...Object.keys(dirty), ...Object.keys(_p.u)]).size + new Set([...Object.keys(delDirty), ...Object.keys(_p.d)]).size + picQ.length;
+        const hm = x => new Date(x).toLocaleTimeString('ar-PS', { hour: '2-digit', minute: '2-digit' });
+        if (!DB && window.FIREBASE_CONFIG) t = `📴 بدون نت • ${n} محفوظة على الجوال`;
+        else if (!DB) t = '⚠️ محلي فقط';
+        else if (n || !navigator.onLine) t = `⏳ ${n} بانتظار الإنترنت`;
+        else {
+          const em = loadSession() ? drvLinked() : '';
+          if (!em) t = `✅ تمت المزامنة ${hm(lastOk || Date.now())}`;
+          else if (DRV.busy) t = '⏳ جاري المزامنة...';
+          else if (!drvLoadTok()) t = '☁️ اكبس هون للمزامنة';
+          else { const l = Number(localStorage.getItem(drvKey('last')) || 0); t = `✅ تمت المزامنة ${hm(Math.max(l, lastOk || 0) || Date.now())}`; }
+        }
+      } catch (e) { t = t || '✅ تمت المزامنة'; }
+      el.textContent = t; el.title = t;
+    }
+    setSyncBadge = renderSyncBadge;
+    setDrvBadge = function () { const d = document.getElementById('drvBadge'); if (d) d.classList.add('hidden'); renderSyncBadge(); };
+    // ===== الشريط: «العمل في الميدان» وأقسامه =====
+    const FIELD_SUBS = ['field', 'isam-filters', 'repeat-faults', 'other'];
+    let LAST_FIELD_SUB = 'field';
+    function openFieldWork() { switchTab(FIELD_SUBS.includes(activeTabName) ? activeTabName : LAST_FIELD_SUB); }
+    function openExcelExportFromNav() { openExcelExportModal(); const p = document.getElementById('excelExportPanel'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    // ===== تأكيد قبل الخروج من العينة =====
+    let LEAVE_OK = false, LEAVE_GO = null;
+    function formIsOpen() { const x = document.getElementById('inspectionFormSection'); return !!x && !x.classList.contains('hidden'); }
+    function formDirty() { if (!formIsOpen()) return false; try { return !!((AUTO_KEY && localStorage.getItem(AUTO_KEY)) || autoSig(autoSnapshot()) !== AUTO_BASE); } catch (e) { return true; } }
+    function leaveDo(mode) {
+      if (mode === 'save') autoSaveNow(); else if (mode === 'drop') autoClear();
+      closeCustomModal();
+      const go = LEAVE_GO; LEAVE_GO = null;
+      if (go) { LEAVE_OK = true; try { go(); } finally { LEAVE_OK = false; } }
+      if (mode === 'save') showAlertModal('تم الحفظ', 'انحفظ كل اللي عملته بالعينة، وبتلاقي إشعار بالرئيسية ترجع منه لنفس النقطة.');
+    }
+    function confirmLeaveForm(go) {
+      if (LEAVE_OK || !formDirty()) return go();
+      LEAVE_GO = go;
+      document.getElementById('customModalTitle').textContent = '⚠️ بدك تطلع من العينة؟';
+      document.getElementById('customModalBody').innerHTML = '<p>إنت لسا جوا الفحص وما بعتّه. شو بدك تعمل؟</p>';
+      document.getElementById('customModalActions').innerHTML = '<button type="button" onclick="leaveDo(\'drop\')" class="px-3 py-2 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-extrabold">خروج بدون حفظ</button><button type="button" onclick="leaveDo(\'save\')" class="px-3 py-2 rounded-xl bg-violet-700 text-white text-xs font-extrabold">💾 حفظ وخروج</button><button type="button" onclick="LEAVE_GO=null;closeCustomModal()" class="px-4 py-2 rounded-xl bg-blue-900 text-white text-xs font-extrabold">متابعة الفحص</button>';
+      document.getElementById('customModalBackdrop').classList.remove('hidden');
+    }
+    {
+      const _swt = switchTab;
+      switchTab = function (tabName) {
+        if (formIsOpen() && !LEAVE_OK && formDirty()) { confirmLeaveForm(() => switchTab(tabName)); return; }
+        _swt(tabName);
+        const sub = FIELD_SUBS.includes(tabName);
+        if (sub) LAST_FIELD_SUB = tabName;
+        document.getElementById('fieldSubNav')?.classList.toggle('hidden', !sub);
+        document.querySelectorAll('.nav-btn[data-nav="fieldwork"]').forEach(btn => {
+          btn.classList.toggle('bg-white', sub); btn.classList.toggle('text-blue-950', sub);
+          btn.classList.toggle('bg-blue-800/70', !sub); btn.classList.toggle('text-blue-100', !sub);
+        });
+      };
+      const _cif = cancelInspectionForm;
+      cancelInspectionForm = function () { confirmLeaveForm(() => _cif()); };
+      const _sif = saveInspectionForm;
+      saveInspectionForm = async function () {
+        const r = await _sif.apply(this, arguments);
+        if (!document.getElementById('generatedSummaryBox').classList.contains('hidden')) { try { AUTO_BASE = autoSig(autoSnapshot()); } catch (e) {} }
+        return r;
+      };
+    }
+    // ===== الرئيسية: الإشعارات دايماً ظاهرة، وبعدها اللي لم تتم =====
+    renderStatusLists = function (session, mState) {
+      const box = document.getElementById('statusListsBox'); if (!box) return;
+      const sc = getScopedSamplesForCurrentUser(session, mState);
+      const nd = sc.filter(x => x.status === 'notdone'), pp = sc.filter(x => x.status === 'postponed'), aw = sc.filter(x => x.status === 'awaiting');
+      const btnHtml = (onclick, label) => `<button type="button" onclick="${onclick}" class="px-3 py-1.5 rounded-xl bg-blue-900 text-white text-xs font-extrabold shrink-0">${label}</button>`;
+      const row = (title, note, btn) => `<div class="rounded-xl bg-white border border-slate-200 p-2.5 flex items-center justify-between gap-2"><div class="min-w-0"><div class="text-xs font-extrabold text-slate-900">${title}</div><p class="text-[11px] font-bold text-slate-600">${note}</p></div>${btn || ''}</div>`;
+      const sTitle = x => `#${escapeHtml(x.lookupNumber)} <span class="text-[11px] font-bold text-blue-900">${escapeHtml(x.inspectionType)}</span>`;
+      const who = x => session.role === 'admin' ? ' • ' + escapeHtml(x.inspectorName) : '';
+      const pad2 = n => String(n).padStart(2, '0');
+      const resume = sc.filter(x => x.status !== 'completed' && localStorage.getItem('dx_auto:s:' + x.id)).map(x => { let t = ''; try { const d = new Date(JSON.parse(localStorage.getItem('dx_auto:s:' + x.id)).at); t = `${pad2(d.getHours())}:${pad2(d.getMinutes())}`; } catch (e) {} return row(sTitle(x), `↩️ وقفت بنص هالعينة${t ? ' الساعة ' + t : ''}، كمّل من نفس النقطة${who(x)}`, canTouch(x) ? btnHtml(`openSampleInspectionForm('${escapeAttr(x.id)}')`, '↩️ رجوع للعينة') : ''); });
+      const resIds = new Set(sc.filter(x => x.status !== 'completed' && localStorage.getItem('dx_auto:s:' + x.id)).map(x => x.id));
+      const post = pp.filter(x => !resIds.has(x.id)).map(x => row(sTitle(x), `⏸️ تأجيل الرد: «${escapeHtml(x.postponeNote || '')}» — الرجاء المتابعة${who(x)}`, canTouch(x) ? btnHtml(`openSampleInspectionForm('${escapeAttr(x.id)}')`, 'متابعة') : ''));
+      const awt = aw.filter(x => !resIds.has(x.id)).map(x => row(sTitle(x), `⏳ بانتظار رد الشركة الفنية (ارفع ملف «رد الشركة الفنية»)${who(x)}`, canTouch(x) ? btnHtml(`openSampleInspectionForm('${escapeAttr(x.id)}')`, 'متابعة') : ''));
+      const miss = getScopedInspectionsForCurrentUser(session, mState).filter(i => Array.isArray(i.missingItems) && i.missingItems.length > 0).map(i => row(`${escapeHtml(i.inspectionType)} — #${escapeHtml(i.lookupNumber || 'يدوي')}`, `⚠️ ناقص: ${escapeHtml(i.missingItems.join('، '))}`, btnHtml(`openExistingInspectionById('${escapeAttr(i.id)}')`, 'إكمال')));
+      const notes = [...resume, ...post, ...awt, ...miss];
+      const ndRows = nd.map(x => row(sTitle(x), `السبب: ${escapeHtml(x.notDoneNote || '')}${who(x)}`, canTouch(x) ? btnHtml(`openSampleInspectionForm('${escapeAttr(x.id)}')`, 'بدء الفحص') : ''));
+      const sec = (rows, title, cls, badge, empty) => `<div class="rounded-2xl border-2 ${cls} p-3.5 space-y-2"><div class="flex items-center justify-between"><h3 class="text-xs sm:text-sm font-extrabold">${title}</h3><span class="px-2.5 py-0.5 rounded-full ${badge} text-white text-[11px] font-extrabold">${rows.length}</span></div>${rows.length ? `<div class="grid grid-cols-1 md:grid-cols-2 gap-2">${rows.join('')}</div>` : `<p class="text-[11px] font-bold opacity-70">${empty}</p>`}</div>`;
+      box.innerHTML = sec(notes, '🔔 الإشعارات', 'border-violet-300 bg-violet-50 text-violet-950', 'bg-violet-700', 'ما في إشعارات.') +
+        sec(ndRows, '⛔ أشياء لم تتم', 'border-red-300 bg-red-50 text-red-950', 'bg-red-600', 'ما في إشي.');
+    };
+    // ===== فحوصات أخرى: كل العينات مع بحث =====
+    function otherTabTypes() { return INSPECTION_TYPES.filter(t => !FIELD_TAB_TYPES.includes(t) && !isIsamFilterType(t) && !isRepeatFaultType(t)); }
+    onOtherInspectionTypeSelected = function () { renderOtherTabSamples(); };
+    renderOtherTabSamples = function () {
+      const session = loadSession(); if (!session) return;
+      const mState = ensureMonthState(loadState(), session.monthKey);
+      const selType = document.getElementById('otherInspectionTypeSelect')?.value || '';
+      const q = (document.getElementById('otherSampleSearchInput')?.value || '').trim().toLowerCase();
+      const isOther = n => !FIELD_TAB_TYPES.includes(n) && !isIsamFilterType(n) && !isRepeatFaultType(n);
+      const okT = n => isOther(n) && (!selType || n === selType);
+      const rank = s => s.status === 'completed' ? 2 : (s.status === 'notdone' ? 1 : 0);
+      const list = mState.samples.filter(s => s.inspectorName === session.inspectorName && okT(normalizeInspectionTypeName(s.inspectionType)) && (!q || String(s.lookupNumber || '').toLowerCase().includes(q))).sort((a, b) => rank(a) - rank(b));
+      const man = mState.inspections.filter(i => !i.sampleId && i.inspectorName === session.inspectorName && okT(normalizeInspectionTypeName(i.inspectionType)) && (!q || String(i.lookupNumber || '').toLowerCase().includes(q)));
+      const manCard = i => `<div class="glass-card p-3.5 flex items-center justify-between gap-3"><div class="space-y-1 min-w-0"><div class="flex flex-wrap items-center gap-1.5"><span class="text-xs sm:text-sm font-extrabold text-slate-900">#${escapeHtml(i.lookupNumber)}</span><span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800">منفّذة (يدوي)</span><span class="text-[11px] font-bold text-blue-900">${escapeHtml(i.inspectionType)}</span></div><p class="text-[11px] font-bold text-slate-600 truncate">الشركة: ${escapeHtml(i.contractorName)} • ${escapeHtml(i.inspectionDate)}</p></div><div class="flex items-center gap-1.5 shrink-0"><button type="button" onclick="openExistingInspectionById('${escapeAttr(i.id)}')" class="px-3 py-1.5 rounded-xl bg-blue-900 hover:bg-blue-800 text-white text-xs font-extrabold">عرض/تعديل</button><button type="button" onclick="deleteInspectionRec('${escapeAttr(i.id)}')" class="px-2.5 py-1.5 rounded-xl bg-red-100 text-red-800 text-xs font-extrabold">🗑️</button></div></div>`;
+      const container = document.getElementById('otherSamplesList');
+      if (!list.length && !man.length) { container.innerHTML = `<div class="glass-card p-4 text-xs font-bold text-slate-500 col-span-full">${q ? 'ما في عينة بهالرقم.' : 'لا توجد عينات في «فحوصات أخرى» لهذا الشهر.'}</div>`; return; }
+      container.innerHTML = list.map(s => renderSampleCardHtml(s, false)).join('') + man.map(manCard).join('');
+    };
+    // ===== إدخال فحص يدوي موحّد: النوع والرقم والشركة أولاً، وبعدين النموذج معبّى =====
+    let MN_TYPES = [];
+    function mnNumLabel(t) {
+      if (isIsamFilterType(t)) return 'رمز الأيسام';
+      if (isRepeatFaultType(t)) return 'رقم المشترك (Service Number)';
+      if (isInternalExtensionFaultType(t)) return 'رقم التركيبة (Service Number)';
+      const sp = SPECS[t]; const f = sp && sp.fields.find(x => x.role === 'num');
+      if (f) return f.label;
+      return 'رقم التركيبة / العينة';
+    }
+    function mnFields() {
+      const t = MN_TYPES[Number(document.getElementById('mnType')?.value || 0)] || MN_TYPES[0];
+      const c = 'w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold';
+      const lab = (id, l, req) => `<label for="${id}" class="block text-[11px] font-extrabold text-slate-700 mb-1">${escapeHtml(l)}${req ? ' <span class="text-red-600">*</span>' : ''}</label>`;
+      const keep = id => escapeAttr(document.getElementById(id)?.value || '');
+      let h = '';
+      if (isIsamFilterType(t)) h += `<div>${lab('mnName', 'اسم الأيسام', 1)}<input id="mnName" value="${keep('mnName')}" class="${c}" /></div>`;
+      h += `<div>${lab('mnNum', mnNumLabel(t), 1)}<input id="mnNum" value="${keep('mnNum')}" class="${c}" /></div>`;
+      if (isRepeatFaultType(t) || isInternalExtensionFaultType(t)) h += `<div>${lab('mnSub', 'اسم المشترك', isInternalExtensionFaultType(t))}<input id="mnSub" value="${keep('mnSub')}" class="${c}" /></div>`;
+      if (isRepeatFaultType(t)) h += `<div>${lab('mnPhone', 'رقم المراجعة / الهاتف')}<input id="mnPhone" type="tel" value="${keep('mnPhone')}" class="${c}" /></div>`;
+      if (isInternalExtensionFaultType(t)) h += `<div>${lab('mnBox', 'رقم الصندوق (Box Name)')}<input id="mnBox" value="${keep('mnBox')}" class="${c}" /></div>`;
+      h += `<div>${lab('mnCon', 'الشركة الفنية', 1)}<input id="mnCon" list="mnConList" value="${keep('mnCon')}" placeholder="اختار أو اكتب" class="${c}" /><datalist id="mnConList">${CONTRACTORS.map(x => `<option value="${escapeAttr(x)}"></option>`).join('')}</datalist></div>`;
+      document.getElementById('mnFieldsBox').innerHTML = h;
+    }
+    startManual = function (kind) {
+      MN_TYPES = kind === 'isam' ? ['فحص نظافة فلاتر الأيسامات'] : kind === 'repeat' ? ['الأعطال المكررة'] : kind === 'other' ? otherTabTypes() : FIELD_TAB_TYPES.slice();
+      let def = '';
+      if (kind === 'field') { const v = document.getElementById('fieldSubTypeFilter')?.value; if (v && v !== 'all') def = v; }
+      if (kind === 'other') def = document.getElementById('otherInspectionTypeSelect')?.value || '';
+      const di = Math.max(0, MN_TYPES.indexOf(def));
+      const c = 'w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold';
+      document.getElementById('customModalTitle').textContent = '➕ إدخال فحص يدوي';
+      document.getElementById('customModalBody').innerHTML = `<div class="space-y-2.5"><div><label for="mnType" class="block text-[11px] font-extrabold text-slate-700 mb-1">نوع الفحص <span class="text-red-600">*</span></label><select id="mnType" onchange="mnFields()" class="${c}" ${MN_TYPES.length < 2 ? 'disabled' : ''}>${MN_TYPES.map((t, i) => `<option value="${i}" ${i === di ? 'selected' : ''}>${escapeHtml(t)}</option>`).join('')}</select></div><div id="mnFieldsBox" class="space-y-2.5"></div><p id="mnMsg" class="text-xs font-bold text-red-700"></p></div>`;
+      document.getElementById('customModalActions').innerHTML = '<button type="button" onclick="closeCustomModal()" class="px-3 py-2 rounded-xl bg-slate-100 text-xs font-extrabold">إلغاء</button><button type="button" onclick="mnStart()" class="px-4 py-2 rounded-xl bg-emerald-700 text-white text-xs font-extrabold">فتح النموذج ←</button>';
+      mnFields();
+      document.getElementById('customModalBackdrop').classList.remove('hidden');
+      setTimeout(() => document.getElementById(isIsamFilterType(MN_TYPES[di]) ? 'mnName' : 'mnNum')?.focus(), 50);
+    };
+    mnStart = function () {
+      const g = i => (document.getElementById(i)?.value || '').trim();
+      const t = MN_TYPES[Number(g('mnType') || 0)] || MN_TYPES[0];
+      const msg = m => { document.getElementById('mnMsg').textContent = m; };
+      if (isIsamFilterType(t) && !g('mnName')) return msg('اكتب اسم الأيسام.');
+      if (!g('mnNum')) return msg('اكتب ' + mnNumLabel(t) + '.');
+      if (isInternalExtensionFaultType(t) && !g('mnSub')) return msg('اكتب اسم المشترك.');
+      if (!g('mnCon')) return msg('اختار الشركة الفنية.');
+      const sess = loadSession(), st = loadState(), m = ensureMonthState(st, sess.monthKey);
+      const id = 'smp_' + Date.now() + '_m' + Math.random().toString(36).slice(2, 6);
+      m.samples.push({ id, monthKey: sess.monthKey, inspectionType: t, lookupNumber: g('mnNum'), subscriberName: g('mnSub'), contactPhone: g('mnPhone'), contractorName: g('mnCon'), inspectorName: sess.inspectorName, province: sess.province === 'كل المناطق' ? 'رام الله' : sess.province, status: 'pending', rawRow: {}, manual: true, batchId: 'manual', entryDate: getTodayDateStr(), extraDetails: { exchangeName: g('mnName'), exchangeId: g('mnNum'), reference: '', boxName: g('mnBox'), contractorJustification: '', techReply: '', actualOpenDate: '', actualCloseDate: '' } });
+      saveState(st, true); closeCustomModal(); refreshAllViews(); openSampleInspectionForm(id);
+    };
+    // ===== تأجيل الرد من جوا النموذج =====
+    async function postponeFromForm() {
+      const sess = loadSession(); if (!sess || !currentEditingSampleId) return;
+      const s0 = ensureMonthState(loadState(), sess.monthKey).samples.find(x => x.id === currentEditingSampleId); if (!s0 || !canTouch(s0)) return;
+      const note = await askNote('⏸️ تأجيل الرد — #' + s0.lookupNumber, 'اكتب ليش بدك تأجل الرد (مثلاً: لازم أحكي مع المقاول):', s0.postponeNote);
+      if (!note || note === true) return;
+      const st = loadState(), s = ensureMonthState(st, sess.monthKey).samples.find(x => x.id === s0.id); if (!s) return;
+      s.postponeNote = note; s.postponedAt = getTodayDateStr(); delete s.notDoneNote;
+      saveState(st, true);
+      const _alert = showAlertModal; showAlertModal = () => {};
+      try { await saveDraftForm(); } finally { showAlertModal = _alert; }
+      autoClear(); formSecOpen = {};
+      document.getElementById('inspectionFormSection').classList.add('hidden');
+      LEAVE_OK = true; try { switchTab('home'); } finally { LEAVE_OK = false; }
+      showAlertModal('⏸️ تم تأجيل الرد', 'انحفظ كل اللي عملته، والعينة صارت بالإشعارات بالرئيسية مع ملاحظتك لحد ما ترجع تكملها.');
+    }
+    // ===== زر الكاميرا الواحد: صورة أو فيديو =====
+    async function handleMediaChange(event) {
+      const files = Array.from(event.target.files || []); event.target.value = '';
+      for (const f of files) {
+        const isVid = (f.type || '').startsWith('video/') || /\.(mp4|mov|webm|3gp|m4v|mkv)$/i.test(f.name || '');
+        await (isVid ? handleVideoChange : handleAttachmentsChange)({ target: { files: [f], value: '' } });
+      }
+    }
+    // ===== عرض ملف الإكسل (كل عينات الملف) + تعديل عينة =====
+    let XL_BATCH = '', XL_HL = '';
+    function xlCols(rows) { const seen = []; rows.forEach(r => Object.keys(r || {}).forEach(k => { if (!seen.includes(k)) seen.push(k); })); return seen; }
+    function xlFmt(v) { if (v instanceof Date) return v.toISOString().slice(0, 10); const s = String(v ?? ''); return /^\d{4}-\d{2}-\d{2}T/.test(s) ? s.slice(0, 10) : s; }
+    function showBatchTable(batchId, hlId) {
+      const sess = loadSession(); if (!sess) return;
+      XL_BATCH = batchId; XL_HL = hlId || '';
+      const m = ensureMonthState(loadState(), sess.monthKey);
+      const b = m.batches.find(x => x.id === batchId);
+      let list = m.samples.filter(x => x.batchId === batchId);
+      if (sess.role !== 'admin') list = list.filter(x => x.inspectorName === sess.inspectorName);
+      if (!b && hlId) list = m.samples.filter(x => x.id === hlId);
+      const cols = xlCols(list.map(x => x.rawRow));
+      const base = [['#', x => x.lookupNumber], ['الحالة', x => statusBadge(x, 'text-[10px]'), true]];
+      const extra = cols.length ? [] : [['المشترك', x => x.subscriberName], ['الشركة الفنية', x => x.contractorName]];
+      const th = c => `<th class="p-2 font-extrabold whitespace-nowrap border border-slate-300 bg-emerald-50 sticky top-0">${escapeHtml(c)}</th>`;
+      const td = (v, raw) => `<td class="p-2 whitespace-nowrap border border-slate-200 font-semibold">${raw ? v : escapeHtml(xlFmt(v))}</td>`;
+      const act = x => `<td class="p-1.5 whitespace-nowrap border border-slate-200">${canTouch(x) ? `<button type="button" onclick="editSampleFields('${escapeAttr(x.id)}')" class="px-2 py-1 rounded-lg bg-amber-500 text-white text-[11px] font-extrabold">✏️ تعديل</button> ` : ''}${canTouch(x) && x.id !== hlId ? `<button type="button" onclick="xlOpenSample('${escapeAttr(x.id)}')" class="px-2 py-1 rounded-lg bg-blue-900 text-white text-[11px] font-extrabold">فتح</button>` : ''}</td>`;
+      const rows = list.map((x, i) => `<tr id="xlr_${escapeAttr(x.id)}" class="${x.id === hlId ? 'bg-amber-100 outline outline-2 outline-amber-500' : (i % 2 ? 'bg-slate-50' : 'bg-white')}">${td(String(i + 1))}${act(x)}${base.map(c => td(c[1](x), c[2])).join('')}${extra.map(c => td(c[1](x))).join('')}${cols.map(k => td((x.rawRow || {})[k])).join('')}</tr>`).join('');
+      let v = document.getElementById('xlView');
+      if (!v) { v = document.createElement('div'); v.id = 'xlView'; v.className = 'fixed inset-0 z-40 bg-white flex flex-col'; document.body.appendChild(v); }
+      const dn = list.filter(x => x.status === 'completed').length;
+      v.innerHTML = `<div class="shrink-0 bg-emerald-800 text-white px-3 py-2 flex items-center justify-between gap-2"><div class="min-w-0"><div class="text-xs sm:text-sm font-extrabold truncate">📊 ${escapeHtml(b ? b.fileName : 'عينة يدوية')}</div><div class="text-[11px] font-semibold text-emerald-100 truncate">${escapeHtml(b ? b.inspectionType : '')} • ${list.length} عينة • منفّذ ${dn} • متبقي ${list.length - dn}</div></div><button type="button" onclick="closeBatchTable()" class="shrink-0 px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-extrabold">${hlId ? '← رجوع للعينة' : 'إغلاق ✕'}</button></div>
+        <div class="shrink-0 px-3 py-2 border-b border-slate-200"><input id="xlSearch" oninput="xlFilter(this.value)" placeholder="ابحث بأي رقم أو اسم بالملف..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold" /></div>
+        <div class="flex-1 overflow-auto"><table class="text-right border-collapse text-[11px] sm:text-xs"><thead><tr>${th('م')}${th('إجراء')}${base.map(c => th(c[0])).join('')}${extra.map(c => th(c[0])).join('')}${cols.map(th).join('')}</tr></thead><tbody>${rows || `<tr><td class="p-3 text-xs font-bold text-slate-500">ما في عينات.</td></tr>`}</tbody></table></div>`;
+      v.classList.remove('hidden');
+      if (hlId) setTimeout(() => document.getElementById('xlr_' + hlId)?.scrollIntoView({ block: 'center', inline: 'nearest' }), 60);
+    }
+    function xlFilter(q) { q = String(q || '').trim().toLowerCase(); document.querySelectorAll('#xlView tbody tr').forEach(tr => { tr.classList.toggle('hidden', !!q && !tr.textContent.toLowerCase().includes(q)); }); }
+    function closeBatchTable() { document.getElementById('xlView')?.classList.add('hidden'); }
+    function xlOpenSample(id) { closeBatchTable(); openSampleInspectionForm(id); }
+    function openFormExcel() { const s = currentEditingSampleId && findSampleById(currentEditingSampleId); if (!s) return; showBatchTable(s.batchId, s.id); }
+    function editSampleFields(id) {
+      const sess = loadSession(); const s = ensureMonthState(loadState(), sess.monthKey).samples.find(x => x.id === id); if (!s || !canTouch(s)) return;
+      const c = 'w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold';
+      const f = (k, l, v) => `<div><label for="es_${k}" class="block text-[11px] font-extrabold text-slate-700 mb-1">${l}</label><input id="es_${k}" value="${escapeAttr(v || '')}" class="${c}" ${k === 'con' ? 'list="esConList"' : ''} /></div>`;
+      const isam = isIsamFilterType(normalizeInspectionTypeName(s.inspectionType));
+      document.getElementById('customModalTitle').textContent = '✏️ تعديل العينة #' + s.lookupNumber;
+      document.getElementById('customModalBody').innerHTML = `<div class="space-y-2.5">${f('num', isam ? 'رمز الأيسام' : 'الرقم (رقم التركيبة / المشترك)', s.lookupNumber)}${isam ? f('exn', 'اسم الأيسام', (s.extraDetails || {}).exchangeName) : f('sub', 'اسم المشترك', s.subscriberName) + f('tel', 'رقم المراجعة / الهاتف', s.contactPhone)}${f('con', 'الشركة الفنية', s.contractorName)}<datalist id="esConList">${CONTRACTORS.map(x => `<option value="${escapeAttr(x)}"></option>`).join('')}</datalist><p id="esMsg" class="text-xs font-bold text-red-700"></p></div>`;
+      document.getElementById('customModalActions').innerHTML = `<button type="button" onclick="closeCustomModal()" class="px-3 py-2 rounded-xl bg-slate-100 text-xs font-extrabold">إلغاء</button><button type="button" onclick="saveSampleFields('${escapeAttr(id)}')" class="px-4 py-2 rounded-xl bg-blue-900 text-white text-xs font-extrabold">حفظ</button>`;
+      document.getElementById('customModalBackdrop').classList.remove('hidden');
+    }
+    function saveSampleFields(id) {
+      const g = k => (document.getElementById('es_' + k)?.value ?? null);
+      if (!String(g('num') || '').trim()) { document.getElementById('esMsg').textContent = 'الرقم ما بصير يكون فاضي.'; return; }
+      const sess = loadSession(), st = loadState(), s = ensureMonthState(st, sess.monthKey).samples.find(x => x.id === id); if (!s || !canTouch(s)) return;
+      const rr = s.rawRow || {}, sync = (o, n) => { if (o === n || !String(o || '').trim()) return; Object.keys(rr).forEach(k => { if (String(rr[k]).trim() === String(o).trim()) rr[k] = n; }); };
+      sync(s.lookupNumber, g('num').trim()); if (g('sub') !== null) sync(s.subscriberName, g('sub').trim()); if (g('tel') !== null) sync(s.contactPhone, g('tel').trim()); if (g('con') !== null) sync(s.contractorName, g('con').trim());
+      s.lookupNumber = g('num').trim();
+      if (g('sub') !== null) s.subscriberName = g('sub').trim();
+      if (g('tel') !== null) s.contactPhone = g('tel').trim();
+      if (g('con') !== null) s.contractorName = g('con').trim();
+      if (g('exn') !== null) { s.extraDetails = s.extraDetails || {}; s.extraDetails.exchangeName = g('exn').trim(); }
+      saveState(st, true); closeCustomModal(); refreshAllViews();
+      if (!document.getElementById('xlView')?.classList.contains('hidden')) showBatchTable(XL_BATCH, XL_HL);
+      if (formIsOpen() && currentEditingSampleId === id) { const h = document.getElementById('formSampleHeading'); if (h) h.textContent = h.textContent.replace(/#.*$/, '#' + s.lookupNumber); }
+    }
+    {
+      const _oifi2 = openInspectionFormInternal;
+      openInspectionFormInternal = function (a) { _oifi2(a); document.getElementById('formExcelBtn')?.classList.toggle('hidden', !(a.sample && a.sample.batchId && a.sample.batchId !== 'manual')); };
+    }
+    // ===== رفع أكثر من ملف إكسل مرة وحدة مع تدقيق النوع =====
+    let XL_FILES = [];
+    function xlTypeOpts(sel) { return INSPECTION_TYPES.map(t => `<option value="${escapeAttr(t)}" ${t === sel ? 'selected' : ''}>${escapeHtml(t)}</option>`).join(''); }
+    function xlUpRow(i) {
+      const f = XL_FILES[i], sel = document.getElementById('xlUpT' + i)?.value || f.type;
+      const det = f.det, bad = det && det !== sel;
+      return `<div id="xlUpR${i}" class="rounded-xl border-2 ${bad ? 'border-red-400 bg-red-50' : (det ? 'border-emerald-300 bg-emerald-50' : 'border-amber-300 bg-amber-50')} p-2.5 space-y-1.5"><div class="text-xs font-extrabold text-slate-900 break-all">📄 ${escapeHtml(f.file.name)}</div><select id="xlUpT${i}" onchange="xlUpRefresh(${i})" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs font-bold">${xlTypeOpts(sel)}</select><p class="text-[11px] font-extrabold ${bad ? 'text-red-700' : (det ? 'text-emerald-800' : 'text-amber-800')}">${bad ? `⚠️ تمت ملاحظة إنه اسم الملف مختلف عن نوع الفحص: الاسم بيدل على «${escapeHtml(det)}»` : (det ? '✅ اسم الملف مطابق لنوع الفحص' : '⚠️ ما قدرت أعرف النوع من اسم الملف، تأكد إنه صح')}</p></div>`;
+    }
+    function xlUpRefresh(i) { const r = document.getElementById('xlUpR' + i); if (r) r.outerHTML = xlUpRow(i); }
+    async function handleExcelFilesSelected(event) {
+      const files = Array.from(event.target.files || []); event.target.value = '';
+      if (!files.length) return;
+      const chosen = normalizeInspectionTypeName(document.getElementById('uploadInspectionType').value);
+      XL_FILES = files.map(file => { const det = detectExpectedTypeFromFileName(file.name); return { file, det, type: det || chosen }; });
+      const nBad = () => XL_FILES.filter((f, i) => f.det && f.det !== (document.getElementById('xlUpT' + i)?.value || f.type)).length;
+      document.getElementById('customModalTitle').textContent = `📥 رفع ${files.length} ${files.length > 1 ? 'ملفات' : 'ملف'} — تأكد من نوع كل ملف`;
+      document.getElementById('customModalBody').innerHTML = `<div class="space-y-2">${XL_FILES.map((_, i) => xlUpRow(i)).join('')}</div><p class="text-[11px] font-bold text-slate-500">الموظف: ${escapeHtml(document.getElementById('uploadInspectorName').value)} • المنطقة: ${escapeHtml(document.getElementById('uploadProvince').value)}</p>`;
+      document.getElementById('customModalActions').innerHTML = `<button type="button" onclick="closeCustomModal()" class="px-3 py-2 rounded-xl bg-slate-100 text-xs font-extrabold">إلغاء</button><button type="button" onclick="xlUploadAll()" class="px-4 py-2 rounded-xl bg-blue-900 text-white text-xs font-extrabold">⬆️ رفع الكل</button>`;
+      document.getElementById('customModalBackdrop').classList.remove('hidden');
+    }
+    async function xlUploadAll() {
+      const sess = loadSession(); if (!sess) return;
+      const types = XL_FILES.map((f, i) => document.getElementById('xlUpT' + i)?.value || f.type);
+      closeCustomModal();
+      const sel = document.getElementById('uploadInspectionType'), keepSel = sel.value, _det = detectExpectedTypeFromFileName;
+      const out = [];
+      detectExpectedTypeFromFileName = () => null;
+      try {
+        for (let i = 0; i < XL_FILES.length; i++) {
+          const before = ensureMonthState(loadState(), sess.monthKey).samples.length;
+          sel.value = types[i];
+          await handleExcelFileSelected({ target: { files: [XL_FILES[i].file], value: '' } });
+          await new Promise(r => { const w = () => document.getElementById('customModalBackdrop').classList.contains('hidden') ? r() : setTimeout(w, 200); w(); });
+          const n = ensureMonthState(loadState(), sess.monthKey).samples.length - before;
+          out.push({ name: XL_FILES[i].file.name, type: types[i], n });
+        }
+      } finally { detectExpectedTypeFromFileName = _det; sel.value = keepSel; }
+      const fb = document.getElementById('uploadFeedbackMessage');
+      fb.className = 'text-xs font-extrabold rounded-xl px-3 py-2 border bg-emerald-50 border-emerald-200 text-emerald-800 space-y-0.5';
+      fb.innerHTML = out.map(o => `<div class="${o.n ? '' : 'text-red-700'}">${o.n ? '✅' : '⛔'} ${escapeHtml(o.name)} — ${escapeHtml(o.type)}: ${o.n ? o.n + ' عينة' : 'ما انرفع'}</div>`).join('');
+      fb.classList.remove('hidden');
+    }
+    // ===== الإيميل بالهيدر بسطر لحاله =====
+    function setHeaderEmail(em) { const el = document.getElementById('headerEmailSub'); if (!el) return; el.textContent = em ? '📧 ' + em : ''; el.classList.toggle('hidden', !em); }
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
       window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW', e)));
     }
