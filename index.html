@@ -71,6 +71,7 @@
       <button type="button" id="peTextBtn" onclick="peSetMode('text')" class="px-3 py-1.5 rounded-lg text-xs font-extrabold">🔤 كتابة</button>
       <div id="peColors" class="flex items-center gap-1"></div>
       <select id="peSize" class="rounded-lg bg-slate-800 text-white text-xs font-bold px-1.5 py-1"><option value="1">رفيع</option><option value="2" selected>وسط</option><option value="3">عريض</option></select>
+      <button type="button" id="peGeoBtn" onclick="peAddCoords()" class="px-3 py-1.5 rounded-lg bg-sky-700 text-xs font-extrabold">📍 إحداثيات</button>
       <button type="button" onclick="peUndo()" class="px-3 py-1.5 rounded-lg bg-slate-700 text-xs font-extrabold">↩️ تراجع</button>
       <span class="flex-1"></span>
       <button type="button" onclick="peFinish(false)" class="px-3 py-1.5 rounded-lg bg-slate-700 text-xs font-extrabold">إلغاء الصورة</button>
@@ -2909,13 +2910,13 @@
       return new Promise((res, rej) => {
         const img = new Image(), u = URL.createObjectURL(file);
         img.onload = () => {
-          let sc = Math.min(1, 3200 / Math.max(img.width, img.height)), q = 0.9, d;
+          let sc = Math.min(1, 1920 / Math.max(img.width, img.height)), q = 0.82, d;
           for (let i = 0; i < 8; i++) {
             const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.width * sc)); c.height = Math.max(1, Math.round(img.height * sc));
             c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
             d = c.toDataURL('image/jpeg', q);
-            if (d.length <= 4500000) break;
-            if (q > 0.8) q -= 0.05; else sc *= 0.85;
+            if (d.length <= 850000) break;
+            if (q > 0.62) q -= 0.08; else sc *= 0.85;
           }
           URL.revokeObjectURL(u); res(d);
         };
@@ -2974,7 +2975,7 @@
           const d = await compressImg(edited);
           const id = 'ph_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
           await idbSet(id, d); picQ.push(id); localStorage.setItem('dx_pq', JSON.stringify(picQ));
-          formAttachments.push({ id, name: f.name, sizeMb: Number((d.length / 1048576).toFixed(2)) });
+          formAttachments.push(Object.assign({ id, name: f.name, sizeMb: Number((d.length / 1048576).toFixed(2)) }, PE.geo ? { geo: PE.geo } : {}));
         } catch (e) { showAlertModal('ملف غير مدعوم', `«${f.name}» ليس صورة صالحة.`); }
       }
       renderAttachmentsPreview(); syncPush(loadState());
@@ -3101,7 +3102,7 @@
       document.getElementById('peColors').innerHTML = PE_COLORS.map(c => `<button type="button" onclick="PE.color='${c}';pePaintColors()" style="background:${c}" class="w-6 h-6 rounded-full border-2 ${PE.color === c ? 'border-emerald-400 scale-110' : 'border-slate-500'}"></button>`).join('');
     }
     function peCtx() { return document.getElementById('peCanvas').getContext('2d'); }
-    function peSave() { const c = document.getElementById('peCanvas'); PE.hist.push(c.toDataURL('image/jpeg', 0.92)); if (PE.hist.length > 12) PE.hist.splice(1, 1); }
+    function peSave() { const c = document.getElementById('peCanvas'); PE.hist.push(c.toDataURL('image/jpeg', 0.92)); if (PE.hist.length > 20) PE.hist.splice(1, 1); }
     function peUndo() {
       if (PE.hist.length < 2) return;
       PE.hist.pop();
@@ -3132,7 +3133,7 @@
       return new Promise((resolve, reject) => {
         const img = new Image(), u = URL.createObjectURL(file);
         img.onload = () => {
-          const sc = Math.min(1, 3200 / Math.max(img.width, img.height)), c = document.getElementById('peCanvas');
+          const sc = Math.min(1, 1920 / Math.max(img.width, img.height)), c = document.getElementById('peCanvas'); PE.geo = null;
           c.width = Math.max(1, Math.round(img.width * sc)); c.height = Math.max(1, Math.round(img.height * sc));
           peCtx().drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
           PE.hist = []; peSave(); PE.resolve = resolve; peInitEvents(); pePaintColors(); peSetMode('draw');
@@ -3142,6 +3143,27 @@
         img.onerror = () => { URL.revokeObjectURL(u); reject(new Error('bad')); };
         img.src = u;
       });
+    }
+    function peAddCoords() {
+      const btn = document.getElementById('peGeoBtn');
+      if (!navigator.geolocation) { showAlertModal('الإحداثيات', 'الجهاز أو المتصفح ما بدعم تحديد الموقع.'); return; }
+      btn.disabled = true; btn.textContent = '⏳ جاري تحديد الموقع...';
+      navigator.geolocation.getCurrentPosition(pos => {
+        btn.disabled = false; btn.textContent = '📍 إحداثيات';
+        const { latitude: lat, longitude: lng, accuracy: acc } = pos.coords;
+        PE.geo = { lat: +lat.toFixed(6), lng: +lng.toFixed(6), acc: Math.round(acc || 0) };
+        const c = document.getElementById('peCanvas'), ctx = peCtx();
+        const now = new Date(), pad = n => String(n).padStart(2, '0');
+        const t = `${PE.geo.lat}, ${PE.geo.lng}  (±${PE.geo.acc}m)  •  ${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+        const fs = Math.max(14, Math.round(Math.max(c.width, c.height) / 42)), h = Math.round(fs * 1.9);
+        ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(0, c.height - h, c.width, h);
+        ctx.font = `800 ${fs}px Arial, sans-serif`; ctx.fillStyle = '#ffffff'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.direction = 'ltr';
+        ctx.fillText('GPS ' + t, Math.round(fs * 0.6), c.height - h / 2);
+        peSave();
+      }, err => {
+        btn.disabled = false; btn.textContent = '📍 إحداثيات';
+        showAlertModal('الإحداثيات', err && err.code === 1 ? 'لازم تسمح للتطبيق يوصل للموقع من إعدادات الجوال أو المتصفح.' : 'ما قدرنا نحدد الموقع. تأكد إن الـ GPS شغال وجرب كمان مرة.');
+      }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 30000 });
     }
     function peFinish(ok) {
       const done = PE.resolve; PE.resolve = null;
@@ -3192,7 +3214,7 @@
       if (ins.adminEdit) h += row('✏️ ملاحظة', 'تم التعديل عليها من قبل الإدارة (' + ins.adminEdit.at + ')');
       if (ins.missingItems && ins.missingItems.length) h += row('⚠️ ناقص', ins.missingItems.join('، '));
       const at = ins.attachments || [];
-      h += `<div class="pt-2 font-extrabold">الصور (${at.length})</div><div class="grid grid-cols-2 gap-2">` + at.map(a => a.id ? `<div><img data-pid="${escapeAttr(a.id)}" alt="جاري التحميل..." class="w-full rounded-lg border bg-slate-100 min-h-16" /></div>` : `<span class="text-[11px]">${escapeHtml(a.name)} (غير محفوظة)</span>`).join('') + '</div>';
+      h += `<div class="pt-2 font-extrabold">الصور (${at.length})</div><div class="grid grid-cols-2 gap-2">` + at.map(a => a.id ? `<div><img data-pid="${escapeAttr(a.id)}" alt="جاري التحميل..." class="w-full rounded-lg border bg-slate-100 min-h-16" />${a.geo ? `<a href="https://maps.google.com/?q=${a.geo.lat},${a.geo.lng}" target="_blank" rel="noopener" class="block text-[10px] font-extrabold text-sky-700 mt-0.5" dir="ltr">📍 ${a.geo.lat}, ${a.geo.lng}</a>` : ''}</div>` : `<span class="text-[11px]">${escapeHtml(a.name)} (غير محفوظة)</span>`).join('') + '</div>';
       openBox('تفاصيل الفحص', h);
       fillPhotoThumbs(document.getElementById('customModalBody'));
     }
