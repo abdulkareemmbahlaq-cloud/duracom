@@ -63,6 +63,25 @@
       <div id="customModalActions" class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-100"></div>
     </div>
   </div>
+  <!-- محرر الصور: رسم + كتابة -->
+  <div id="photoEditor" class="hidden fixed inset-0 z-[60] bg-slate-950 flex flex-col">
+    <div class="flex flex-wrap items-center gap-1.5 p-2 bg-slate-900 text-white">
+      <button type="button" id="peDrawBtn" onclick="peSetMode('draw')" class="px-3 py-1.5 rounded-lg text-xs font-extrabold">✏️ رسم</button>
+      <button type="button" id="peTextBtn" onclick="peSetMode('text')" class="px-3 py-1.5 rounded-lg text-xs font-extrabold">🔤 كتابة</button>
+      <div id="peColors" class="flex items-center gap-1"></div>
+      <select id="peSize" class="rounded-lg bg-slate-800 text-white text-xs font-bold px-1.5 py-1"><option value="1">رفيع</option><option value="2" selected>وسط</option><option value="3">عريض</option></select>
+      <button type="button" onclick="peUndo()" class="px-3 py-1.5 rounded-lg bg-slate-700 text-xs font-extrabold">↩️ تراجع</button>
+      <span class="flex-1"></span>
+      <button type="button" onclick="peFinish(false)" class="px-3 py-1.5 rounded-lg bg-slate-700 text-xs font-extrabold">إلغاء الصورة</button>
+      <button type="button" onclick="peFinish(true)" class="px-4 py-1.5 rounded-lg bg-emerald-600 text-xs font-extrabold">✅ حفظ</button>
+    </div>
+    <div id="peTextRow" class="hidden flex items-center gap-1.5 p-2 bg-slate-800">
+      <input id="peTextInput" type="text" placeholder="اكتب النص، وبعدين اكبس على الصورة مكان ما بدك تحطه" class="flex-1 rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-900" />
+    </div>
+    <div class="flex-1 overflow-auto flex items-center justify-center p-2">
+      <canvas id="peCanvas" style="touch-action:none;max-width:100%;max-height:100%" class="bg-white"></canvas>
+    </div>
+  </div>
   <!-- نافذة الإعدادات والمزامنة وإدارة الموظفين (لحساب ديركوم) -->
   <div id="adminSyncModal" class="hidden fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
     <div class="w-full max-w-2xl rounded-2xl bg-white border border-slate-200 shadow-2xl p-4 sm:p-6 space-y-5 my-auto max-h-[92vh] overflow-y-auto">
@@ -628,7 +647,11 @@
               إرفاق صور <span id="attachmentRequiredStar" class="hidden text-red-600">*</span>
               <span class="text-[11px] font-semibold text-slate-500">(حتى 10 صور، حد أقصى 100 MB للصورة)</span>
             </label>
-            <input id="formAttachmentsInput" type="file" accept="image/*" multiple onchange="handleAttachmentsChange(event)" class="text-xs font-bold file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:bg-blue-900 file:text-white file:font-extrabold" />
+            <div class="flex flex-wrap gap-1.5">
+              <label class="px-3 py-1.5 rounded-lg bg-blue-900 text-white text-xs font-extrabold cursor-pointer">📷 تصوير<input type="file" accept="image/*" capture="environment" onchange="handleAttachmentsChange(event)" class="hidden" /></label>
+              <label class="px-3 py-1.5 rounded-lg bg-slate-700 text-white text-xs font-extrabold cursor-pointer">🖼️ من المعرض<input type="file" accept="image/*" multiple onchange="handleAttachmentsChange(event)" class="hidden" /></label>
+            </div>
+            <input id="formAttachmentsInput" type="file" accept="image/*" multiple onchange="handleAttachmentsChange(event)" style="display:none" class="text-xs font-bold file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:bg-blue-900 file:text-white file:font-extrabold" />
           </div>
           <div id="formAttachmentsPreview" class="flex flex-wrap gap-2"></div>
         </div>
@@ -2541,9 +2564,17 @@
         missingItems: missingItems,
         savedAt: new Date().toISOString()
       };
+      if (sample) {
+        // عينة وحدة = فحص واحد: آخر حفظ بيحل محل أي حفظ قبله
+        const prev = mState.inspections.filter(i => i.sampleId === sample.id);
+        if (prev.length && !currentEditingInspectionId) recordObj.id = prev[prev.length - 1].id;
+        mState.inspections = mState.inspections.filter(i => i.sampleId !== sample.id || i.id === recordObj.id);
+        currentEditingInspectionId = recordObj.id;
+      }
       const existingIdx = mState.inspections.findIndex(i => i.id === recordObj.id);
       if (existingIdx >= 0) mState.inspections[existingIdx] = recordObj;
       else mState.inspections.push(recordObj);
+      if (!sample) currentEditingInspectionId = recordObj.id;
       if (sample) {
         const targetSample = mState.samples.find(s => s.id === sample.id);
         if (targetSample) {
@@ -2827,13 +2858,78 @@
       for (const f of files) {
         if (formAttachments.length >= 10) { showAlertModal('حد المرفقات', 'يمكن إرفاق ما يصل إلى 10 صور كحد أقصى.'); break; }
         try {
-          const d = await compressImg(f);
+          const edited = await editPhoto(f);
+          if (!edited) continue;
+          const d = await compressImg(edited);
           const id = 'ph_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
           await idbSet(id, d); picQ.push(id); localStorage.setItem('dx_pq', JSON.stringify(picQ));
           formAttachments.push({ id, name: f.name, sizeMb: Number((d.length / 1048576).toFixed(2)) });
         } catch (e) { showAlertModal('ملف غير مدعوم', `«${f.name}» ليس صورة صالحة.`); }
       }
       renderAttachmentsPreview(); syncPush(loadState());
+    }
+    // ===== محرر الصور =====
+    const PE = { mode: 'draw', color: '#ef4444', hist: [], resolve: null, drawing: false, last: null };
+    const PE_COLORS = ['#ef4444', '#facc15', '#22c55e', '#3b82f6', '#ffffff', '#000000'];
+    function peSetMode(m) {
+      PE.mode = m;
+      document.getElementById('peDrawBtn').className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold ' + (m === 'draw' ? 'bg-white text-slate-900' : 'bg-slate-700');
+      document.getElementById('peTextBtn').className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold ' + (m === 'text' ? 'bg-white text-slate-900' : 'bg-slate-700');
+      document.getElementById('peTextRow').classList.toggle('hidden', m !== 'text');
+      if (m === 'text') setTimeout(() => document.getElementById('peTextInput').focus(), 50);
+    }
+    function pePaintColors() {
+      document.getElementById('peColors').innerHTML = PE_COLORS.map(c => `<button type="button" onclick="PE.color='${c}';pePaintColors()" style="background:${c}" class="w-6 h-6 rounded-full border-2 ${PE.color === c ? 'border-emerald-400 scale-110' : 'border-slate-500'}"></button>`).join('');
+    }
+    function peCtx() { return document.getElementById('peCanvas').getContext('2d'); }
+    function peSave() { const c = document.getElementById('peCanvas'); PE.hist.push(c.toDataURL('image/jpeg', 0.92)); if (PE.hist.length > 25) PE.hist.splice(1, 1); }
+    function peUndo() {
+      if (PE.hist.length < 2) return;
+      PE.hist.pop();
+      const img = new Image(); img.onload = () => peCtx().drawImage(img, 0, 0); img.src = PE.hist[PE.hist.length - 1];
+    }
+    function peWidth() { const c = document.getElementById('peCanvas'); return Math.max(2, Math.round(Math.max(c.width, c.height) / 300)) * Number(document.getElementById('peSize').value || 2); }
+    function pePos(e) { const c = document.getElementById('peCanvas'), r = c.getBoundingClientRect(); return { x: (e.clientX - r.left) * c.width / r.width, y: (e.clientY - r.top) * c.height / r.height }; }
+    function peInitEvents() {
+      const c = document.getElementById('peCanvas'); if (c.dataset.ready) return; c.dataset.ready = '1';
+      c.addEventListener('pointerdown', e => {
+        e.preventDefault(); const p = pePos(e), ctx = peCtx();
+        if (PE.mode === 'text') {
+          const t = document.getElementById('peTextInput').value.trim(); if (!t) { document.getElementById('peTextInput').focus(); return; }
+          const fs = peWidth() * 9; ctx.font = `800 ${fs}px Cairo, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.lineWidth = Math.max(2, fs / 8); ctx.strokeStyle = PE.color === '#000000' ? '#ffffff' : '#000000'; ctx.strokeText(t, p.x, p.y);
+          ctx.fillStyle = PE.color; ctx.fillText(t, p.x, p.y);
+          document.getElementById('peTextInput').value = ''; peSave(); return;
+        }
+        PE.drawing = true; PE.last = p; c.setPointerCapture(e.pointerId);
+        ctx.strokeStyle = PE.color; ctx.lineWidth = peWidth(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x + 0.1, p.y + 0.1); ctx.stroke();
+      });
+      c.addEventListener('pointermove', e => { if (!PE.drawing) return; e.preventDefault(); const p = pePos(e), ctx = peCtx(); ctx.beginPath(); ctx.moveTo(PE.last.x, PE.last.y); ctx.lineTo(p.x, p.y); ctx.stroke(); PE.last = p; });
+      const end = () => { if (PE.drawing) { PE.drawing = false; peSave(); } };
+      c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end);
+    }
+    function editPhoto(file) {
+      return new Promise((resolve, reject) => {
+        const img = new Image(), u = URL.createObjectURL(file);
+        img.onload = () => {
+          const sc = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.getElementById('peCanvas');
+          c.width = Math.max(1, Math.round(img.width * sc)); c.height = Math.max(1, Math.round(img.height * sc));
+          peCtx().drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
+          PE.hist = []; peSave(); PE.resolve = resolve; peInitEvents(); pePaintColors(); peSetMode('draw');
+          document.getElementById('peTextInput').value = '';
+          document.getElementById('photoEditor').classList.remove('hidden');
+        };
+        img.onerror = () => { URL.revokeObjectURL(u); reject(new Error('bad')); };
+        img.src = u;
+      });
+    }
+    function peFinish(ok) {
+      const done = PE.resolve; PE.resolve = null;
+      document.getElementById('photoEditor').classList.add('hidden');
+      if (!done) return;
+      if (!ok) { done(null); return; }
+      document.getElementById('peCanvas').toBlob(b => done(b), 'image/jpeg', 0.92);
     }
     let manualType = '';
     function startManual(kind) {
