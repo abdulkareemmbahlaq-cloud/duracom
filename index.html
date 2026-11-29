@@ -250,22 +250,27 @@
           </div>
           <button type="button" onclick="closeExcelExportModal()" class="shrink-0 px-3 py-1.5 rounded-xl bg-blue-900 hover:bg-blue-800 text-xs font-extrabold text-white">→ رجوع</button>
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
           <div>
-            <label for="exportFilterProvince" class="block text-[11px] font-bold text-slate-700 mb-1">حسب المنطقة</label>
-            <select id="exportFilterProvince" onchange="updateExportMatchCount()" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-bold"></select>
+            <label for="msb_exportFilterRegion" class="block text-[11px] font-bold text-slate-700 mb-1">حسب المنطقة (شمال / وسط / جنوب)</label>
+            <div id="ms_exportFilterRegion" class="dx-ms relative"></div><select id="exportFilterRegion" onchange="updateExportMatchCount()" class="hidden"><option value="all">الكل</option><option value="شمال">الشمال</option><option value="وسط">الوسط</option><option value="جنوب">الجنوب</option></select>
           </div>
           <div>
-            <label for="exportFilterType" class="block text-[11px] font-bold text-slate-700 mb-1">حسب الفحص</label>
-            <select id="exportFilterType" onchange="updateExportMatchCount()" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-bold"></select>
+            <label for="msb_exportFilterProvince" class="block text-[11px] font-bold text-slate-700 mb-1">حسب المحافظة</label>
+            <div id="ms_exportFilterProvince" class="dx-ms relative"></div><select id="exportFilterProvince" onchange="updateExportMatchCount()" class="hidden"></select>
           </div>
           <div>
-            <label for="exportFilterInspector" class="block text-[11px] font-bold text-slate-700 mb-1">حسب اسم الموظف</label>
-            <select id="exportFilterInspector" onchange="updateExportMatchCount()" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-bold"></select>
+            <label for="msb_exportFilterType" class="block text-[11px] font-bold text-slate-700 mb-1">حسب الفحص</label>
+            <div id="ms_exportFilterType" class="dx-ms relative"></div><select id="exportFilterType" onchange="updateExportMatchCount()" class="hidden"></select>
           </div>
           <div>
-            <label for="exportFilterDate" class="block text-[11px] font-bold text-slate-700 mb-1">حسب تاريخ الإدخال</label>
-            <select id="exportFilterDate" onchange="updateExportMatchCount()" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-bold"></select>
+            <label for="msb_exportFilterInspector" class="block text-[11px] font-bold text-slate-700 mb-1">حسب اسم الموظف</label>
+            <div id="ms_exportFilterInspector" class="dx-ms relative"></div><select id="exportFilterInspector" onchange="updateExportMatchCount()" class="hidden"></select>
+          </div>
+          <div>
+            <label for="exportFilterDay" class="block text-[11px] font-bold text-slate-700 mb-1">حسب تاريخ الإدخال (يوم معيّن)</label>
+            <div class="flex items-center gap-1.5"><input id="exportFilterDay" type="date" onchange="updateExportMatchCount()" oninput="updateExportMatchCount()" class="flex-1 min-w-0 rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold" /><button type="button" onclick="document.getElementById('exportFilterDay').value='';updateExportMatchCount()" class="shrink-0 px-2.5 py-2 rounded-xl bg-slate-100 border border-slate-300 text-[11px] font-extrabold">كل الأيام</button></div>
+            <select id="exportFilterDate" class="hidden"></select>
           </div>
         </div>
         <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
@@ -2841,6 +2846,8 @@
       }
       const uniqueDates = Array.from(new Set(mState.inspections.map(i => i.inspectionDate).filter(Boolean))).sort().reverse();
       dateSel.innerHTML = `<option value="all">الكل</option>` + uniqueDates.map(d => `<option value="${escapeAttr(d)}">${escapeHtml(d)}</option>`).join('');
+      const dayIn = document.getElementById('exportFilterDay'); if (dayIn) { dayIn.value = ''; if (uniqueDates.length) { dayIn.max = uniqueDates[0]; dayIn.min = uniqueDates[uniqueDates.length - 1]; } }
+      window.EXP_MS = {}; ['exportFilterRegion', 'exportFilterProvince', 'exportFilterType', 'exportFilterInspector'].forEach(msBuild);
       document.getElementById('excelExportPanel').classList.remove('hidden');
       updateExportMatchCount();
     }
@@ -2852,15 +2859,16 @@
       if (!session) return [];
       const state = loadState();
       const mState = ensureMonthState(state, session.monthKey);
-      const prov = document.getElementById('exportFilterProvince')?.value || 'all';
-      const type = document.getElementById('exportFilterType')?.value || 'all';
-      const emp = document.getElementById('exportFilterInspector')?.value || 'all';
-      const dt = document.getElementById('exportFilterDate')?.value || 'all';
+      const S = id => { const x = window.EXP_MS && EXP_MS[id]; return x && x.size ? x : null; };
+      const reg = S('exportFilterRegion'), prov = S('exportFilterProvince'), emp = S('exportFilterInspector');
+      const type = S('exportFilterType') ? new Set([...S('exportFilterType')].map(normalizeInspectionTypeName)) : null;
+      const dt = document.getElementById('exportFilterDay')?.value || 'all';
       return mState.inspections.filter(ins => {
         if (session.role !== 'admin' && ins.inspectorName !== session.inspectorName) return false;
-        if (prov !== 'all' && ins.province !== prov) return false;
-        if (type !== 'all' && normalizeInspectionTypeName(ins.inspectionType) !== normalizeInspectionTypeName(type)) return false;
-        if (emp !== 'all' && ins.inspectorName !== emp) return false;
+        if (reg && !reg.has(regionOfGov(ins.province))) return false;
+        if (prov && !prov.has(ins.province)) return false;
+        if (type && !type.has(normalizeInspectionTypeName(ins.inspectionType))) return false;
+        if (emp && !emp.has(ins.inspectorName)) return false;
         if (dt !== 'all' && ins.inspectionDate !== dt) return false;
         return true;
       });
@@ -2880,6 +2888,35 @@
         return;
       }
       const wb = new ExcelJS.Workbook(); wb.creator = 'DURACOM';
+      const fv = id => msLabels(id).join(' و ');
+      const fReg = fv('exportFilterRegion'), fProv = fv('exportFilterProvince'), fType = fv('exportFilterType'), fEmp = fv('exportFilterInspector'), fDay = document.getElementById('exportFilterDay')?.value || '';
+      const filtTxt = [fReg && 'المنطقة: ' + fReg, fProv && 'المحافظة: ' + fProv, fType && 'الفحص: ' + fType, fEmp && 'الموظف: ' + fEmp, 'تاريخ الإدخال: ' + (fDay || 'كل الأيام')].filter(Boolean).join('   •   ');
+      const NAVY = 'FF172554', thin = { style: 'thin', color: { argb: 'FFCBD5E1' } }, BRD = { top: thin, bottom: thin, left: thin, right: thin };
+      const titleRows = (ws, title, nCols) => {
+        ws.mergeCells(1, 1, 1, Math.max(nCols, 4)); const t = ws.getCell(1, 1); t.value = title; t.font = { name: 'Arial', size: 15, bold: true, color: { argb: 'FFFFFFFF' } }; t.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: NAVY } }; t.alignment = { vertical: 'middle', horizontal: 'center' }; ws.getRow(1).height = 34;
+        ws.mergeCells(2, 1, 2, Math.max(nCols, 4)); const f2 = ws.getCell(2, 1); f2.value = `DURACOM • شهر ${session.monthKey} • ${filtTxt} • تاريخ الاستخراج: ${new Date().toISOString().slice(0, 16).replace('T', ' ')}`; f2.font = { name: 'Arial', size: 10, bold: true, color: { argb: 'FF334155' } }; f2.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE2E8F0' } }; f2.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true }; ws.getRow(2).height = 24;
+      };
+      const headStyle = (row) => { row.height = 32; row.eachCell(c => { c.font = { bold: true, color: { argb: 'FFFFFFFF' }, name: 'Arial', size: 11 }; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E3A8A' } }; c.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true }; c.border = BRD; }); };
+      const pageSetup = ws => { ws.pageSetup = { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, paperSize: 9, margins: { left: 0.3, right: 0.3, top: 0.4, bottom: 0.4, header: 0.2, footer: 0.2 }, printTitlesRow: '4:4' }; ws.headerFooter = { oddFooter: '&C&8DURACOM — صفحة &P من &N' }; };
+      {
+        const sm = wb.addWorksheet('ملخص', { views: [{ rightToLeft: true, state: 'frozen', ySplit: 4, showGridLines: false }] });
+        const cols = ['نوع الفحص', 'عدد الفحوصات', 'مطابق', 'غير مطابق', 'بحاجة تصويب / غيره', 'الموظفين', 'عدد الصور'];
+        titleRows(sm, '📊 ملخص الفحوصات', cols.length);
+        const hr4 = sm.getRow(4); cols.forEach((h, k) => { hr4.getCell(k + 1).value = h; }); headStyle(hr4);
+        const by = {}; rows.forEach(ins => { const t = normalizeInspectionTypeName(ins.inspectionType); (by[t] = by[t] || []).push(ins); });
+        let tot = [0, 0, 0, 0, 0];
+        Object.keys(by).forEach((t, i) => {
+          const L = by[t], ok = L.filter(x => x.overallCompliance === 'مطابق').length, bad = L.filter(x => x.overallCompliance === 'غير مطابق').length, pics = L.reduce((n, x) => n + (x.attachments || []).filter(a => a.id).length, 0);
+          tot = [tot[0] + L.length, tot[1] + ok, tot[2] + bad, tot[3] + (L.length - ok - bad), tot[4] + pics];
+          const r = sm.addRow([t, L.length, ok, bad, L.length - ok - bad, [...new Set(L.map(x => x.inspectorName))].join('، '), pics]);
+          r.eachCell({ includeEmpty: true }, (c, k) => { c.border = BRD; c.font = { name: 'Arial', size: 10, bold: k === 1 }; c.alignment = { vertical: 'middle', horizontal: k === 1 || k === 6 ? 'right' : 'center', wrapText: true }; if (i % 2) c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF1F5F9' } }; });
+          r.getCell(3).font = { name: 'Arial', size: 10, bold: true, color: { argb: 'FF15803D' } }; r.getCell(4).font = { name: 'Arial', size: 10, bold: true, color: { argb: 'FFB91C1C' } };
+        });
+        const tr = sm.addRow(['المجموع', ...tot.slice(0, 4), '', tot[4]]);
+        tr.eachCell({ includeEmpty: true }, c => { c.border = BRD; c.font = { name: 'Arial', size: 11, bold: true }; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFDBEAFE' } }; c.alignment = { vertical: 'middle', horizontal: 'center' }; });
+        sm.columns = [34, 14, 12, 12, 18, 40, 12].map(w => ({ width: w }));
+        pageSetup(sm);
+      }
       const groupedByType = {};
       rows.forEach(ins => {
         const normT = normalizeInspectionTypeName(ins.inspectionType);
@@ -2919,18 +2956,18 @@
         const maxPics = Math.max(0, ...insList.map(ins => (ins.attachments || []).filter(a => a.id).length));
         const headers = [...new Set(sheetRows.flatMap(r => Object.keys(r)))];
         const safeSheetName = `${idx + 1}-${tName.replace(/[\\/?*:\[\]]/g, '-')}`.slice(0, 31);
-        const ws = wb.addWorksheet(safeSheetName, { views: [{ rightToLeft: true, state: 'frozen', ySplit: 1 }] });
+        const ws = wb.addWorksheet(safeSheetName, { views: [{ rightToLeft: true, state: 'frozen', ySplit: 4, showGridLines: false }] });
         const allHeaders = [...headers, ...Array.from({ length: maxPics }, (_, k) => 'صورة ' + (k + 1))];
-        ws.columns = allHeaders.map(h => ({ header: h, key: h, width: Math.min(45, Math.max(12, String(h).length + 4)) }));
-        const border = { top: { style: 'thin', color: { argb: 'FFCBD5E1' } }, bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } }, left: { style: 'thin', color: { argb: 'FFCBD5E1' } }, right: { style: 'thin', color: { argb: 'FFCBD5E1' } } };
-        const hr = ws.getRow(1); hr.height = 30;
-        hr.eachCell(c => { c.font = { bold: true, color: { argb: 'FFFFFFFF' }, name: 'Arial', size: 11 }; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF172554' } }; c.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true }; c.border = border; });
+        ws.columns = allHeaders.map(h => ({ width: Math.min(45, Math.max(12, String(h).length + 4)) }));
+        const border = BRD;
+        titleRows(ws, `${tName} — ${insList.length} فحص`, allHeaders.length);
+        const hr = ws.getRow(4); allHeaders.forEach((h, k) => { hr.getCell(k + 1).value = h; }); headStyle(hr);
         sheetRows.forEach((r, i) => {
           const row = ws.addRow(headers.map(h => r[h] ?? ''));
           const pics = (insList[i].attachments || []).filter(a => a.id);
-          pics.forEach((a, k) => { const c = row.getCell(headers.length + k + 1); c.value = { text: (a.kind === 'video' ? '🎥 فيديو ' : '📷 صورة ') + (k + 1), hyperlink: a.drv ? 'https://drive.google.com/file/d/' + a.drv + '/view' : PHOTO_PAGE_URL + '#' + a.id }; c.font = { color: { argb: 'FF1D4ED8' }, underline: true, name: 'Arial', size: 10 }; });
+          pics.forEach((a, k) => { const c = row.getCell(headers.length + k + 1); c.value = { text: (a.kind === 'video' ? '🎥 فيديو ' : '📷 صورة ') + (k + 1), hyperlink: PHOTO_PAGE_URL + '#' + a.id, tooltip: 'افتح الصورة' }; c.font = { color: { argb: 'FF1D4ED8' }, underline: true, name: 'Arial', size: 10 }; });
           row.eachCell({ includeEmpty: true }, (c, col) => {
-            c.border = border; c.alignment = { vertical: 'top', horizontal: 'right', wrapText: true };
+            c.border = border; { const hv = allHeaders[col - 1], sv = String(c.value && c.value.text ? c.value.text : (c.value ?? '')); c.alignment = { vertical: 'middle', horizontal: (sv.length <= 14 || /^صورة \d+$/.test(hv)) ? 'center' : 'right', wrapText: true }; }
             if (!c.font || !c.font.underline) c.font = { name: 'Arial', size: 10 };
             if (i % 2 === 1 && !(c.fill && c.fill.fgColor)) c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } };
             const v = String(c.value ?? '');
@@ -2942,11 +2979,12 @@
             if (colName === 'ملاحظة التعديل' && v) c.font = { name: 'Arial', size: 10, bold: true, color: { argb: 'FFB45309' } };
           });
         });
-        ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: allHeaders.length } };
-        ws.columns.forEach(col => { let w = col.width; col.eachCell({ includeEmpty: false }, c => { const t = typeof c.value === 'object' && c.value ? (c.value.text || '') : String(c.value ?? ''); w = Math.max(w, Math.min(45, t.length + 2)); }); col.width = w; });
+        ws.autoFilter = { from: { row: 4, column: 1 }, to: { row: 4, column: allHeaders.length } };
+        ws.columns.forEach(col => { let w = col.width; col.eachCell({ includeEmpty: false }, (c, rn) => { if (rn < 4) return; const t = typeof c.value === 'object' && c.value ? (c.value.text || '') : String(c.value ?? ''); w = Math.max(w, Math.min(45, t.length + 2)); }); col.width = w; });
+        pageSetup(ws);
       });
       const buf = await wb.xlsx.writeBuffer();
-      try { downloadBlob(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `diracom_summary_${session.monthKey}.xlsx`); }
+      try { downloadBlob(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `${[fEmp, fType, fReg, fProv].filter(Boolean).join(' - ') || 'كل الفحوصات'} - ${fDay ? fDay.split('-').reverse().join('-') : session.monthKey.split('-').reverse().join('-')}.xlsx`.replace(/[\\/:*?"<>|]/g, '-')); }
       catch (e) { showAlertModal('تعذر التنزيل', 'لم يتم حفظ الملف. حاول مرة ثانية.'); }
     }
     if (syncChannel) {
@@ -7983,6 +8021,26 @@
         return out;
       };
     }
+    // ===== تصدير الإدارة: كل خيار قائمة بتنزل وفيها اختيار أكثر من وحدة =====
+    window.EXP_MS = {};
+    function msOpts(id) { const sel = document.getElementById(id); return sel ? [...sel.options].filter(o => o.value !== 'all').map(o => ({ v: o.value, t: o.text })) : []; }
+    function msLabels(id) { const set = (window.EXP_MS || {})[id]; if (!set || !set.size) return []; return msOpts(id).filter(o => set.has(o.v)).map(o => o.t); }
+    function msBuild(id) {
+      const box = document.getElementById('ms_' + id); if (!box) return;
+      const opts = msOpts(id); EXP_MS[id] = EXP_MS[id] || new Set();
+      const lab = msLabels(id), txt = lab.length ? lab.join('، ') : 'الكل';
+      box.innerHTML = `<button id="msb_${id}" type="button" onclick="msToggle('${id}')" class="w-full flex items-center justify-between gap-2 rounded-xl border ${lab.length ? 'border-emerald-500 bg-emerald-50' : 'border-slate-300 bg-white'} px-2.5 py-2 text-xs font-bold text-right"><span class="truncate">${escapeHtml(txt)}</span><span class="shrink-0 text-slate-500">${lab.length ? '(' + lab.length + ') ' : ''}▾</span></button>`
+        + `<div id="msp_${id}" class="hidden absolute z-[60] mt-1 w-full max-h-64 overflow-y-auto rounded-xl border border-slate-300 bg-white shadow-xl p-1.5 space-y-0.5"><label class="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-slate-50 text-xs font-extrabold border-b border-slate-100"><input type="checkbox" ${lab.length ? '' : 'checked'} onchange="msAll('${id}')" class="w-4 h-4" /> الكل</label>${opts.map(o => `<label class="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-slate-50 text-xs font-bold"><input type="checkbox" value="${escapeAttr(o.v)}" ${EXP_MS[id].has(o.v) ? 'checked' : ''} onchange="msPick('${id}',this.value,this.checked)" class="w-4 h-4" /> ${escapeHtml(o.t)}</label>`).join('')}<button type="button" onclick="msToggle('${id}')" class="w-full mt-1 py-1.5 rounded-lg bg-blue-900 text-white text-xs font-extrabold">تم</button></div>`;
+    }
+    function msToggle(id) {
+      const p = document.getElementById('msp_' + id); if (!p) return; const open = p.classList.contains('hidden');
+      document.querySelectorAll('[id^="msp_"]').forEach(x => x.classList.add('hidden'));
+      if (open) p.classList.remove('hidden');
+    }
+    function msRefresh(id) { msBuild(id); document.getElementById('msp_' + id)?.classList.remove('hidden'); updateExportMatchCount(); }
+    function msPick(id, v, on) { const s = EXP_MS[id] = EXP_MS[id] || new Set(); if (on) s.add(v); else s.delete(v); msRefresh(id); }
+    function msAll(id) { EXP_MS[id] = new Set(); msRefresh(id); }
+    document.addEventListener('click', e => { if (!e.target.closest || e.target.closest('.dx-ms')) return; document.querySelectorAll('[id^="msp_"]').forEach(x => x.classList.add('hidden')); }, true);
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
       window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW', e)));
     }
