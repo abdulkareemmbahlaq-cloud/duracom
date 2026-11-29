@@ -241,13 +241,14 @@
     <!-- المحتوى الرئيسي -->
     <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-5 py-4 space-y-4">
       <!-- لوحة تصدير ملخص الإكسل -->
-      <section id="excelExportPanel" class="hidden glass-card p-4 sm:p-5 space-y-4 border-2 border-emerald-600/30">
-        <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
+      <section id="excelExportPanel" class="hidden fixed inset-0 z-[45] overflow-y-auto bg-slate-50 p-4 sm:p-8 space-y-4">
+        <div class="max-w-3xl mx-auto space-y-4">
+        <div class="flex items-center justify-between gap-3 border-b border-slate-200 pb-2.5">
           <div>
             <h2 class="text-sm sm:text-base font-extrabold text-emerald-900">📊 تصدير ملخص الفحوصات إلى ملف إكسل (xlsx)</h2>
             <p class="text-[11px] text-slate-500 font-semibold">صفحة مستقلة لكل نوع فحص مع تلوين الحالات والفلترة التلقائية</p>
           </div>
-          <button type="button" onclick="closeExcelExportModal()" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-extrabold text-slate-700">إغلاق ✕</button>
+          <button type="button" onclick="closeExcelExportModal()" class="shrink-0 px-3 py-1.5 rounded-xl bg-blue-900 hover:bg-blue-800 text-xs font-extrabold text-white">→ رجوع</button>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
           <div>
@@ -274,6 +275,7 @@
           <button type="button" onclick="exportFilteredInspectionsToExcel()" class="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs sm:text-sm font-extrabold shadow-sm transition">
             📊 تصدير ملف الإكسل الآن (xlsx)
           </button>
+        </div>
         </div>
       </section>
       <!-- قسم رفع ملفات الإكسل وإدارتها -->
@@ -6440,7 +6442,7 @@
     // (كروم بتخطى خانات التاريخ اللي انحطت بدون لمسة، عشان هيك منحطها بس بعد لمسة)
     {
       window.DX_NAV = true;
-      const LAYERS = ['dxCam', 'dxDict', 'txOv', 'edAsk', 'photoViewer', 'photoEditor', 'videoEditor', 'xpGal', 'customModalBackdrop', 'xlView', 'adminSyncModal'];
+      const LAYERS = ['dxCam', 'dxDict', 'txOv', 'edAsk', 'photoViewer', 'photoEditor', 'videoEditor', 'xpGal', 'customModalBackdrop', 'xlView', 'adminSyncModal', 'excelExportPanel'];
       const depth = () => {
         if (!isOpen('appShell')) return LAYERS.filter(isOpen).length;
         let d = LAYERS.filter(isOpen).length;
@@ -6917,6 +6919,12 @@
           for (const e of entries) {
             if (srv[e.id] === e.j || (e.id in srv && e.t < old)) { idbDel('__j_' + e.id); continue; }
             waiting++;
+            if (flat[e.id] && e.ty === 's' && !p.d[e.id]) {
+              // العينة موجودة بس رجعت «متبقية» وسجل الشغل بيقول إنها انعملت: منرجّع حالتها
+              try { const o = JSON.parse(e.j), cur = ensureMonthState(st, e.mk).samples.find(r => r.id === o.id), sv = srv[e.id] ? JSON.parse(srv[e.id]) : null;
+                if (cur && cur.status === 'pending' && o.status && o.status !== 'pending' && (!sv || sv.status === 'pending')) { Object.assign(cur, o); restored++; } } catch (x) {}
+              continue;
+            }
             if (flat[e.id] || p.d[e.id] || !worthKeeping(e)) continue;
             if (known && (e.id in srv)) continue; // موجود عند السيرفر بنسخة ثانية (مثلاً انتقل لموظف ثاني)
             let o; try { o = JSON.parse(e.j); } catch (x) { continue; }
@@ -6985,6 +6993,16 @@
         } catch (e) {}
         return r;
       };
+    }
+    // ===== v26: تصدير الإكسل بيفتح كصفحة لحالها (للإدارة والموظفين) =====
+    {
+      const _oe63 = openExcelExportModal, _ce63 = closeExcelExportModal;
+      openExcelExportModal = function () { const r = _oe63.apply(this, arguments); const p = document.getElementById('excelExportPanel'); if (p && p.parentNode !== document.body) document.body.appendChild(p); if (p && !p.classList.contains('hidden')) { document.body.style.overflow = 'hidden'; p.scrollTop = 0; } return r; };
+      closeExcelExportModal = function () { const r = _ce63.apply(this, arguments); document.body.style.overflow = ''; return r; };
+      const _hb63 = handleBack;
+      handleBack = function () { if (!isOpen('customModalBackdrop') && isOpen('excelExportPanel')) { closeExcelExportModal(); return true; } return _hb63.apply(this, arguments); };
+      const _sw63 = switchTab;
+      switchTab = function () { if (isOpen('excelExportPanel')) closeExcelExportModal(); return _sw63.apply(this, arguments); };
     }
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
       window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW', e)));
