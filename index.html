@@ -52,7 +52,8 @@
       border-radius: 14px;
     }
   .hidden{display:none!important}
-  .nav-scroll{scrollbar-width:none}.nav-scroll::-webkit-scrollbar{display:none}</style>
+  .nav-scroll{scrollbar-width:none}.nav-scroll::-webkit-scrollbar{display:none}
+  #customModalBackdrop.dx-full{padding:0;background:#f1f5f9}#customModalBackdrop.dx-full>div{max-width:none;width:100%;height:100%;max-height:none;border-radius:0;border:0;padding:1rem max(1rem,calc((100% - 60rem)/2))}#customModalBackdrop.dx-full #customModalBody{max-height:none!important}#customModalBackdrop.dx-full #customModalTitle{font-size:1.05rem}body:has(#customModalBackdrop.dx-full:not(.hidden)) #dxInstall{display:none!important}</style>
 </head>
 <body class="min-h-screen antialiased selection:bg-blue-900 selection:text-white">
   <!-- شاشة الإشعارات والتنبيهات المخصصة (بديل alert / confirm) -->
@@ -213,6 +214,7 @@
           <button type="button" data-nav="home" onclick="switchTab('home')" class="nav-btn shrink-0 whitespace-nowrap px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold transition">الرئيسية</button>
           <button type="button" data-nav="inspection-search" onclick="switchTab('inspection-search')" class="nav-btn shrink-0 whitespace-nowrap px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold transition">البحث حسب الفحص</button>
           <button type="button" data-nav="upload" onclick="switchTab('upload')" class="nav-btn shrink-0 whitespace-nowrap px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold transition">إدخال العينات</button>
+          <button type="button" data-nav="coords" onclick="switchTab('coords')" class="nav-btn shrink-0 whitespace-nowrap px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold transition">📍 إحداثيات عامة</button>
           <button type="button" data-nav="summary" onclick="switchTab('summary')" class="nav-btn shrink-0 whitespace-nowrap px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold transition">الملخص</button>
           <button type="button" data-nav="financial" onclick="switchTab('financial')" class="nav-btn shrink-0 whitespace-nowrap px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold transition">التقرير المالي</button>
           <button type="button" onclick="openExcelExportFromNav()" class="shrink-0 whitespace-nowrap px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold transition bg-emerald-700 hover:bg-emerald-600 text-white">📊 تصدير إكسل</button>
@@ -224,6 +226,7 @@
           <button type="button" data-nav="home" onclick="switchTab('home')" class="nav-btn shrink-0 whitespace-nowrap px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold transition">الرئيسية</button>
           <button type="button" data-nav="upload" onclick="switchTab('upload')" class="nav-btn shrink-0 whitespace-nowrap px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold transition">إدخال العينات</button>
           <button type="button" data-nav="fieldwork" onclick="openFieldWork()" class="nav-btn shrink-0 whitespace-nowrap px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold transition">🛠️ العمل في الميدان ▾</button>
+          <button type="button" data-nav="coords" onclick="switchTab('coords')" class="nav-btn shrink-0 whitespace-nowrap px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold transition">📍 إحداثيات عامة</button>
           <button type="button" data-nav="summary" onclick="switchTab('summary')" class="nav-btn shrink-0 whitespace-nowrap px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold transition">الملخص</button>
           <button type="button" data-nav="financial" onclick="switchTab('financial')" class="nav-btn shrink-0 whitespace-nowrap px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold transition">التقرير المالي</button>
           <button type="button" onclick="openExcelExportFromNav()" class="shrink-0 whitespace-nowrap px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold transition bg-emerald-700 hover:bg-emerald-600 text-white">📊 تصدير إكسل</button>
@@ -287,7 +290,7 @@
       <section id="tab-upload" class="hidden glass-card p-4 sm:p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
           <div>
-            <h2 class="text-sm sm:text-base font-extrabold text-blue-950">📥 رفع ملفات الإكسل الشهرية وإدارة العينات</h2>
+            <h2 class="text-sm sm:text-base font-extrabold text-blue-950">📥 إدخال العينات</h2>
             <p id="uploadMonthSubtitle" class="text-[11px] font-semibold text-slate-500"></p>
           </div>
           <button id="clearMonthBtn" type="button" onclick="confirmClearAllMonthBatches()" class="px-3 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-extrabold transition">
@@ -487,6 +490,7 @@
         <div id="otherSamplesList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
       </section>
       <!-- تبويب: الملخص -->
+      <section id="tab-coords" class="hidden glass-card p-3 sm:p-4 space-y-2.5"></section>
       <section id="tab-summary" class="hidden space-y-4">
         <div id="sumSearchWrap" class="glass-card p-4 sm:p-5 space-y-2 relative">
           <label for="sumSearchIn" class="block text-xs font-extrabold text-blue-950">🔎 ابحث عن عينة برقمها (أي نوع فحص)</label>
@@ -1164,7 +1168,7 @@
     function switchTab(tabName) {
       activeTabName = tabName;
       document.getElementById('inspectionFormSection').classList.add('hidden');
-      ['home', 'upload', 'inspection-search', 'field', 'isam-filters', 'repeat-faults', 'other', 'summary', 'financial'].forEach(t => {
+      ['home', 'upload', 'inspection-search', 'field', 'isam-filters', 'repeat-faults', 'other', 'summary', 'financial', 'coords'].forEach(t => {
         const el = document.getElementById(`tab-${t}`);
         if (el) el.classList.toggle('hidden', t !== tabName);
       });
@@ -6492,7 +6496,7 @@
     // (كروم بتخطى خانات التاريخ اللي انحطت بدون لمسة، عشان هيك منحطها بس بعد لمسة)
     {
       window.DX_NAV = true;
-      const LAYERS = ['dxCam', 'dxDict', 'txOv', 'edAsk', 'photoViewer', 'photoEditor', 'videoEditor', 'xpGal', 'customModalBackdrop', 'xlView', 'adminSyncModal', 'excelExportPanel', 'dxDet'];
+      const LAYERS = ['dxCam', 'dxDict', 'txOv', 'edAsk', 'photoViewer', 'photoEditor', 'videoEditor', 'xpGal', 'customModalBackdrop', 'xlView', 'adminSyncModal', 'excelExportPanel', 'dxDet', 'baseFilesView'];
       const depth = () => {
         if (!isOpen('appShell')) return LAYERS.filter(isOpen).length;
         let d = LAYERS.filter(isOpen).length;
@@ -6901,7 +6905,7 @@
           document.querySelectorAll('.nav-btn[data-nav="upload"]').forEach(b => { b.classList.remove('hidden'); b.textContent = fo ? '📂 ملفات الشهر' : 'إدخال العينات'; });
           if (!sec) return;
           const head = sec.firstElementChild, form = sec.querySelector('.grid'), h2 = head && head.querySelector('h2');
-          if (h2) h2.textContent = fo ? '📂 ملفات هذا الشهر' : '📥 رفع ملفات الإكسل الشهرية وإدارة العينات';
+          if (h2) h2.textContent = fo ? '📂 ملفات هذا الشهر' : '📥 إدخال العينات';
           [form, document.getElementById('clearMonthBtn'), document.getElementById('uploadFeedbackMessage')].forEach(el => el && el.classList.toggle('dxFo', fo));
           if (form) form.style.display = fo ? 'none' : ''; const cl = document.getElementById('clearMonthBtn'); if (cl) cl.style.display = fo ? 'none' : '';
         };
@@ -7501,16 +7505,38 @@
         return h;
       };
     }
-    // ===== v27: ملف «إحداثيات صناديق الضفة» (بند عند الإدارة، والإحداثيات بتوصل لكل الموظفين) =====
+    // ===== v30: «📁 ملفات أساسية» (عند الإدارة بس): صناديق الضفة + كبائن الضفة + فلاتر الأيسامات الضفة =====
+    // كل ملف: إحداثيات (الاسم|lat|lng) بـ<col>/c0.. للموظفين، والجدول كامل مضغوط بـ<col>/t0.. لـ«📍 إحداثيات عامة»
+    const GEO_KINDS = {
+      box: { t: 'صناديق الضفة', ic: '📦', col: 'geo', idb: '__geo__', pend: 'dx_geo_pend', what: 'صندوق' },
+      cab: { t: 'كبائن الضفة', ic: '🗄️', col: 'geocab', idb: '__geo_cab__', pend: 'dx_geo_pend_cab', what: 'كابينة' },
+      isam: { t: 'فلاتر الأيسامات الضفة', ic: '🧹', col: 'geoisam', idb: '__geo_isam__', pend: 'dx_geo_pend_isam', what: 'أيسام' },
+    };
     const GEO_IDB = '__geo__';
+    const GEOK = { box: null, cab: null, isam: null };
     window.DX_GEO_META = null;
+    const geoSfx = k => (k === 'box' ? '' : '_' + k);
     function geoBuild(text) { const o = {}; String(text || '').split('\n').forEach(l => { const p = l.split('|'); if (p.length === 3 && p[0]) { const a = +p[1], b = +p[2]; if (isFinite(a) && isFinite(b)) o[p[0]] = [a, b]; } }); return o; }
+    // كل الملفات مع بعض بخريطة وحدة (الصناديق إلها الأولوية إذا تكرر نفس الاسم)
+    function geoMerge() {
+      window.DX_GEO_META = GEOK.box ? GEOK.box.meta : null;
+      const ms = [GEOK.isam, GEOK.cab, GEOK.box].filter(Boolean).map(x => x.map);
+      window.DX_GEO = !ms.length ? null : (ms.length === 1 ? ms[0] : Object.assign({}, ...ms));
+    }
     async function geoLoadLocal() {
-      try { const g = await idbGet(GEO_IDB); if (g && g.d) { window.DX_GEO = geoBuild(g.d); window.DX_GEO_META = g.meta || null; } } catch (e) {}
-      geoRenderCard();
+      for (const k of Object.keys(GEO_KINDS)) { try { const g = await idbGet(GEO_KINDS[k].idb); if (g && g.d) GEOK[k] = { map: geoBuild(g.d), meta: g.meta || null }; } catch (e) {} }
+      geoMerge(); geoRenderCard();
     }
     const GEO_NAME_RE = /box|name|code|exchange|isam|cabinet|fdh|fat|صندوق|اسم|رمز|كود|ايسام|اسام|كابينه/;
-    function geoNameCols(heads) { return heads.filter(h => { const n = nzAr(h); return GEO_NAME_RE.test(n) && !LOC_COL_RE.test(n) && !/(^|[^a-z])(lat|lng|lon|long)|latitude|longitude|طول|عرض|احداث/.test(n); }); }
+    const GEO_LL_RE = /(^|[^a-z])(lat|lng|lon|long)|latitude|longitude|طول|عرض|احداث/;
+    function geoNameCols(heads) { return heads.filter(h => { const n = nzAr(h); return GEO_NAME_RE.test(n) && !LOC_COL_RE.test(n) && !GEO_LL_RE.test(n); }); }
+    // لكل ملف أعمدة الاسم تبعته: الكبائن «Cabinet Name»، الأيسامات «Exchange Name/ID» أو «ISAM»
+    function geoNameColsK(hs, kind) {
+      const ok = h => !GEO_LL_RE.test(nzAr(h)) && !LOC_COL_RE.test(nzAr(h));
+      if (kind === 'cab') { const p = hs.filter(h => ok(h) && /cabinet|كابين|خزان|fdh/.test(nzAr(h))); if (p.length) return p; }
+      if (kind === 'isam') { const p = hs.filter(h => ok(h) && /exchange ?(name|id|code)|isam|ايسام|اسام|site ?(name|id|code)/.test(nzAr(h))); if (p.length) return p; }
+      return geoNameCols(hs);
+    }
     function geoRowCoord(r, pick) {
       if (!pick) return coordFromRow(r);
       if (pick.lng) { const a = dxNum(r[pick.lat]), b = dxNum(r[pick.lng]); if (okLat(a) && okLng(b)) return { lat: a, lng: b }; if (okLat(b) && okLng(a)) return { lat: b, lng: a }; return null; }
@@ -7525,22 +7551,25 @@
       const seen = {}, heads = aoa[best].map((h, j) => { let n = String(h ?? '').trim() || ('عمود ' + (j + 1)); if (seen[n] !== undefined) { seen[n]++; n += '_' + seen[n]; } else seen[n] = 0; return n; });
       return aoa.slice(best + 1).map(r => { const o = {}; heads.forEach((h, j) => { o[h] = r[j] === undefined ? '' : r[j]; }); return o; }).filter(o => Object.values(o).some(v => String(v).trim() !== ''));
     }
-    async function geoParse(file, pick) {
+    async function geoParse(file, pick, kind) {
       const wb = XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: true });
-      const map = {}, heads = new Set(); let rowsC = 0, rowsAll = 0; const usedCols = new Set();
+      const map = {}, heads = new Set(), table = []; let rowsC = 0, rowsAll = 0; const usedCols = new Set();
       for (const sn of wb.SheetNames) {
         const rows = geoRows(wb.Sheets[sn]); if (!rows.length) continue;
         const hs = [...new Set(rows.flatMap(r => Object.keys(r)))]; hs.forEach(h => heads.add(h));
-        const names = pick ? [pick.name, pick.name2].filter(c => c && hs.includes(c)) : geoNameCols(hs);
+        const names = pick ? [pick.name, pick.name2].filter(c => c && hs.includes(c)) : geoNameColsK(hs, kind || 'box');
         names.forEach(c => usedCols.add(c));
+        let here = 0;
         for (const r of rows) {
           rowsAll++;
           const c = geoRowCoord(r, pick); if (!c) continue;
-          rowsC++;
+          rowsC++; here++;
           for (const col of names) { const k = geoKey(r[col]); if (k && k.length >= 2 && !/^\d{1,2}$/.test(k)) map[k] = [+c.lat.toFixed(6), +c.lng.toFixed(6)]; }
         }
+        // الجدول للعرض: بس الشيتات اللي فيها إحداثيات
+        if (here) { const hk = hs.filter(h => rows.some(r => String(r[h] ?? '').trim() !== '')); table.push({ name: String(sn), heads: hk, rows: rows.map(r => hk.map(h => { const v = r[h]; return v instanceof Date ? v.toISOString().slice(0, 10) : String(v ?? ''); })) }); }
       }
-      return { map, heads: [...heads], rowsC, rowsAll, cols: [...usedCols] };
+      return { map, heads: [...heads], rowsC, rowsAll, cols: [...usedCols], table };
     }
     function geoAskCols(heads) {
       return new Promise(resolve => {
@@ -7552,80 +7581,172 @@
         document.getElementById('customModalBackdrop').classList.remove('hidden');
       });
     }
-    async function geoFileSelected(event) {
+    // ضغط الجدول (gzip) عشان يوصل للموظفين بسرعة
+    function u8ToB64(u8) { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); }
+    function b64ToU8(b) { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
+    async function geoPack(obj) {
+      const s = JSON.stringify(obj);
+      if (window.CompressionStream) { try { const st = new Blob([s]).stream().pipeThrough(new CompressionStream('gzip')); return { gz: 1, d: u8ToB64(new Uint8Array(await new Response(st).arrayBuffer())) }; } catch (e) { console.warn(e); } }
+      return { gz: 0, d: s };
+    }
+    async function geoUnpack(p) {
+      if (!p || !p.d) return null;
+      if (!p.gz) return JSON.parse(p.d);
+      const st = new Blob([b64ToU8(p.d)]).stream().pipeThrough(new DecompressionStream('gzip'));
+      return JSON.parse(await new Response(st).text());
+    }
+    async function geoFileSelected(event, kind) {
+      kind = GEO_KINDS[kind] ? kind : 'box'; const K = GEO_KINDS[kind];
       const file = event.target.files && event.target.files[0]; event.target.value = '';
       if (!file || !isAdminSession()) return;
       let r;
-      try { r = await geoParse(file); } catch (e) { showAlertModal('ملف الإحداثيات', 'ما قدرت أقرأ الملف. تأكد إنه ملف إكسل.'); return; }
+      try { r = await geoParse(file, null, kind); } catch (e) { showAlertModal('ملف ' + K.t, 'ما قدرت أقرأ الملف. تأكد إنه ملف إكسل.'); return; }
       if (!Object.keys(r.map).length) {
         const pick = await geoAskCols(r.heads); if (!pick) return;
-        r = await geoParse(file, pick);
-        if (!Object.keys(r.map).length) { showAlertModal('ملف الإحداثيات', 'حتى بالأعمدة اللي اخترتها ما لقيت إحداثيات صالحة (لازم تكون أرقام زي 31.9 و 35.2).'); return; }
+        r = await geoParse(file, pick, kind);
+        if (!Object.keys(r.map).length) { showAlertModal('ملف ' + K.t, 'حتى بالأعمدة اللي اخترتها ما لقيت إحداثيات صالحة (لازم تكون أرقام زي 31.9 و 35.2).'); return; }
       }
-      const n = Object.keys(r.map).length;
-      const ok = await showConfirmModal('📍 إحداثيات صناديق الضفة', `لقيت ${n} صندوق/موقع إله إحداثيات (من ${r.rowsAll} سطر)، من الأعمدة: ${r.cols.map(c => '«' + c + '»').join('، ')}.${window.DX_GEO_META ? ' هالملف بيحل محل الملف القديم.' : ''} بعد الحفظ بتوصل الإحداثيات لكل الموظفين.`, 'حفظ', 'إلغاء');
+      const n = Object.keys(r.map).length, old = GEOK[kind] && GEOK[kind].meta;
+      const ok = await showConfirmModal(`${K.ic} ${K.t}`, `لقيت ${r.rowsC} ${K.what} إله إحداثيات (من ${r.rowsAll} سطر)${n > r.rowsC * 1.2 ? `، و${n} اسم ورمز للبحث` : ''}، من الأعمدة: ${r.cols.map(c => '«' + c + '»').join('، ')}.${old ? ` هالملف بيحل محل «${old.name || ''}».` : ''} بعد الحفظ بتوصل الإحداثيات والجدول لكل الموظفين.`, 'حفظ', 'إلغاء');
       if (!ok) return;
       const d = Object.entries(r.map).map(([k, c]) => k.replace(/[|\n]/g, ' ') + '|' + c[0] + '|' + c[1]).join('\n');
-      const meta = { v: Date.now() + '_' + Math.random().toString(36).slice(2, 6), name: file.name, count: n, at: new Date().toISOString().slice(0, 16).replace('T', ' ') };
-      await idbSet(GEO_IDB, { d, meta });
-      localStorage.setItem('dx_geo_pend', '1');
-      window.DX_GEO = geoBuild(d); window.DX_GEO_META = meta;
-      geoRenderCard();
-      const up = await geoPush();
-      dxToast(up ? '✅ انحفظ ملف الإحداثيات ووصل للموظفين' : '💾 انحفظ عندك، وبيترفع للموظفين لحاله لما يرجع النت', 3500);
+      const meta = { v: Date.now() + '_' + Math.random().toString(36).slice(2, 6), name: file.name, count: n, rowsC: r.rowsC, rows: r.table.reduce((a, t) => a + t.rows.length, 0), at: new Date().toISOString().slice(0, 16).replace('T', ' ') };
+      const tab = await geoPack({ sheets: r.table });
+      await idbSet(K.idb, { d, meta });
+      await idbSet(K.idb + 'tab', { v: meta.v, gz: tab.gz, d: tab.d });
+      localStorage.setItem(K.pend, '1'); GEO_LATEST[kind] = meta.v;
+      GEOK[kind] = { map: geoBuild(d), meta }; geoMerge();
+      geoRenderCard(); try { coordsRefresh(); } catch (e) {}
+      const up = await geoPush(kind);
+      dxToast(up ? `✅ انحفظ ملف ${K.t} ووصل للموظفين` : '💾 انحفظ عندك، وبيترفع للموظفين لحاله لما يرجع النت', 3500);
       try { refreshAllViews(); } catch (e) {}
     }
-    let geoPushing = false, geoNextTry = 0;
+    async function geoDelete(kind) {
+      const K = GEO_KINDS[kind]; if (!K || !isAdminSession()) return;
+      const m = GEOK[kind] && GEOK[kind].meta;
+      const ok = await showConfirmModal(`🗑️ مسح ملف ${K.t}`, `أكيد بدك تمسح «${(m && m.name) || K.t}»؟ إحداثياته بتنشال من عند كل الموظفين (العينات والفحوصات ما بتتأثر). بتقدر ترفعه من جديد بأي وقت.`, 'مسح', 'إلغاء');
+      if (!ok) return;
+      const v = Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+      await idbDel(K.idb); await idbDel(K.idb + 'tab');
+      localStorage.setItem(K.pend, 'del'); localStorage.setItem(K.pend + '_v', v); GEO_LATEST[kind] = v;
+      GEOK[kind] = null; geoMerge(); geoRenderCard(); try { coordsRefresh(); } catch (e) {}
+      const up = await geoPush(kind);
+      dxToast(up ? `🗑️ انمسح ملف ${K.t} من عند الكل` : '🗑️ انمسح عندك، وبينمسح عند الموظفين لما يرجع النت', 3500);
+      try { refreshAllViews(); } catch (e) {}
+    }
+    const GEO_PUSHING = {}, GEO_NEXT = {}, GEO_LATEST = {}, GEO_TABPULL = {};
     const TOg = p => Promise.race([p, new Promise((_, r) => setTimeout(() => r(new Error('timeout')), 90000))]);
-    async function geoPush() {
-      if (localStorage.getItem('dx_geo_pend') !== '1' || !DB || !navigator.onLine || geoPushing || Date.now() < geoNextTry) return false;
-      geoPushing = true;
+    async function geoPush(kind) {
+      if (!kind) { let any = false; for (const k of Object.keys(GEO_KINDS)) any = (await geoPush(k)) || any; return any; }
+      const K = GEO_KINDS[kind], pend = localStorage.getItem(K.pend);
+      if (!pend || !DB || !navigator.onLine || GEO_PUSHING[kind] || Date.now() < (GEO_NEXT[kind] || 0)) return false;
+      GEO_PUSHING[kind] = true;
       try {
-        const g = await idbGet(GEO_IDB); if (!g || !g.d) { localStorage.removeItem('dx_geo_pend'); return false; }
+        if (pend === 'del') {
+          const v = localStorage.getItem(K.pend + '_v') || String(Date.now());
+          let om = null; try { const s = await TOg(DB.doc(K.col + '/meta').get()); om = s && s.data && s.data(); } catch (e) {}
+          await TOg(DB.doc(K.col + '/meta').set({ v, deleted: true, n: 0, tn: 0, at: new Date().toISOString().slice(0, 16).replace('T', ' ') }));
+          localStorage.removeItem(K.pend); localStorage.removeItem(K.pend + '_v');
+          // تنظيف القطع القديمة (إذا فشل ما بيأثر: الـmeta بتقول إنه انمسح)
+          if (om) { for (let i = 0; i < (om.n || 0); i++) DB.doc(K.col + '/c' + i).delete().catch(() => {}); for (let i = 0; i < (om.tn || 0); i++) DB.doc(K.col + '/t' + i).delete().catch(() => {}); }
+          geoRenderCard(); return true;
+        }
+        const g = await idbGet(K.idb); if (!g || !g.d) { localStorage.removeItem(K.pend); return false; }
+        const tb = await idbGet(K.idb + 'tab');
         const lines = g.d.split('\n'), CH = 12000, parts = [];
         for (let i = 0; i < lines.length; i += CH) parts.push(lines.slice(i, i + CH).join('\n'));
-        for (let k = 0; k < parts.length; k++) await TOg(DB.doc('geo/c' + k).set({ v: g.meta.v, d: parts[k] }));
-        await TOg(DB.doc('geo/meta').set({ ...g.meta, n: parts.length }));
-        localStorage.removeItem('dx_geo_pend'); window.__geoSeenV = g.meta.v;
+        for (let k = 0; k < parts.length; k++) await TOg(DB.doc(K.col + '/c' + k).set({ v: g.meta.v, d: parts[k] }));
+        let tn = 0;
+        if (tb && tb.d && tb.v === g.meta.v) {
+          const TC = 800000;
+          for (let i = 0; i < tb.d.length; i += TC) { await TOg(DB.doc(K.col + '/t' + tn).set({ v: g.meta.v, d: tb.d.slice(i, i + TC) })); tn++; }
+        }
+        if (localStorage.getItem(K.pend) !== '1' || (GEOK[kind] && GEOK[kind].meta && GEOK[kind].meta.v !== g.meta.v)) return false; // انمسح أو انرفع ملف أحدث بالنص
+        await TOg(DB.doc(K.col + '/meta').set({ ...g.meta, n: parts.length, tn, gz: tb ? tb.gz : 0 }));
+        localStorage.removeItem(K.pend);
         geoRenderCard();
         return true;
-      } catch (e) { console.error(e); geoNextTry = Date.now() + 60000; return false; } finally { geoPushing = false; }
+      } catch (e) { console.error(e); GEO_NEXT[kind] = Date.now() + 60000; return false; } finally { GEO_PUSHING[kind] = false; }
     }
-    async function geoPullMeta(m) {
-      if (!m || !m.v || !m.n) return;
-      if (window.__geoLatestV && window.__geoLatestV !== m.v) return; // في نسخة أحدث
-      if (window.DX_GEO_META && window.DX_GEO_META.v === m.v) return;
-      if (localStorage.getItem('dx_geo_pend') === '1') return; // عندي ملف أحدث لسا ما انرفع
+    async function geoPullMeta(m, kind) {
+      kind = GEO_KINDS[kind] ? kind : 'box'; const K = GEO_KINDS[kind];
+      if (!m || !m.v) return;
+      if (GEO_LATEST[kind] && GEO_LATEST[kind] !== m.v) return; // في نسخة أحدث
+      if (localStorage.getItem(K.pend)) return; // عندي تغيير أحدث لسا ما انرفع
+      const cur = GEOK[kind] && GEOK[kind].meta;
+      if (m.deleted) {
+        if (cur || (await idbGet(K.idb))) { await idbDel(K.idb); await idbDel(K.idb + 'tab'); GEOK[kind] = null; geoMerge(); geoRenderCard(); try { coordsRefresh(); } catch (e) {} }
+        return;
+      }
+      if (!m.n) return;
+      if (!(cur && cur.v === m.v)) {
+        try {
+          const parts = [];
+          for (let k = 0; k < m.n; k++) { const s = await TOg(DB.doc(K.col + '/c' + k).get()); const x = s && s.data && s.data(); if (!x || x.v !== m.v) { setTimeout(() => geoPullMeta(m, kind), 30000); return; } parts.push(x.d); }
+          if (GEO_LATEST[kind] && GEO_LATEST[kind] !== m.v) return;
+          const d = parts.join('\n'), meta = { v: m.v, name: m.name, count: m.count, rowsC: m.rowsC, rows: m.rows, at: m.at };
+          await idbSet(K.idb, { d, meta });
+          GEOK[kind] = { map: geoBuild(d), meta }; geoMerge();
+          geoRenderCard();
+        } catch (e) { console.error(e); setTimeout(() => geoPullMeta(m, kind), 30000); return; }
+      }
+      if (m.tn) geoPullTab(m, kind);
+    }
+    // الجدول الكامل (لـ«إحداثيات عامة»): بينزل بالخلفية بعد الإحداثيات، وبينحفظ عالجهاز عشان يشتغل بدون نت
+    async function geoPullTab(m, kind) {
+      const K = GEO_KINDS[kind]; if (GEO_TABPULL[kind] === m.v) return;
+      const have = await idbGet(K.idb + 'tab'); if (have && have.v === m.v) return;
+      GEO_TABPULL[kind] = m.v;
       try {
-        const parts = [];
-        for (let k = 0; k < m.n; k++) { const s = await TOg(DB.doc('geo/c' + k).get()); const x = s && s.data && s.data(); if (!x || x.v !== m.v) { setTimeout(() => geoPullMeta(m), 30000); return; } parts.push(x.d); }
-        const d = parts.join('\n'), meta = { v: m.v, name: m.name, count: m.count, at: m.at };
-        await idbSet(GEO_IDB, { d, meta });
-        window.DX_GEO = geoBuild(d); window.DX_GEO_META = meta;
-        geoRenderCard();
-      } catch (e) { console.error(e); setTimeout(() => geoPullMeta(m), 30000); }
+        let d = '';
+        for (let k = 0; k < m.tn; k++) { const s = await TOg(DB.doc(K.col + '/t' + k).get()); const x = s && s.data && s.data(); if (!x || x.v !== m.v) { GEO_TABPULL[kind] = null; setTimeout(() => geoPullMeta(m, kind), 30000); return; } d += x.d; }
+        if (GEO_LATEST[kind] && GEO_LATEST[kind] !== m.v) return;
+        await idbSet(K.idb + 'tab', { v: m.v, gz: m.gz ? 1 : 0, d });
+        try { coordsRefresh(true); } catch (e) {}
+      } catch (e) { console.error(e); GEO_TABPULL[kind] = null; setTimeout(() => geoPullMeta(m, kind), 30000); }
     }
     function geoSubscribe() {
       if (window.__geoSub || !DB) return; window.__geoSub = true;
-      try { DB.doc('geo/meta').onSnapshot(s => { const m = s && s.data && s.data(); if (m && m.v) window.__geoLatestV = m.v; geoPullMeta(m); }, e => console.error(e)); } catch (e) { console.error(e); }
+      Object.keys(GEO_KINDS).forEach(kind => {
+        try { DB.doc(GEO_KINDS[kind].col + '/meta').onSnapshot(s => { const m = s && s.data && s.data(); if (m && m.v) { GEO_LATEST[kind] = m.v; if (kind === 'box') window.__geoLatestV = m.v; } geoPullMeta(m, kind); }, e => console.error(e)); } catch (e) { console.error(e); }
+      });
       geoPush();
     }
-    setInterval(() => { try { if (DB) { geoSubscribe(); if (localStorage.getItem('dx_geo_pend') === '1') geoPush(); } } catch (e) {} }, 3000);
-    window.addEventListener('online', () => { geoNextTry = 0; setTimeout(geoPush, 1500); });
+    setInterval(() => { try { if (DB) { geoSubscribe(); if (Object.values(GEO_KINDS).some(K => localStorage.getItem(K.pend))) geoPush(); } } catch (e) {} }, 3000);
+    window.addEventListener('online', () => { Object.keys(GEO_NEXT).forEach(k => { GEO_NEXT[k] = 0; }); setTimeout(() => geoPush(), 1500); });
+    // صفحة «📁 ملفات أساسية»
+    function geoStatusHtml(kind) {
+      const K = GEO_KINDS[kind], m = GEOK[kind] && GEOK[kind].meta, pend = localStorage.getItem(K.pend);
+      if (!m) return pend === 'del' ? '<span class="text-amber-700">🗑️ انمسح، وبينمسح عند الموظفين لما يرجع النت.</span>' : '<span class="text-slate-500">لسا ما انرفع ملف.</span>';
+      return `✅ «${escapeHtml(m.name || '')}» — ${(+(m.rowsC || m.count || 0)).toLocaleString('en-US')} ${K.what} بإحداثيات${m.rows ? ` • ${(+m.rows).toLocaleString('en-US')} سطر بالجدول` : ''} • آخر تحديث ${escapeHtml(m.at || '')}${pend ? '<br><span class="text-amber-700">⏳ لسا ما وصل للموظفين، بيترفع لحاله لما يكون في نت.</span>' : '<br><span class="text-teal-700">واصل لكل الموظفين.</span>'}`;
+    }
+    function geoCardHtml(kind) {
+      const K = GEO_KINDS[kind], sx = geoSfx(kind), m = GEOK[kind] && GEOK[kind].meta;
+      const inp = `<input id="geoFileInput${sx}" type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="geoFileSelected(event,'${kind}')" />`;
+      const btn = 'shrink-0 px-3 py-1.5 rounded-lg text-[11px] font-extrabold cursor-pointer';
+      return `<div id="geoCard${sx}" class="rounded-2xl border border-teal-200 bg-white p-3.5 space-y-2 shadow-sm">
+        <h3 class="text-sm font-extrabold text-teal-950">${K.ic} ملف ${K.t}</h3>
+        <div class="rounded-xl border ${m ? 'border-teal-200 bg-teal-50' : 'border-dashed border-slate-300 bg-slate-50'} p-2.5 space-y-2">
+          <p id="geoStatus${sx}" class="text-[11px] font-bold text-teal-900 leading-relaxed">${geoStatusHtml(kind)}</p>
+          <div class="flex flex-wrap gap-1.5">${m
+            ? `<label class="${btn} bg-teal-700 hover:bg-teal-800 text-white">🔄 تحديث الملف${inp}</label><button type="button" onclick="geoDelete('${kind}')" class="${btn} bg-red-50 hover:bg-red-100 text-red-700 border border-red-200">🗑️ مسح</button><button type="button" onclick="closeBaseFiles();openCoords('${kind}')" class="${btn} bg-white text-teal-900 border border-teal-300">📍 عرض الجدول</button>`
+            : `<label class="${btn} bg-teal-700 hover:bg-teal-800 text-white">⬆️ رفع الملف${inp}</label>`}</div>
+        </div></div>`;
+    }
+    function openBaseFiles() {
+      if (!isAdminSession()) return;
+      let v = document.getElementById('baseFilesView');
+      if (!v) { v = document.createElement('div'); v.id = 'baseFilesView'; v.className = 'hidden fixed inset-0 z-40 bg-slate-50 flex flex-col'; document.body.appendChild(v); }
+      v.innerHTML = `<div class="shrink-0 bg-teal-800 text-white px-3 py-2.5 flex items-center justify-between gap-2"><div><div class="text-sm font-extrabold">📁 ملفات أساسية</div><div class="text-[11px] font-semibold text-teal-100">ملفات الإحداثيات للضفة. بتوصل لكل الموظفين وبتطلع بـ«📍 إحداثيات عامة».</div></div><button type="button" onclick="closeBaseFiles()" class="shrink-0 px-3 py-1.5 rounded-xl bg-white text-teal-900 text-xs font-extrabold">✕ إغلاق</button></div>
+        <div class="flex-1 overflow-y-auto"><div id="baseFilesBody" class="max-w-3xl mx-auto p-3 sm:p-5 space-y-3">${Object.keys(GEO_KINDS).map(geoCardHtml).join('')}</div></div>`;
+      v.classList.remove('hidden');
+    }
+    function closeBaseFiles() { document.getElementById('baseFilesView')?.classList.add('hidden'); }
     function geoRenderCard() {
-      const sec = document.getElementById('tab-upload'); if (!sec) return;
-      let c = document.getElementById('geoCard');
-      if (!isAdminSession()) { c?.remove(); return; }
-      if (!c) {
-        const html = `<div id="geoCard" class="rounded-2xl border border-teal-200 bg-teal-50 p-3 space-y-1.5"><div class="flex items-center justify-between gap-2"><h3 class="text-xs font-extrabold text-teal-950">📍 إحداثيات صناديق الضفة</h3><label class="shrink-0 px-2.5 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-[11px] font-extrabold cursor-pointer">⬆️ رفع / تحديث الملف<input id="geoFileInput" type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="geoFileSelected(event)" /></label></div><p id="geoStatus" class="text-[11px] font-bold text-teal-900"></p></div>`;
-        const list = document.getElementById('uploadedBatchesList');
-        if (list) list.insertAdjacentHTML('beforebegin', html); else sec.insertAdjacentHTML('beforeend', html);
-        c = document.getElementById('geoCard');
-      }
-      const m = window.DX_GEO_META, pend = localStorage.getItem('dx_geo_pend') === '1';
-      document.getElementById('geoStatus').innerHTML = m
-        ? `✅ «${escapeHtml(m.name || '')}» — ${m.count || 0} صندوق/موقع • آخر تحديث ${escapeHtml(m.at || '')}${pend ? '<br><span class="text-amber-700">⏳ لسا ما وصل للموظفين، بيترفع لحاله لما يكون في نت.</span>' : '<br><span class="text-teal-700">واصل لكل الموظفين. الإحداثيات بتطلع بملفاتهم حسب اسم الصندوق / الأيسام.</span>'}`
-        : 'لسا ما انرفع. ارفع ملف الإكسل اللي فيه أسماء الصناديق والإحداثيات، وبتوصل لكل الموظفين (هم بس بشوفوها).';
+      document.getElementById('geoCard')?.closest('#tab-upload') && document.getElementById('geoCard').remove();
+      const v = document.getElementById('baseFilesView'); if (!v || v.classList.contains('hidden')) return;
+      if (!isAdminSession()) { closeBaseFiles(); return; }
+      Object.keys(GEO_KINDS).forEach(k => { const c = document.getElementById('geoCard' + geoSfx(k)); if (c) c.outerHTML = geoCardHtml(k); });
     }
     {
       const _ra67 = refreshAllViews;
@@ -7684,9 +7805,9 @@
           const meta = { monthKey: '', inspectionType: t, inspectorName: '', province: '', fileName: F.file.name };
           const addH = r => Object.keys(r || {}).forEach(h => { if (!/^عمود \d+$/.test(h)) heads.add(h); });
           const wo = parseWorkOrderBlocks(ws, meta);
-          if (wo) { wo.forEach(x => { addH(x.rawRow); x.rawRow = applyXlAlias([x.rawRow || {}], al)[0]; }); samples.push(...wo); continue; }
+          if (wo) { wo.forEach(x => { addH(x.rawRow); x.rawRow = applyXlAlias([x.rawRow || {}], al)[0]; x.__sheet = sn; }); samples.push(...wo); continue; }
           const rows0 = sheetToRows(ws); rows0.forEach(addH);
-          samples.push(...parseRowsIntoSamples(applyXlAlias(rows0, al), meta));
+          samples.push(...parseRowsIntoSamples(applyXlAlias(rows0, al), meta).map(x => { x.__sheet = sn; return x; }));
         }
       } finally { window.__xlAliasCur = prev; }
       let mapOk = false;
@@ -7718,7 +7839,7 @@
           if (!own) out.push({ k: 'coord', lvl: 'red', msg: `ما تعرفتش على الإحداثيات بالملف${al.lat ? ` <span class="text-emerald-700">(اخترت «${escapeHtml(al.lat)}»${al.lng ? ' و«' + escapeHtml(al.lng) + '»' : ''})</span>` : ''}`, pick: 'coord' });
           else if (own < tot) out.push({ k: 'coord', lvl: 'amber', msg: `${tot - own} من ${tot} عينة ما إلها إحداثيات بالملف` });
         } else {
-          if (!window.DX_GEO && !own) out.push({ k: 'geo', lvl: 'amber', msg: `ملف «إحداثيات صناديق الضفة» لسا مش مرفوع، فالعينات ما رح يطلعلها إحداثيات لحد ما ترفعه${need === 'both' ? ' (وما لقيت إحداثيات بالملف نفسه)' : ''}` });
+          if (!window.DX_GEO && !own) out.push({ k: 'geo', lvl: 'amber', msg: `ملف «صناديق الضفة» لسا مش مرفوع (بينرفع من «📁 ملفات أساسية»)، فالعينات ما رح يطلعلها إحداثيات لحد ما ترفعه${need === 'both' ? ' (وما لقيت إحداثيات بالملف نفسه)' : ''}` });
           else if (!any) out.push({ k: 'coord', lvl: 'red', msg: `ما لقيت إحداثيات لولا عينة${window.DX_GEO ? ' (أسماء الصناديق مش موجودة بملف الإحداثيات)' : ''}`, pick: need === 'both' ? 'coord' : false });
           else if (any < tot) out.push({ k: 'coord', lvl: 'amber', msg: `${tot - any} من ${tot} عينة ما لقيت إلها إحداثيات${window.DX_GEO ? ' (صندوقها مش بملف الإحداثيات)' : ''}` });
         }
@@ -8041,6 +8162,320 @@
     function msPick(id, v, on) { const s = EXP_MS[id] = EXP_MS[id] || new Set(); if (on) s.add(v); else s.delete(v); msRefresh(id); }
     function msAll(id) { EXP_MS[id] = new Set(); msRefresh(id); }
     document.addEventListener('click', e => { if (!e.target.closest || e.target.closest('.dx-ms')) return; document.querySelectorAll('[id^="msp_"]').forEach(x => x.classList.add('hidden')); }, true);
+    // ===== v30: «📍 إحداثيات عامة» (للموظفين والإدارة): جدول كل ملف أساسي زي الإكسل + بحث سريع بيعلّم السطر =====
+    const CO = { kind: 'box', sheet: 0, data: {}, q: '', hits: [], hitSet: new Set(), cur: -1, lc: null, lcKey: '', RH: 30, HH: 34, w: [], tok: 0 };
+    async function coordsLoad(kind) {
+      const K = GEO_KINDS[kind], m = GEOK[kind] && GEOK[kind].meta; if (!m) return null;
+      const c = CO.data[kind]; if (c && c.v === m.v) return c;
+      const tb = await idbGet(K.idb + 'tab'); if (!tb || tb.v !== m.v) return null;
+      const obj = await geoUnpack(tb); if (!obj) return null;
+      CO.data[kind] = { v: m.v, sheets: obj.sheets || [] }; CO.lc = null; CO.lcKey = '';
+      return CO.data[kind];
+    }
+    function openCoords(kind) { if (kind && GEO_KINDS[kind]) { CO.kind = kind; CO.sheet = 0; } switchTab('coords'); }
+    function coordsRefresh(tabOnly) { if (activeTabName === 'coords') renderCoords(); }
+    async function renderCoords() {
+      const sec = document.getElementById('tab-coords'); if (!sec) return;
+      const tok = ++CO.tok, kind = CO.kind, K = GEO_KINDS[kind], m = GEOK[kind] && GEOK[kind].meta;
+      const tabs = Object.keys(GEO_KINDS).map(k => { const mm = GEOK[k] && GEOK[k].meta, on = k === kind; return `<button type="button" onclick="CO.kind='${k}';CO.sheet=0;CO.q='';renderCoords()" class="shrink-0 px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold border ${on ? 'bg-teal-700 text-white border-teal-700' : 'bg-white text-slate-700 border-slate-300'}">${GEO_KINDS[k].ic} ${GEO_KINDS[k].t}${mm ? ` <span class="${on ? 'text-teal-100' : 'text-slate-400'}">(${(+(mm.rows || mm.count || 0)).toLocaleString('en-US')})</span>` : ''}</button>`; }).join('');
+      const head = `<div class="flex flex-wrap items-center justify-between gap-2"><h2 class="text-sm sm:text-base font-extrabold text-blue-950">📍 إحداثيات عامة</h2>${isAdminSession() ? '<button type="button" onclick="openBaseFiles()" class="px-2.5 py-1 rounded-lg bg-teal-50 border border-teal-200 text-teal-900 text-[11px] font-extrabold">📁 ملفات أساسية</button>' : ''}</div><div class="flex gap-1.5 overflow-x-auto nav-scroll">${tabs}</div>`;
+      const msg = t => { sec.innerHTML = head + `<div class="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-5 text-center text-xs font-bold text-slate-600">${t}</div>`; };
+      if (!m) { msg(`لسا ما انرفع ملف «${K.t}».${isAdminSession() ? ' ارفعه من «📁 ملفات أساسية».' : ' الإدارة بترفعه وبيوصلك لحاله.'}`); return; }
+      if (!CO.data[kind] || CO.data[kind].v !== m.v) msg('⏳ بفتح الجدول…');
+      let d = null; try { d = await coordsLoad(kind); } catch (e) { console.warn(e); }
+      if (tok !== CO.tok) return;
+      if (!d) {
+        msg('⏳ الجدول لسا بنزل على جهازك، استنى شوي (بيحتاج نت أول مرة بس، وبعدين بيشتغل بدون نت).');
+        try { if (DB && navigator.onLine) { const s = await TOg(DB.doc(K.col + '/meta').get()); const mm = s && s.data && s.data(); if (mm && mm.v === m.v && mm.tn) geoPullTab(mm, kind); } } catch (e) {}
+        return;
+      }
+      if (!d.sheets.length) { msg('الملف ما فيه جدول للعرض.'); return; }
+      if (CO.sheet >= d.sheets.length) CO.sheet = 0;
+      const sh = d.sheets[CO.sheet];
+      const sheetTabs = d.sheets.length > 1 ? `<div class="flex gap-1 overflow-x-auto nav-scroll">${d.sheets.map((s, i) => `<button type="button" onclick="CO.sheet=${i};renderCoords()" class="shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-extrabold ${i === CO.sheet ? 'bg-slate-800 text-white' : 'bg-slate-100 text-slate-700'}">${escapeHtml(s.name)} (${s.rows.length.toLocaleString('en-US')})</button>`).join('')}</div>` : '';
+      // عرض الأعمدة حسب أطول قيمة بأول 300 سطر
+      CO.w = sh.heads.map((h, j) => { let L = String(h).length; for (let i = 0; i < Math.min(300, sh.rows.length); i++) L = Math.max(L, String(sh.rows[i][j] || '').length); return Math.max(70, Math.min(280, Math.round(L * 7.6 + 18))); });
+      const totalW = 56 + 44 + CO.w.reduce((a, b) => a + b, 0);
+      sec.innerHTML = head + sheetTabs + `
+        <div class="flex items-center gap-1.5"><div class="relative flex-1"><input id="coSearch" type="search" dir="auto" autocomplete="off" oninput="coSearchIn()" onkeydown="if(event.key==='Enter'){event.preventDefault();coStep(event.shiftKey?-1:1)}" placeholder="🔎 ابحث برقم صندوق، كابينة، أيسام أو أي كلمة…" class="w-full rounded-xl border-2 border-teal-300 focus:border-teal-600 outline-none px-3 py-2 text-xs sm:text-sm font-bold" value="${escapeAttr(CO.q)}" /></div>
+          <button type="button" onclick="coStep(-1)" title="السابق" class="px-2.5 py-2 rounded-xl bg-slate-100 text-xs font-extrabold">▲</button><button type="button" onclick="coStep(1)" title="التالي" class="px-2.5 py-2 rounded-xl bg-slate-100 text-xs font-extrabold">▼</button></div>
+        <div class="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-600"><span id="coInfo"></span><span>«${escapeHtml(m.name || '')}» • ${sh.rows.length.toLocaleString('en-US')} سطر</span></div>
+        <div id="coScroll" dir="ltr" onscroll="coDraw()" class="relative overflow-auto rounded-xl border border-slate-300 bg-white" style="height:max(320px,calc(100vh - 290px))">
+          <div id="coSpace" style="position:relative;width:${totalW}px;height:${CO.HH + sh.rows.length * CO.RH}px">
+            <div class="sticky top-0 z-10 flex bg-slate-100 border-b border-slate-300 text-[11px] font-extrabold text-slate-700" style="height:${CO.HH}px;width:${totalW}px"><div class="shrink-0 px-1.5 flex items-center justify-center border-l border-slate-300" style="width:56px">#</div><div class="shrink-0 flex items-center justify-center" style="width:44px">📍</div>${sh.heads.map((h, j) => `<div class="shrink-0 px-2 flex items-center border-l border-slate-300 truncate" style="width:${CO.w[j]}px" title="${escapeAttr(h)}">${escapeHtml(h)}</div>`).join('')}</div>
+            <div id="coRows" style="position:absolute;left:0;top:${CO.HH}px;width:${totalW}px"></div>
+          </div>
+        </div>`;
+      CO.lc = null; CO.lcKey = '';
+      if (CO.q) coSearchRun(true); else { CO.hits = []; CO.hitSet = new Set(); CO.cur = -1; coInfo(); coDraw(); }
+    }
+    function coSheet() { const d = CO.data[CO.kind]; return d && d.sheets[CO.sheet]; }
+    function coDraw() {
+      const sc = document.getElementById('coScroll'), box = document.getElementById('coRows'), sh = coSheet(); if (!sc || !box || !sh) return;
+      const n = sh.rows.length, st = Math.max(0, Math.floor((sc.scrollTop) / CO.RH) - 10), en = Math.min(n, st + Math.ceil(sc.clientHeight / CO.RH) + 25);
+      const curRow = CO.cur >= 0 ? CO.hits[CO.cur] : -1;
+      let h = '';
+      for (let i = st; i < en; i++) {
+        const r = sh.rows[i], o = {}; sh.heads.forEach((k, j) => { o[k] = r[j]; });
+        const c = coordFromRow(o), hit = CO.hitSet.has(i), cur = i === curRow;
+        const bg = cur ? 'background:#fcd34d;outline:2px solid #d97706;outline-offset:-2px;' : (hit ? 'background:#fef3c7;' : (i % 2 ? 'background:#f8fafc;' : 'background:#fff;'));
+        h += `<div id="coR${i}" class="flex text-[11px] sm:text-xs border-b border-slate-100 ${cur ? 'font-extrabold' : 'font-semibold'}" style="position:absolute;top:${(i) * CO.RH}px;height:${CO.RH}px;${bg}"><div class="shrink-0 px-1.5 flex items-center justify-center text-slate-400 border-l border-slate-200" style="width:56px">${i + 1}</div><div class="shrink-0 flex items-center justify-center" style="width:44px">${c ? `<a href="${mapUrl(c)}" target="_blank" rel="noopener" title="فتح على الخريطة" class="px-1.5 py-0.5 rounded-md bg-sky-700 text-white text-[10px] font-extrabold">📍</a>` : ''}</div>${r.map((v, j) => `<div class="shrink-0 px-2 flex items-center border-l border-slate-100 truncate" style="width:${CO.w[j]}px;${cur && j === CO.hitCol ? 'background:#f59e0b;color:#fff;border-radius:4px;' : ''}" title="${escapeAttr(v)}">${escapeHtml(v)}</div>`).join('')}</div>`;
+      }
+      box.innerHTML = h;
+    }
+    function coInfo() {
+      const el = document.getElementById('coInfo'); if (!el) return;
+      if (!CO.q) { el.textContent = ''; return; }
+      el.innerHTML = CO.hits.length ? `<span class="text-amber-800">🔎 ${CO.hits.length.toLocaleString('en-US')} نتيجة${CO.hits.length > 1 ? ` • ${CO.cur + 1} من ${CO.hits.length.toLocaleString('en-US')}` : ''} • سطر ${CO.hits[CO.cur] + 1}</span>` : '<span class="text-red-700">ما في نتيجة بهالجدول</span>';
+    }
+    let CO_T = 0;
+    function coSearchIn() { clearTimeout(CO_T); CO_T = setTimeout(() => coSearchRun(), 160); }
+    function coSearchRun(keepScroll) {
+      const sh = coSheet(), inp = document.getElementById('coSearch'); if (!sh) return;
+      const q = String(inp ? inp.value : CO.q).trim(); CO.q = q;
+      if (!q) { CO.hits = []; CO.hitSet = new Set(); CO.cur = -1; coInfo(); coDraw(); return; }
+      const key = CO.kind + '|' + CO.sheet + '|' + (CO.data[CO.kind] || {}).v;
+      if (CO.lcKey !== key) { CO.lc = sh.rows.map(r => r.join('\u0001').toLowerCase()); CO.lcKey = key; }
+      const ql = q.toLowerCase(), qk = geoKey(q).toLowerCase(), ex = [], part = [];
+      for (let i = 0; i < CO.lc.length; i++) {
+        const s = CO.lc[i];
+        if (!s.includes(ql) && !(qk && qk !== ql && s.replace(/\s+/g, '').includes(qk))) continue;
+        if (sh.rows[i].some(c => { const cl = String(c).toLowerCase().trim(); return cl === ql || geoKey(c).toLowerCase() === qk; })) ex.push(i); else part.push(i);
+      }
+      CO.hits = ex.concat(part); CO.hitSet = new Set(CO.hits); CO.cur = CO.hits.length ? 0 : -1;
+      coInfo(); coGo();
+    }
+    function coStep(d) { if (!CO.hits.length) { coSearchRun(); return; } CO.cur = (CO.cur + d + CO.hits.length) % CO.hits.length; coInfo(); coGo(); }
+    function coGo() {
+      const sc = document.getElementById('coScroll'); if (!sc) return;
+      CO.hitCol = -1;
+      if (CO.cur >= 0) {
+        const i = CO.hits[CO.cur], sh = coSheet(), ql = CO.q.toLowerCase(), qk = geoKey(CO.q).toLowerCase();
+        sc.scrollTop = Math.max(0, CO.HH + i * CO.RH - sc.clientHeight / 2 + CO.RH / 2);
+        // العمود اللي فيه النتيجة: بنروحله كمان (أفقياً)
+        const r = sh.rows[i]; let j = r.findIndex(c => String(c).toLowerCase().trim() === ql || geoKey(c).toLowerCase() === qk); if (j < 0) j = r.findIndex(c => String(c).toLowerCase().includes(ql));
+        CO.hitCol = j;
+        if (j >= 0) { const x = 100 + CO.w.slice(0, j).reduce((a, b) => a + b, 0), wj = CO.w[j]; if (x < sc.scrollLeft || x + wj > sc.scrollLeft + sc.clientWidth) sc.scrollLeft = Math.max(0, x + wj / 2 - sc.clientWidth / 2); }
+      }
+      coDraw();
+    }
+    {
+      const _swCo = switchTab;
+      switchTab = function (t) { const r = _swCo.apply(this, arguments); if (t === 'coords') { try { renderCoords(); } catch (e) { console.warn(e); } } return r; };
+    }
+    // ===== v30: صفحة «إدخال العينات» كاملة وواسعة + قرار جنب كل عينة فيها ملاحظة (متابعة / تعديل / إلغاء) =====
+    // مفتاح العينة: النوع|الرقم|كم مرة تكرر (نفس الترتيب بالفحص المسبق وبالرفع الحقيقي)
+    function xsKey(x, occ) { const k = normalizeInspectionTypeName(x.inspectionType) + '|' + String(x.lookupNumber || '').trim(); occ[k] = (occ[k] || 0) + 1; return k + '|' + occ[k]; }
+    const ALL_GOVS = Object.keys(GOV_REGION);
+    function cleanVillage(v) { return String(v || '').replace(/^(ftth|voip|isam|islam|fttx|gpon)[\s\-\/_]*/i, '').split(/\s*[-–\/]\s*/)[0].replace(/[\d\s_]+$/, '').trim(); }
+    // القرية من أعمدتها بس (مش «الموقع» اللي ممكن يكون اسم شركة أو بنك)
+    function xsVillage(x) {
+      const t = normalizeInspectionTypeName(x.inspectionType), rr = x.rawRow || {};
+      if (t === 'فحص نظافة فلاتر الأيسامات') return '';
+      const ex = ['فحص طلبات الفصل', 'حوسبة', 'حوسبة أعطال'].includes(t);
+      return cleanVillage(ex ? (dxCol(rr, ['Exchange Name']) || dxCol(rr, ['Geo Locality'])) : dxCol(rr, ['Geo Locality', 'Locality', 'القرية', 'البلدة']));
+    }
+    // وين القرية معروفة: بأي محافظة موجودة بقوائم القرى
+    function villageGovs(v) {
+      const n = townStem(cleanVillage(v)); if (!n || n.length < 2) return [];
+      return ALL_GOVS.filter(g => townListFor(g).some(t => townStem(t) === n));
+    }
+    function xsIssues(F, d) {
+      const out = [], occ = {};
+      d.samples.forEach(x => {
+        const key = xsKey(x, occ);
+        const y = Object.assign({}, x, { src: { sheet: x.__sheet || '' } });
+        let r = null; try { r = detectSampleGov(y, F.file.name); } catch (e) {}
+        const vil = xsVillage(y), arVil = /[ء-ي]/.test(vil) && !govsIn(vil).length ? vil : '';
+        let it = null;
+        if (!r) it = { kind: 'nogov', msg: 'ما عرفت محافظتها (لا من الأعمدة ولا من اسم الشيت أو الملف)، فبتضل عند الإدارة' };
+        else if (r.amb) it = { kind: 'amb', gov: r.gov || '', msg: String(r.amb.from || '').startsWith('ما عدا') ? `محافظة ${r.gov}، بس قريتها مستثناة (${r.amb.from}) وما إلها موظف` : `فيها أكثر من محافظة لموظفين مختلفين (${(r.amb.govs || []).join('، ')})، فبتضل عند الإدارة` };
+        else if (!r.emp) it = { kind: 'noemp', gov: r.gov, msg: `محافظة ${r.gov} ما إلها موظف بالإعدادات، فبتضل عند الإدارة` };
+        else {
+          y.province = r.gov;
+          let w = null; try { w = townGovMismatch(y); } catch (e) {}
+          if (w) it = { kind: 'village', gov: r.gov, sug: w.gov, msg: `القرية «${w.town}» تبعت محافظة ${w.gov}، بس العينة انحسبت على ${r.gov} (عند ${r.emp})` };
+          else if (arVil) {
+            const vg = villageGovs(arVil);
+            if (!vg.length) it = { kind: 'unk', gov: r.gov, msg: `القرية «${arVil}» مش معروفة عندي، والعينة انحسبت على ${r.gov} (عند ${r.emp}). تأكد إنها صح` };
+            else if (!vg.includes(r.gov)) it = { kind: 'village', gov: r.gov, sug: vg[0], msg: `القرية «${arVil}» تبعت محافظة ${vg.join(' أو ')}، بس العينة انحسبت على ${r.gov} (عند ${r.emp})` };
+          }
+        }
+        if (it) out.push(Object.assign(it, { key, num: String(x.lookupNumber || ''), type: x.inspectionType, vil, emp0: (r && r.emp) || '', gov0: (r && r.gov) || '' }));
+      });
+      return out;
+    }
+    const XS_LBL = { go: '✅ متابعة', fix: '✏️ تعديل', drop: '✖ إلغاء' };
+    function xsDecText(it, dc) {
+      if (!dc) return '<span class="text-slate-500">لسا ما اخترت. «متابعة على أي حال» بترفعها زي ما هي.</span>';
+      if (dc.a === 'go') return `<span class="text-emerald-700">✅ بتنرفع زي ما هي${it.emp0 ? ` (عند ${escapeHtml(it.emp0)})` : ' (عند الإدارة)'}</span>`;
+      if (dc.a === 'drop') return '<span class="text-red-700">✖ ملغاة، ما رح تنرفع</span>';
+      const emp = dc.emp === '__admin' ? 'الإدارة' : (dc.emp || empForGov(dc.gov) || 'الإدارة');
+      return `<span class="text-blue-800">✏️ بتنرفع على محافظة ${escapeHtml(dc.gov || '—')} (${escapeHtml(REGION_NAMES[GOV_REGION[dc.gov]] || '')}) عند ${escapeHtml(emp)}</span>`;
+    }
+    function xsEditHtml(i, idx, it, dc) {
+      const g0 = (dc && dc.a === 'fix' && dc.gov) || it.sug || it.gov || '', e0 = (dc && dc.a === 'fix' && dc.emp) || (g0 ? (empForGov(g0) || '__admin') : '__admin');
+      const cls = 'w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-[11px] font-bold';
+      const gOpts = ['شمال', 'وسط', 'جنوب'].map(r => `<optgroup label="${REGION_NAMES[r]}">${ALL_GOVS.filter(g => GOV_REGION[g] === r).map(g => `<option value="${escapeAttr(g)}" ${g === g0 ? 'selected' : ''}>${escapeHtml(g)}</option>`).join('')}</optgroup>`).join('');
+      const emps = loadAuthConfig().employees || [];
+      const eOpts = `<option value="__admin" ${e0 === '__admin' ? 'selected' : ''}>🏢 الإدارة (بدون موظف)</option>` + emps.map(e => `<option value="${escapeAttr(e)}" ${e === e0 ? 'selected' : ''}>${escapeHtml(e)}${areasOf(e).length ? ' — ' + escapeHtml(areasOf(e).join('، ')) : ''}</option>`).join('');
+      return `<div class="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-1.5 items-end rounded-lg bg-blue-50 border border-blue-200 p-2">
+        <div><label for="xsG_${i}_${idx}" class="block text-[10px] font-extrabold text-slate-600 mb-0.5">المحافظة</label><select id="xsG_${i}_${idx}" onchange="xsGovCh(${i},${idx})" class="${cls}"><option value="">— اختار —</option>${gOpts}</select></div>
+        <div><label for="xsE_${i}_${idx}" class="block text-[10px] font-extrabold text-slate-600 mb-0.5">الموظف</label><select id="xsE_${i}_${idx}" class="${cls}">${eOpts}</select></div>
+        <button type="button" onclick="xsSave(${i},${idx})" class="px-3 py-1.5 rounded-lg bg-blue-900 text-white text-[11px] font-extrabold">✔ اعتماد</button></div>`;
+    }
+    function xsHtml(i) {
+      const F = XL_FILES[i]; if (!F || !F.xs || !F.xs.length || !F.chk) return `<div id="xs${i}" class="hidden"></div>`;
+      F.dec = F.dec || {};
+      const L = F.xs, und = L.filter(it => !F.dec[it.key]).length, nDrop = L.filter(it => F.dec[it.key] && F.dec[it.key].a === 'drop').length;
+      const KC = { nogov: 'bg-red-100 text-red-800', amb: 'bg-red-100 text-red-800', noemp: 'bg-red-100 text-red-800', village: 'bg-amber-100 text-amber-900', unk: 'bg-amber-100 text-amber-900' };
+      const KL = { nogov: 'بدون محافظة', amb: 'محافظة مش واضحة', noemp: 'محافظة بدون موظف', village: 'القرية من محافظة ثانية', unk: 'قرية مش معروفة' };
+      const bcls = on => `px-2 py-1 rounded-lg text-[11px] font-extrabold border ${on}`;
+      const sameN = {}; L.forEach(it => { if (!F.dec[it.key] && it.vil) { const k = it.kind + '|' + it.vil; sameN[k] = (sameN[k] || 0) + 1; } });
+      const rows = L.map((it, idx) => {
+        const dc = F.dec[it.key], a = dc && dc.a, open = F.xsOpen === it.key;
+        const brd = a === 'go' ? 'border-emerald-300' : a === 'drop' ? 'border-red-300 opacity-70' : a === 'fix' ? 'border-blue-300' : 'border-amber-300';
+        return `<div class="rounded-xl border-2 ${brd} bg-white p-2 space-y-1.5"><div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1.5"><div class="min-w-0 flex-1 text-[11px] font-bold text-slate-800 space-y-0.5">
+            <div class="flex flex-wrap items-center gap-1"><b class="text-slate-900">#${escapeHtml(it.num)}</b><span class="px-1.5 py-0.5 rounded-md ${KC[it.kind]} text-[10px] font-extrabold">${KL[it.kind]}</span><span class="text-slate-500">${escapeHtml(shortType(it.type))}</span>${it.vil ? `<span class="text-slate-600">• 🏘️ ${escapeHtml(it.vil)}</span>` : ''}${it.gov0 ? `<span class="text-slate-600">• 📍 ${escapeHtml(it.gov0)}</span>` : ''}</div>
+            <div class="text-amber-900">⚠️ ${escapeHtml(it.msg)}</div><div>${xsDecText(it, dc)}</div></div>
+          <div class="flex flex-wrap gap-1 shrink-0"><button type="button" onclick="xsSet(${i},${idx},'go')" class="${bcls(a === 'go' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-emerald-50 text-emerald-800 border-emerald-200')}">${XS_LBL.go}</button><button type="button" onclick="xsSet(${i},${idx},'edit')" class="${bcls(a === 'fix' || open ? 'bg-blue-900 text-white border-blue-900' : 'bg-blue-50 text-blue-900 border-blue-200')}">${XS_LBL.fix}</button><button type="button" onclick="xsSet(${i},${idx},'drop')" class="${bcls(a === 'drop' ? 'bg-red-600 text-white border-red-600' : 'bg-red-50 text-red-700 border-red-200')}">${XS_LBL.drop}</button></div></div>
+          ${!dc && it.vil && (it.kind === 'unk' || it.kind === 'village') && (sameN[it.kind + '|' + it.vil] || 0) > 1 ? `<div class="flex flex-wrap items-center gap-1 text-[10px] font-extrabold text-slate-600">↳ نفس القرار لكل عينات «${escapeHtml(it.vil)}» اللي بدون قرار (${sameN[it.kind + '|' + it.vil]}): <button type="button" onclick="xsSet(${i},${idx},'go',1)" class="px-1.5 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800">✅ متابعة للكل</button><button type="button" onclick="xsSet(${i},${idx},'drop',1)" class="px-1.5 py-0.5 rounded-md bg-red-50 border border-red-200 text-red-700">✖ إلغاء للكل</button></div>` : ''}
+          ${open ? xsEditHtml(i, idx, it, dc) : ''}</div>`;
+      }).join('');
+      return `<div id="xs${i}" class="rounded-xl border border-amber-300 bg-amber-50/60 p-2 space-y-1.5"><div class="flex flex-wrap items-center justify-between gap-2"><div class="text-[11px] sm:text-xs font-extrabold text-amber-950">👥 ${L.length} ${L.length > 1 ? 'عينات بدها' : 'عينة بدها'} قرار منك${und ? ` • <span class="text-red-700">${und} لسا بدون قرار</span>` : ' • ✅ كلهم إلهم قرار'}${nDrop ? ` • ✖ ${nDrop} ملغاة` : ''}</div>${und ? `<div class="flex gap-1"><button type="button" onclick="xsAll(${i},'go')" class="px-2 py-1 rounded-lg bg-emerald-600 text-white text-[10px] font-extrabold">✅ متابعة للباقي</button><button type="button" onclick="xsAll(${i},'drop')" class="px-2 py-1 rounded-lg bg-white border border-red-300 text-red-700 text-[10px] font-extrabold">✖ إلغاء الباقي</button></div>` : ''}</div>${rows}</div>`;
+    }
+    function xsRefresh(i) { const el = document.getElementById('xs' + i); if (el) el.outerHTML = xsHtml(i); xlUpActions(); }
+    function xsSet(i, idx, a, same) {
+      const F = XL_FILES[i], it = F && F.xs && F.xs[idx]; if (!it) return; F.dec = F.dec || {};
+      if (same) { F.xs.forEach(o => { if (o.kind === it.kind && o.vil === it.vil && !F.dec[o.key]) F.dec[o.key] = { a }; }); F.dec[it.key] = { a }; F.xsOpen = null; xsRefresh(i); return; }
+      if (a === 'edit') { F.xsOpen = F.xsOpen === it.key ? null : it.key; xsRefresh(i); return; }
+      const cur = F.dec[it.key];
+      if (cur && cur.a === a) delete F.dec[it.key]; else F.dec[it.key] = { a };
+      if (F.xsOpen === it.key) F.xsOpen = null;
+      xsRefresh(i);
+    }
+    function xsGovCh(i, idx) { const g = document.getElementById(`xsG_${i}_${idx}`).value, e = document.getElementById(`xsE_${i}_${idx}`); if (e) e.value = (g && empForGov(g)) || '__admin'; }
+    function xsSave(i, idx) {
+      const F = XL_FILES[i], it = F && F.xs && F.xs[idx]; if (!it) return;
+      const gov = document.getElementById(`xsG_${i}_${idx}`).value, emp = document.getElementById(`xsE_${i}_${idx}`).value;
+      if (!gov && emp === '__admin') { F.dec[it.key] = { a: 'go' }; }
+      else F.dec[it.key] = { a: 'fix', gov, emp };
+      F.xsOpen = null; xsRefresh(i);
+    }
+    function xsAll(i, a) { const F = XL_FILES[i]; if (!F || !F.xs) return; F.dec = F.dec || {}; F.xs.forEach(it => { if (!F.dec[it.key]) F.dec[it.key] = { a }; }); F.xsOpen = null; xsRefresh(i); }
+    const xsUndecided = () => XL_FILES.reduce((a, F) => a + ((F.chk && F.xs) ? F.xs.filter(it => !(F.dec || {})[it.key]).length : 0), 0);
+    const xsDropped = () => XL_FILES.reduce((a, F) => a + ((F.chk && F.xs) ? F.xs.filter(it => ((F.dec || {})[it.key] || {}).a === 'drop').length : 0), 0);
+    {
+      // الفحص المسبق: نحسب ملاحظات كل عينة (للإدارة)
+      const _xci30 = xlCheckItems;
+      xlCheckItems = function (i, type, d) {
+        const out = _xci30.apply(this, arguments);
+        try {
+          const F = XL_FILES[i];
+          if (F && isAdminSession() && d && d.samples && d.samples.length) {
+            F.xs = xsIssues(F, d); F.dec = F.dec || {};
+            const keys = new Set(F.xs.map(it => it.key)); Object.keys(F.dec).forEach(k => { if (!keys.has(k)) delete F.dec[k]; });
+          } else if (F) F.xs = [];
+        } catch (e) { console.warn('xs', e); }
+        return out;
+      };
+      const _xch30 = xlChkHtml;
+      xlChkHtml = function (i) { document.getElementById('xs' + i)?.remove(); return _xch30.apply(this, arguments) + xsHtml(i); };
+      const _act30 = xlUpActions;
+      xlUpActions = function () {
+        _act30.apply(this, arguments);
+        const a = document.getElementById('customModalActions'); if (!a || !XL_FILES.length) return;
+        const u = xsUndecided(), dr = xsDropped();
+        if (dr && XL_FILES.every(F => F.chk && !F.chk.err) && XL_FILES.reduce((t, F) => t + (F.chk.n || 0), 0) <= dr) { a.innerHTML = `<span class="self-center text-[11px] font-extrabold text-red-700">✖ كل العينات ملغاة، ما في إشي ينرفع</span><button type="button" onclick="closeCustomModal()" class="px-4 py-2 rounded-xl bg-slate-200 text-slate-800 text-xs font-extrabold">إغلاق</button>`; return; }
+        const up = a.querySelector('button[onclick="xlUploadAll()"]');
+        if (u && up && !/متابعة/.test(up.textContent)) { up.className = 'px-3 py-2 rounded-xl bg-amber-600 text-white text-xs font-extrabold'; up.textContent = '⚠️ متابعة على أي حال'; }
+        a.querySelectorAll('button[onclick="xlUploadAll()"]').forEach(b => { b.title = u ? `${u} عينة بدون قرار بتنرفع زي ما هي` : ''; if (dr && !b.dataset.dr) { b.dataset.dr = 1; b.insertAdjacentHTML('beforeend', ` <span class="opacity-80">(بدون ${dr} ملغاة)</span>`); } });
+      };
+    }
+    // الرفع الحقيقي: نطبق القرارات (الملغاة ما بتنقرأ، والمعدلة بتاخذ المحافظة/الموظف اللي انختار)
+    const XL_DEC = new Map();
+    function dxApplyDec(arr) {
+      const D = window.__xlDecCur; if (!D || !Array.isArray(arr)) return arr;
+      return arr.filter(x => {
+        const k = xsKey(x, D.occ);
+        if (D.drop.has(k)) { D.dropped++; return false; }
+        const f = D.fix.get(k); if (f) x.govFix = { gov: f.gov || '', emp: f.emp || '' };
+        if (D.ok.has(k)) x.villageOk = true;
+        return true;
+      });
+    }
+    {
+      const _prs30 = parseRowsIntoSamples;
+      parseRowsIntoSamples = function () { return dxApplyDec(_prs30.apply(this, arguments)); };
+      const _pwo30 = parseWorkOrderBlocks;
+      parseWorkOrderBlocks = function () { const r = _pwo30.apply(this, arguments); return r ? dxApplyDec(r) : r; };
+      const _dsg30 = detectSampleGov;
+      detectSampleGov = function (x) {
+        const f = x && x.govFix;
+        if (f && (f.gov || f.emp)) {
+          if (f.emp === '__admin') return { amb: { govs: f.gov ? [f.gov] : [], from: 'اختيار الإدارة' }, gov: f.gov || '' };
+          const emp = f.emp || (f.gov && empForGov(f.gov));
+          return emp ? { gov: f.gov || '', emp, from: 'اختيار الإدارة' } : { amb: { govs: [f.gov], from: 'اختيار الإدارة' }, gov: f.gov };
+        }
+        return _dsg30.apply(this, arguments);
+      };
+      const _tgm30 = townGovMismatch;
+      townGovMismatch = function (x) { if (x && (x.villageOk || x.govFix)) return null; return _tgm30.apply(this, arguments); };
+      const _hef30 = handleExcelFileSelected;
+      handleExcelFileSelected = async function (event) {
+        const f = event && event.target && event.target.files && event.target.files[0], D = f && XL_DEC.get(f);
+        if (D && D.all) return; // كل عيناته انلغت
+        const prev = window.__xlDecCur; window.__xlDecCur = D ? Object.assign({}, D, { occ: {}, dropped: 0 }) : null;
+        try { return await _hef30.apply(this, arguments); } finally { window.__xlDecCur = prev; }
+      };
+      const _xua30 = xlUploadAll;
+      xlUploadAll = async function () {
+        XL_DEC.clear();
+        XL_FILES.forEach(F => {
+          if (!F.chk || !F.xs || !F.xs.length) return;
+          const dec = F.dec || {}, D = { drop: new Set(), fix: new Map(), ok: new Set() };
+          F.xs.forEach(it => { const dc = dec[it.key]; if (!dc) return; if (dc.a === 'drop') D.drop.add(it.key); else if (dc.a === 'fix') D.fix.set(it.key, { gov: dc.gov, emp: dc.emp }); else if (dc.a === 'go' && (it.kind === 'village' || it.kind === 'unk')) D.ok.add(it.key); });
+          D.all = F.chk.n > 0 && D.drop.size >= F.chk.n;
+          if (D.drop.size || D.fix.size || D.ok.size) XL_DEC.set(F.file, D);
+        });
+        window.__dxUploading = true;
+        try { return await _xua30.apply(this, arguments); }
+        finally {
+          window.__dxUploading = false; window.__dxEntry = false; XL_DEC.clear();
+          const bd = document.getElementById('customModalBackdrop'); if (bd && bd.classList.contains('hidden') && bd.classList.contains('dx-full')) bd.classList.remove('dx-full');
+        }
+      };
+      // صفحة كاملة: من أول ما يختار الملفات لآخر ملخص
+      const _hfs30 = handleExcelFilesSelected;
+      handleExcelFilesSelected = async function (e) {
+        const n = e && e.target && e.target.files && e.target.files.length;
+        if (n) { window.__dxEntry = true; const bd = document.getElementById('customModalBackdrop'); if (bd && !bd.classList.contains('hidden') && !bd.classList.contains('dx-full')) bd.classList.add('dx-full'); }
+        return _hfs30.apply(this, arguments);
+      };
+      const bd = document.getElementById('customModalBackdrop');
+      if (bd) new MutationObserver(() => {
+        const hid = bd.classList.contains('hidden');
+        // بس إذا في تغيير فعلي (وإلا المراقب بيرجع ينادي حاله)
+        const want = !hid && !!window.__dxEntry, has = bd.classList.contains('dx-full');
+        if (hid && !window.__dxUploading) window.__dxEntry = false;
+        if (!hid && want !== has) bd.classList.toggle('dx-full', want);
+        else if (hid && has && !window.__dxUploading) bd.classList.remove('dx-full');
+      }).observe(bd, { attributes: true, attributeFilter: ['class'] });
+    }
+    // زر «📁 ملفات أساسية» تحت «تبديل عينة» و«إضافة عينة فردية»
+    {
+      const _ap30 = applyUploadPerm;
+      applyUploadPerm = function () {
+        _ap30.apply(this, arguments);
+        const s = loadSession(), ad = document.getElementById('addSingleBtn'), cl = document.getElementById('clearMonthBtn');
+        let b = document.getElementById('baseFilesBtn');
+        if (!s || s.role !== 'admin' || !ad) { b?.remove(); return; }
+        if (!b) { ad.insertAdjacentHTML('afterend', '<button id="baseFilesBtn" type="button" onclick="openBaseFiles()" class="whitespace-nowrap px-2 py-1 rounded-lg text-[10px] font-extrabold border transition bg-teal-50 hover:bg-teal-100 text-teal-900 border-teal-200">📁 ملفات أساسية</button>'); b = document.getElementById('baseFilesBtn'); }
+        else if (b.previousElementSibling !== ad) ad.insertAdjacentElement('afterend', b);
+      };
+      const _hb30 = handleBack;
+      handleBack = function () { const v = document.getElementById('baseFilesView'); if (v && !v.classList.contains('hidden') && document.getElementById('customModalBackdrop').classList.contains('hidden')) { closeBaseFiles(); return true; } return _hb30.apply(this, arguments); };
+    }
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
       window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW', e)));
     }
