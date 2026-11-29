@@ -7423,12 +7423,14 @@
       if (!list.length || !window.ExcelJS) return;
       const t = normalizeInspectionTypeName(list[0].inspectionType || ''), tl = thirdLabel(t), hasOnt = ['تركيبات الفايبر أو النحاس', 'حوسبة', 'حوسبة أعطال'].includes(t);
       const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet(shortType(t).slice(0, 30) || 'عينات', { views: [{ rightToLeft: true, state: 'frozen', ySplit: 1 }] });
-      const head = ['رقم', 'المشترك', ...(hasOnt ? ['ONT Serial'] : []), 'Box Name', ...(tl ? [tl] : []), 'الإحداثيات', 'نص النسخ', 'الحالة'];
+      const both = t === 'فحص الصيانات الخفيفة', boxC = x => { const g = window.DX_GEO, k = geoKey((x.extraDetails || {}).boxName); return g && k && g[k] ? { lat: g[k][0], lng: g[k][1] } : null; };
+      const head = ['رقم', 'المشترك', ...(hasOnt ? ['ONT Serial'] : []), 'Box Name', ...(tl ? [tl] : []), 'الإحداثيات', ...(both ? ['إحداثيات الصندوق'] : []), 'نص النسخ', 'الحالة'];
       ws.addRow(head); ws.getRow(1).font = { bold: true }; ws.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD1FAE5' } };
       list.forEach(x => {
-        const c = coordOf(x);
-        const row = ws.addRow([String(x.lookupNumber || ''), x.subscriberName || '', ...(hasOnt ? [ontOf(x)] : []), boxOf(x), ...(tl ? [thirdVal(x)] : []), c ? `${c.lat},${c.lng}` : 'ما في', copyTextOf(x), x.status === 'completed' ? 'منفّذ' : 'متبقي']);
+        const c = coordOf(x), bc = both ? boxC(x) : null;
+        const row = ws.addRow([String(x.lookupNumber || ''), x.subscriberName || '', ...(hasOnt ? [ontOf(x)] : []), boxOf(x), ...(tl ? [thirdVal(x)] : []), c ? `${c.lat},${c.lng}` : 'ما في', ...(both ? [bc ? `${bc.lat},${bc.lng}` : 'ما في'] : []), copyTextOf(x), x.status === 'completed' ? 'منفّذ' : 'متبقي']);
         if (c) { const cell = row.getCell(head.indexOf('الإحداثيات') + 1); cell.value = { text: `📍 ${c.lat},${c.lng}`, hyperlink: mapUrl(c) }; cell.font = { color: { argb: 'FF1D4ED8' }, underline: true }; }
+        if (bc) { const cell = row.getCell(head.indexOf('إحداثيات الصندوق') + 1); cell.value = { text: `📍 ${bc.lat},${bc.lng}`, hyperlink: mapUrl(bc) }; cell.font = { color: { argb: 'FF1D4ED8' }, underline: true }; }
       });
       ws.columns.forEach((col, i) => { col.width = [16, 22, 16, 16, 10, 24, 40, 10][i] || 14; });
       const buf = await wb.xlsx.writeBuffer();
@@ -7607,7 +7609,8 @@
       if (t === 'تركيبات الفايبر أو النحاس' || t === 'فحص طلبات الفصل' || t === 'حوسبة' || t === 'حوسبة أعطال' || isRepeatFaultType(t) || isInternalExtensionFaultType(t) || t === 'فحص نظافة فلاتر الأيسامات') return 'geo';
       return '';
     }
-    const xlNeedMedia = t => ['حوادث الشبكة', 'أوامر العمل', 'تركيبات الفايبر أو النحاس', 'مشاريع مستلمة (PMO)', 'فحص تركيبات خطوط الكوربوريت'].includes(normalizeInspectionTypeName(t));
+    // الصور وكرت العمل بس بهالفحوصات
+    const xlNeedMedia = t => ['حوادث الشبكة', 'أوامر العمل', 'مشاريع مستلمة (PMO)', 'فحص تركيبات خطوط الكوربوريت', 'فحص الصيانات الخفيفة'].includes(normalizeInspectionTypeName(t));
     async function xlDry(i, type) {
       const F = XL_FILES[i];
       if (!F.wb) {
@@ -7728,6 +7731,211 @@
         const n = xlChkIssues(); if (!n || xlUpBad()) return;
         const a = document.getElementById('customModalActions'); if (!a) return;
         a.innerHTML = `<button type="button" onclick="closeCustomModal()" class="px-3 py-2 rounded-xl bg-slate-100 text-xs font-extrabold">إلغاء</button><button type="button" onclick="xlUploadAll()" class="px-3 py-2 rounded-xl bg-amber-600 text-white text-xs font-extrabold">⚠️ متابعة على أي حال</button>`;
+      };
+    }
+    // ===== v28: ملف الصناديق الحقيقي (Y Google / X Google) + تفاصيل كل فحص من الملف + الفحص الثالث =====
+    {
+      // إحداثيات بأعمدة «Y Google / X Google» أو «Y_GOOGLE / X_GOOGLE» أو «X / Y»
+      const _cfr = coordFromRow;
+      coordFromRow = function (rr) {
+        const c = _cfr(rr); if (c) return c;
+        rr = rr || {}; const ks = Object.keys(rr), nk = k => nzAr(k).toLowerCase();
+        const kY = ks.find(k => /^y( google)?$|^y coord|^google y$/.test(nk(k))), kX = ks.find(k => /^x( google)?$|^x coord|^google x$/.test(nk(k)));
+        if (kY && kX) { const a = dxNum(rr[kY]), b = dxNum(rr[kX]); if (okLat(a) && okLng(b)) return { lat: a, lng: b }; if (okLat(b) && okLng(a)) return { lat: b, lng: a }; }
+        return null;
+      };
+      // بملف الصناديق: إذا في عمود «Box Name» بنعتمد عليه هو (وأعمدة الأيسام إذا موجودة)، مش «Cabinet Name»
+      const _gnc = geoNameCols;
+      geoNameCols = function (heads) {
+        const pref = heads.filter(h => /^box ?name$|اسم الصندوق|رقم الصندوق|exchange ?(name|id|code)|isam|ايسام|اسام/.test(nzAr(h)));
+        return pref.length ? pref : _gnc(heads);
+      };
+    }
+    const DX_PIC_TYPES = ['حوادث الشبكة', 'أوامر العمل', 'مشاريع مستلمة (PMO)', 'فحص تركيبات خطوط الكوربوريت', 'فحص الصيانات الخفيفة'];
+    // الصناديق اللي ما إلها إحداثيات: بنعرض أول كم اسم عشان يبين إذا في فرق حرف (مثل 5 و 5N)
+    {
+      const _xci = xlCheckItems;
+      xlCheckItems = function (i, type, d) {
+        const out = _xci(i, type, d);
+        const need = xlCoordNeed(type);
+        if (window.DX_GEO && (need === 'geo' || need === 'both')) {
+          const miss = [...new Set(d.samples.filter(x => !coordOf(x)).map(x => (x.extraDetails || {}).boxName).filter(Boolean))];
+          const it = out.find(o => o.k === 'coord');
+          if (it && miss.length) it.msg += `<span class="block text-[10px] text-slate-600 font-bold">صناديق مش موجودة بملف الإحداثيات بنفس الاسم بالضبط: ${miss.slice(0, 6).map(escapeHtml).join('، ')}${miss.length > 6 ? ' …' : ''}</span>`;
+        }
+        return out;
+      };
+    }
+    // ===== قراءة الأعمدة من سطر العينة =====
+    function dxCol(rr, names) { const k = findColumnKeyByNames(Object.keys(rr || {}), names); return k ? cleanCell(xlFmt ? xlFmt(rr[k]) : rr[k]) : ''; }
+    function dxVillageGov(s) {
+      const t = normalizeInspectionTypeName(s.inspectionType), rr = s.rawRow || {};
+      if (t === 'فحص نظافة فلاتر الأيسامات') return { v: '', g: '' };
+      const exFirst = ['فحص طلبات الفصل', 'حوسبة', 'حوسبة أعطال'].includes(t);
+      const v = exFirst ? (dxCol(rr, ['Exchange Name']) || dxCol(rr, ['Geo Locality'])) : dxCol(rr, ['Geo Locality', 'Locality', 'القرية', 'البلدة', 'الموقع']);
+      const g = dxCol(rr, ['Geo District', 'Exchange District', 'District', 'المحافظة', 'Governorate', 'المنطقة']) || s.province || '';
+      return { v, g };
+    }
+    function dxMaterials(v) {
+      const parts = String(v || '').split(/\s*:\s*/).map(p => p.trim()).filter(Boolean);
+      const lines = parts.map(p => { const c = p.split(/\s*,\s*/); return c.length >= 3 ? `${c[1]} × ${c[2]}` : p; });
+      return lines.join('\n');
+    }
+    function dxExtraRows(s) {
+      const t = normalizeInspectionTypeName(s.inspectionType), rr = s.rawRow || {}, out = [];
+      const add = (l, v) => { v = String(v || '').trim(); if (v) out.push([l, v]); };
+      add('نوع الصندوق (Box Type)', dxCol(rr, ['Box Type']));
+      if (isInternalExtensionFaultType(t)) {
+        add('اسم الفني', dxCol(rr, ['Fault Contractor Technician', 'Technician', 'اسم الفني']));
+        add('المواد المستخدمة', dxMaterials(dxCol(rr, ['Fiber Materials', 'المواد المستخدمة'])));
+        add('Internal Wiring', dxCol(rr, ['Internal Wiring']));
+      }
+      if (t === 'فحص الصيانات الخفيفة') {
+        add('رقم الصندوق', dxCol(rr, ['رقم الصندوق', 'Box Name']));
+        add('رقم الخزانة', dxCol(rr, ['رقم الخزانة', 'Cabinet Name']));
+      }
+      return out;
+    }
+    function dxCoordLinks(s) {
+      const t = normalizeInspectionTypeName(s.inspectionType), need = xlCoordNeed(t), own = coordFromRow(s.rawRow);
+      const ex = s.extraDetails || {}, g = window.DX_GEO; let box = null;
+      if (g) for (const k of [ex.boxName, ex.exchangeId, s.lookupNumber, ex.exchangeName].filter(Boolean).map(geoKey)) if (g[k]) { box = { lat: g[k][0], lng: g[k][1] }; break; }
+      const a = (c, l) => `<a href="${mapUrl(c)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-extrabold">📍 ${l}</a>`;
+      const links = [];
+      if (own) links.push(a(own, 'من الملف'));
+      if (box && (!own || need === 'both')) links.push(a(box, 'من ملف الصناديق'));
+      if (!links.length && !need) return '';
+      return links.length ? links.join(' ') : `<span class="text-[11px] font-bold text-amber-700">ما في إحداثيات${need === 'own' ? ' بالملف' : (ex.boxName ? ` (الصندوق «${escapeHtml(ex.boxName)}» مش بملف الإحداثيات)` : '')}</span>`;
+    }
+    // ===== النموذج: المنطقة والمحافظة والإحداثيات بالمعلومات الأساسية، والباقي بالتفاصيل الإضافية =====
+    {
+      const _oifi68 = openInspectionFormInternal;
+      openInspectionFormInternal = function (a) {
+        _oifi68(a);
+        try { dxFormFileInfo(a); } catch (e) { console.warn('fileinfo', e); }
+      };
+    }
+    function dxFormFileInfo(a) {
+      document.querySelectorAll('.dx-fi').forEach(e => e.remove());
+      const s = a && a.sample; if (!s || !s.rawRow) return;
+      const t = normalizeInspectionTypeName(s.inspectionType), grid = document.getElementById('formAutoFieldsGrid'); if (!grid) return;
+      const cell = (l, html) => `<div class="dx-fi rounded-xl border border-slate-200 bg-white px-3 py-2"><span class="block text-[11px] font-bold text-slate-500 mb-0.5">${l}</span><div class="text-xs font-extrabold text-slate-900">${html}</div></div>`;
+      const gt = grid.innerText || '';
+      const { v, g } = dxVillageGov(s);
+      let h = '';
+      if (v && !gt.includes(v)) h += cell(t === 'فحص الصيانات الخفيفة' ? 'الموقع' : 'المنطقة / القرية', escapeHtml(v));
+      if (g && !gt.includes(g)) h += cell('المحافظة', escapeHtml(g));
+      const cl = dxCoordLinks(s); if (cl) h += cell('الإحداثيات', `<div class="flex flex-wrap gap-1.5">${cl}</div>`);
+      if (h) grid.insertAdjacentHTML('beforeend', h);
+      // رقم البرغي
+      const lab = document.getElementById('extraThirdBoxLabel'), inp = document.getElementById('extraThirdBoxInput');
+      const std = document.getElementById('standardExtraDetailsBox');
+      if (lab && std && !std.classList.contains('hidden')) {
+        const scr = t === 'حوسبة' || t === 'حوسبة أعطال';
+        if (thirdLabel(t)) lab.textContent = `رقم البرغي (${scr ? 'Box Screw' : 'Box Fuse'})`;
+        if (inp && thirdLabel(t) && !/\d/.test(inp.value || '')) { const tv = thirdVal(s); if (tv && /\d/.test(tv)) inp.value = tv; }
+        // طلبات الفصل ما فيها ONT
+        const ont = document.getElementById('extraOntSerial'), ow = ont && ont.parentElement;
+        if (ow && !ow.querySelector('#extraBoxName')) ow.classList.toggle('hidden', t === 'فحص طلبات الفصل' && !ont.value);
+      }
+      // الأعطال المكررة: التاريخين مكتوبين سطر سطر بالتفاصيل، فبنشيل الخانتين المكررتين
+      const rb = document.getElementById('repeatExtraDetailsBody');
+      if (rb) { const dg = document.getElementById('repeatActualOpenDateInput')?.closest('.grid'); if (dg) dg.classList.toggle('hidden', isRepeatFaultType(t)); }
+      // التمديد الداخلي: التاريخين بس إذا موجودين بالملف
+      const eo = document.getElementById('extFaultActualOpenDateInput'), ec = document.getElementById('extFaultActualCloseDateInput');
+      if (eo && ec) { const dg = eo.closest('.grid'); if (dg) dg.classList.toggle('hidden', isInternalExtensionFaultType(t) && !eo.value && !ec.value); }
+      // باقي التفاصيل (للتأكيد)
+      const rows = dxExtraRows(s); if (!rows.length) return;
+      const body = document.querySelector('#infoExtrasBox > div:last-child') || [['standardExtraDetailsBox', 'standardExtraDetailsBody'], ['repeatFaultExtraDetailsBox', 'repeatExtraDetailsBody'], ['extFaultExtraDetailsBox', 'extFaultExtraDetailsBody']].map(([b, bd]) => !document.getElementById(b)?.classList.contains('hidden') && document.getElementById(bd)).find(Boolean)
+      ;
+      const html = `<div class="dx-fi grid grid-cols-1 sm:grid-cols-2 gap-2">${rows.map(([l, v]) => `<div class="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5"><span class="block text-[10px] font-bold text-slate-500">${escapeHtml(l)}</span><span class="text-xs font-bold text-slate-900 whitespace-pre-wrap">${escapeHtml(v)}</span></div>`).join('')}</div>`;
+      if (body) body.insertAdjacentHTML('afterbegin', html);
+      else grid.insertAdjacentHTML('afterend', `<div class="dx-fi border border-slate-200 rounded-xl p-2.5 bg-slate-50/60 space-y-2"><div class="text-xs font-extrabold text-slate-800">📋 التفاصيل الإضافية</div>${html}</div>`);
+    }
+    // ===== الملف الأصلي للفحوصات اللي فيها صور: الموظف بيفتح الأصلي، والصور وكرت العمل جواه =====
+    {
+      const _ofe = openFormExcel;
+      openFormExcel = function () {
+        const s = currentEditingSampleId && findSampleById(currentEditingSampleId); if (!s) return;
+        const sess = loadSession(), b = ensureMonthState(loadState(), sess.monthKey).batches.find(x => x.id === s.batchId);
+        if (DX_PIC_TYPES.includes(normalizeInspectionTypeName(s.inspectionType)) && b && b.fileId) return openOriginalExcel(b.id, s.id);
+        return _ofe.apply(this, arguments);
+      };
+      const _ooe = openOriginalExcel;
+      openOriginalExcel = async function (batchId, hlId) {
+        const r = await _ooe.apply(this, arguments);
+        try {
+          const v = document.getElementById('xlView'); if (!v || v.classList.contains("hidden") || typeof XO === "undefined" || !XO) return r;
+          const sess = loadSession(), m = ensureMonthState(loadState(), sess.monthKey);
+          const list = m.samples.filter(x => x.batchId === batchId && (!hlId || x.id === hlId) && ((x.extraDetails || {}).excelPics || []).length);
+          if (!list.length) return r;
+          const bar = list.map(x => `<button type="button" onclick="openExcelPics('${escapeAttr(x.id)}')" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-blue-900 text-white text-[11px] font-extrabold">🖼️ ${hlId ? 'صور العينة وكرت العمل' : '#' + escapeHtml(x.lookupNumber)} (${x.extraDetails.excelPics.length})</button>`).join('');
+          v.firstElementChild.insertAdjacentHTML('afterend', `<div class="dx-xopics shrink-0 flex gap-1.5 overflow-x-auto px-3 py-2 bg-blue-50 border-b border-blue-200">${bar}</div>`);
+        } catch (e) {}
+        return r;
+      };
+    }
+    // ===== الفحص الثالث: قراءة ثالثة للملف بطريقة مختلفة (القيم الخام لكل خانة بسطرها) =====
+    async function verifyThird(file, batchIds) {
+      const sess = loadSession(); if (!sess || !batchIds.length) return null;
+      const wb = XLSX.read(await file.arrayBuffer(), { type: 'array', raw: true, cellDates: false });
+      const sheets = wb.SheetNames.map(n => ({ name: n, aoa: XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: '' }).map(r => r.map(c => vNorm(c))) }));
+      const st = loadState(), m = ensureMonthState(st, sess.monthKey), res = { file: file.name, ok: 0, bad: [] };
+      const dig = v => String(v || '').replace(/\D/g, '').replace(/^0+/, '');
+      m.samples.filter(x => batchIds.includes(x.batchId)).forEach(x => {
+        const num = vNum(x.lookupNumber), ex = x.extraDetails || {};
+        let ok = false, why = '';
+        if ((ex.workItems || []).length) {
+          // البلوكات: رقم أمر العمل بسطر، وكل وصف من البنود موجود بنفس الشيت بعده
+          for (const sh of sheets) {
+            const i0 = sh.aoa.findIndex(r => r.some(c => vNum(c) === num)); if (i0 < 0) continue;
+            const after = sh.aoa.slice(i0).map(r => new Set(r));
+            const all = ex.workItems.every(it => { const d = vNorm(it['Description']); return !d || after.some(set => set.has(d)); });
+            if (all) { ok = true; break; } else why = 'البنود';
+          }
+        } else {
+          const want = [ex.boxName, x.subscriberName].map(vNorm).filter(v => v && v.length > 1);
+          for (const sh of sheets) for (const r of sh.aoa) {
+            if (!r.some(c => vNum(c) === num)) continue;
+            const set = new Set(r), dset = r.map(dig);
+            const miss = want.filter(w => !set.has(w));
+            const phOk = !x.contactPhone || dig(x.contactPhone).length < 6 || dset.some(d => d && (d.includes(dig(x.contactPhone).slice(-8)))) || r.some(c => String(c).replace(/\D/g, '').includes(dig(x.contactPhone).slice(-8)));
+            if (!miss.length && phOk) { ok = true; break; }
+            why = miss.length ? 'الخانات' : 'رقم الجوال';
+          }
+        }
+        x.src = Object.assign({}, x.src || {}, { check3: ok ? 'ok' : 'mismatch' });
+        if (ok) res.ok++; else res.bad.push(x.lookupNumber + (why ? ` (${why})` : ''));
+      });
+      saveState(st, true);
+      return res;
+    }
+    let VERIFY3_LOG = [];
+    {
+      const _hef68 = handleExcelFileSelected;
+      handleExcelFileSelected = async function (event) {
+        const file = event && event.target && event.target.files && event.target.files[0];
+        const sess = loadSession();
+        const before = sess ? new Set(ensureMonthState(loadState(), sess.monthKey).batches.map(b => b.id)) : new Set();
+        const r = await _hef68.apply(this, arguments);
+        if (!file || !sess) return r;
+        const ids = ensureMonthState(loadState(), sess.monthKey).batches.filter(b => !before.has(b.id)).map(b => b.id);
+        try { const v = await verifyThird(file, ids); if (v) VERIFY3_LOG.push(v); } catch (e) { console.warn('verify3', e); VERIFY3_LOG.push({ file: file.name, ok: 0, bad: [], err: true }); }
+        return r;
+      };
+      const _xua68 = xlUploadAll;
+      xlUploadAll = async function () {
+        VERIFY3_LOG = [];
+        const r = await _xua68.apply(this, arguments);
+        const fb = document.getElementById('uploadFeedbackMessage');
+        if (fb && VERIFY3_LOG.length) fb.insertAdjacentHTML('beforeend', VERIFY3_LOG.map(v => v.err ? `<div class="text-amber-700">⚠️ ${escapeHtml(v.file)}: ما قدرت أعمل الفحص الثالث، تأكد من العينات يدوياً.</div>` : (v.bad.length ? `<div class="text-red-700">⚠️ ${escapeHtml(v.file)}: الفحص الثالث لقى اختلاف بـ ${v.bad.length} عينة: ${escapeHtml(v.bad.slice(0, 8).join('، '))}. افتحها وقارنها مع الإكسل.</div>` : (v.ok ? `<div>🔎 ${escapeHtml(v.file)}: الفحص الثالث (قراءة ثالثة بطريقة ثانية) طابق كل الـ ${v.ok} عينة 100%.</div>` : ''))).join(''));
+        return r;
+      };
+      const _oifi68b = openInspectionFormInternal;
+      openInspectionFormInternal = function (a) {
+        _oifi68b(a);
+        const p = document.getElementById('srcLine'), c3 = a && a.sample && a.sample.src && a.sample.src.check3;
+        if (p && c3 && !p.textContent.includes('الفحص الثالث')) p.insertAdjacentHTML('beforeend', c3 === 'ok' ? ' • الفحص الثالث مطابق' : ' • <span class="text-red-700">⚠️ الفحص الثالث لقى اختلاف، قارن مع الإكسل</span>');
       };
     }
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
