@@ -7014,7 +7014,7 @@
     const REGION_NAMES = { 'شمال': 'الشمال', 'وسط': 'الوسط', 'جنوب': 'الجنوب' };
     function regionOfGov(g) { return GOV_REGION[g] || ''; }
     // أعمدة المكان بالإكسل (للتدقيق بالقرية)
-    const LOC_COL_RE = /district|locality|quarter|city|region|address|area|محافظ|منطقه|مدينه|قريه|بلده|عنوان|حي|موقع|التجمع/;
+    const LOC_COL_RE = /district|governorate|locality|village|town|quarter|camp|city|region|address|area|محافظ|منطقه|مدينه|قريه|قري|بلده|مخيم|عنوان|حي|موقع|التجمع|السكن/;
     function locText(x) {
       const rr = x.rawRow || {}; const ks = Object.keys(rr).filter(k => LOC_COL_RE.test(nzAr(k)) && !/technical|contractor|department|title|الدائره|الفني|اسم/.test(nzAr(k)));
       return ks.map(k => String(rr[k] ?? '')).filter(Boolean).join(' | ');
@@ -7257,6 +7257,40 @@
         } catch (e) { console.warn('home det', e); }
         return r;
       };
+    }
+    // ===== v27: سرعة: بعد الحفظ ما نرجع نبني كل البيانات من السيرفر إذا السيرفر بس رجّعلنا نفس اللي حفظناه =====
+    {
+      let orig = null, first = true;
+      const map = { b: 'batches', s: 'samples', i: 'inspections' };
+      const echoOnly = snap => {
+        if (first || !snap || typeof snap.docChanges !== 'function') return false;
+        const ch = snap.docChanges(); if (!ch.length) return true;
+        const sess = loadSession(), st = loadState(), keep = [];
+        for (const c of ch) {
+          const id = c.doc.id, t = id[0], rid = id.slice(2); if (!map[t]) return false;
+          const x = c.type === 'removed' ? null : c.doc.data();
+          if (x && sess && sess.role === 'employee') { let o; try { o = JSON.parse(x.j); } catch (e) { return false; } if (o.inspectorName && o.inspectorName !== sess.inspectorName) continue; }
+          let loc = null; for (const m of Object.values(st.months || {})) { const r = (m[map[t]] || []).find(r => r.id === rid); if (r) { loc = r; break; } }
+          if (c.type === 'removed') { if (loc) return false; keep.push([id, null]); continue; }
+          if (!loc || !x) return false;
+          let j = JSON.stringify(loc); if (j.length > 230000) j = JSON.stringify({ ...loc, attachments: [], attachmentsDropped: true });
+          if (j !== x.j) return false;
+          keep.push([id, x.j]);
+        }
+        keep.forEach(([id, j]) => { if (j === null) delete lastRec[id]; else lastRec[id] = j; });
+        return true;
+      };
+      const wrapped = function (snap) {
+        try { if (echoOnly(snap)) { try { setSyncBadge(); } catch (e) {} return; } } catch (e) { console.warn('echo', e); }
+        first = false;
+        return orig.apply(this, arguments);
+      };
+      const cur = window.applyRecsSnap;
+      Object.defineProperty(window, 'applyRecsSnap', { configurable: true, get() { return orig ? wrapped : undefined; }, set(f) { orig = f; first = true; } });
+      if (cur) orig = cur;
+      // عداد سجلات التصدير بينحسب بس لما صفحة التصدير مفتوحة
+      const _uemc65 = updateExportMatchCount;
+      updateExportMatchCount = function () { const p = document.getElementById('excelExportPanel'); if (p && p.classList.contains('hidden')) return; return _uemc65.apply(this, arguments); };
     }
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
       window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW', e)));
