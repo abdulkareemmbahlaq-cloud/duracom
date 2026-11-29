@@ -7526,37 +7526,39 @@
       dxToast(up ? '✅ انحفظ ملف الإحداثيات ووصل للموظفين' : '💾 انحفظ عندك، وبيترفع للموظفين لحاله لما يرجع النت', 3500);
       try { refreshAllViews(); } catch (e) {}
     }
-    let geoPushing = false;
+    let geoPushing = false, geoNextTry = 0;
+    const TOg = p => Promise.race([p, new Promise((_, r) => setTimeout(() => r(new Error('timeout')), 90000))]);
     async function geoPush() {
-      if (localStorage.getItem('dx_geo_pend') !== '1' || !DB || !navigator.onLine || geoPushing) return false;
+      if (localStorage.getItem('dx_geo_pend') !== '1' || !DB || !navigator.onLine || geoPushing || Date.now() < geoNextTry) return false;
       geoPushing = true;
       try {
         const g = await idbGet(GEO_IDB); if (!g || !g.d) { localStorage.removeItem('dx_geo_pend'); return false; }
         const lines = g.d.split('\n'), CH = 12000, parts = [];
         for (let i = 0; i < lines.length; i += CH) parts.push(lines.slice(i, i + CH).join('\n'));
-        for (let k = 0; k < parts.length; k++) await TO(DB.doc('geo/c' + k).set({ v: g.meta.v, d: parts[k] }));
-        await TO(DB.doc('geo/meta').set({ ...g.meta, n: parts.length }));
+        for (let k = 0; k < parts.length; k++) await TOg(DB.doc('geo/c' + k).set({ v: g.meta.v, d: parts[k] }));
+        await TOg(DB.doc('geo/meta').set({ ...g.meta, n: parts.length }));
         localStorage.removeItem('dx_geo_pend'); window.__geoSeenV = g.meta.v;
         geoRenderCard();
         return true;
-      } catch (e) { console.error(e); return false; } finally { geoPushing = false; }
+      } catch (e) { console.error(e); geoNextTry = Date.now() + 60000; return false; } finally { geoPushing = false; }
     }
     async function geoPullMeta(m) {
       if (!m || !m.v || !m.n) return;
+      if (window.__geoLatestV && window.__geoLatestV !== m.v) return; // في نسخة أحدث
       if (window.DX_GEO_META && window.DX_GEO_META.v === m.v) return;
       if (localStorage.getItem('dx_geo_pend') === '1') return; // عندي ملف أحدث لسا ما انرفع
       try {
         const parts = [];
-        for (let k = 0; k < m.n; k++) { const s = await TO(DB.doc('geo/c' + k).get()); const x = s && s.data && s.data(); if (!x || x.v !== m.v) return; parts.push(x.d); }
+        for (let k = 0; k < m.n; k++) { const s = await TOg(DB.doc('geo/c' + k).get()); const x = s && s.data && s.data(); if (!x || x.v !== m.v) { setTimeout(() => geoPullMeta(m), 30000); return; } parts.push(x.d); }
         const d = parts.join('\n'), meta = { v: m.v, name: m.name, count: m.count, at: m.at };
         await idbSet(GEO_IDB, { d, meta });
         window.DX_GEO = geoBuild(d); window.DX_GEO_META = meta;
         geoRenderCard();
-      } catch (e) { console.error(e); }
+      } catch (e) { console.error(e); setTimeout(() => geoPullMeta(m), 30000); }
     }
     function geoSubscribe() {
       if (window.__geoSub || !DB) return; window.__geoSub = true;
-      try { DB.doc('geo/meta').onSnapshot(s => { const m = s && s.data && s.data(); geoPullMeta(m); }, e => console.error(e)); } catch (e) { console.error(e); }
+      try { DB.doc('geo/meta').onSnapshot(s => { const m = s && s.data && s.data(); if (m && m.v) window.__geoLatestV = m.v; geoPullMeta(m); }, e => console.error(e)); } catch (e) { console.error(e); }
       geoPush();
     }
     setInterval(() => { try { if (DB) { geoSubscribe(); if (localStorage.getItem('dx_geo_pend') === '1') geoPush(); } } catch (e) {} }, 3000);
