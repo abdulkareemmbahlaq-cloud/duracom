@@ -7292,6 +7292,164 @@
       const _uemc65 = updateExportMatchCount;
       updateExportMatchCount = function () { const p = document.getElementById('excelExportPanel'); if (p && p.classList.contains('hidden')) return; return _uemc65.apply(this, arguments); };
     }
+    // ===== v27: ملفات الشهر عند الموظف: المعلومات المهمة واضحة + الإحداثيات كرابط + زر نسخ =====
+    // الإحداثيات من الملف نفسه (Latitude/Longitude أو خانة فيها «31.9, 35.2» أو رابط خرايط)، ولاحقاً من ملف إحداثيات الصناديق والأيسامات
+    function dxNum(v) { const n = parseFloat(String(v ?? '').replace(/[^\d.\-]/g, '')); return isFinite(n) ? n : NaN; }
+    const okLat = n => n > 29 && n < 34, okLng = n => n > 33.5 && n < 36.5;
+    function coordFromRow(rr) {
+      rr = rr || {}; const ks = Object.keys(rr), nk = k => nzAr(k).toLowerCase();
+      const kLat = ks.find(k => /(^|[^a-z])lat|latitude|خط العرض|عرض/.test(nk(k))), kLng = ks.find(k => /(^|[^a-z])(lng|lon|long)|longitude|خط الطول|طول/.test(nk(k)) && !/length/.test(nk(k)));
+      if (kLat && kLng) { const a = dxNum(rr[kLat]), b = dxNum(rr[kLng]); if (okLat(a) && okLng(b)) return { lat: a, lng: b }; if (okLat(b) && okLng(a)) return { lat: b, lng: a }; }
+      for (const k of ks) {
+        const v = String(rr[k] ?? ''); if (!v) continue;
+        const m = v.match(/(-?\d{2}\.\d{3,})\s*[,،\s]\s*(-?\d{2}\.\d{3,})/); if (!m) continue;
+        const a = +m[1], b = +m[2]; if (okLat(a) && okLng(b)) return { lat: a, lng: b }; if (okLat(b) && okLng(a)) return { lat: b, lng: a };
+      }
+      return null;
+    }
+    // ملف إحداثيات الصناديق والأيسامات (بينضاف لما يوصل الملف)
+    window.DX_GEO = window.DX_GEO || null;
+    function geoKey(s) { return String(s || '').toUpperCase().replace(/\s+/g, '').trim(); }
+    function coordOf(x) {
+      const own = coordFromRow(x.rawRow); if (own) return { ...own, from: 'الملف' };
+      const ex = x.extraDetails || {}, g = window.DX_GEO;
+      if (g) {
+        const keys = [ex.boxName, ex.exchangeId, x.lookupNumber, ex.exchangeName].filter(Boolean).map(geoKey);
+        for (const k of keys) if (g[k]) return { lat: g[k][0], lng: g[k][1], from: 'ملف الإحداثيات' };
+      }
+      return null;
+    }
+    const mapUrl = c => `https://www.google.com/maps/search/?api=1&query=${c.lat},${c.lng}`;
+    function shortType(t) {
+      t = normalizeInspectionTypeName(t || '');
+      if (t === 'تركيبات الفايبر أو النحاس') return 'تركيبات';
+      if (t === 'حوسبة') return 'حوسبة';
+      if (t === 'حوسبة أعطال') return 'أعطال ح';
+      if (t === 'فحص طلبات الفصل') return 'فصل';
+      if (isInternalExtensionFaultType(t)) return 'أعطال مع تمديد داخلي';
+      if (isIsamFilterType(t)) return 'أيسامات';
+      if (t === 'حوادث الشبكة') return 'حادث';
+      if (t === 'أوامر العمل') return 'أمر عمل';
+      return t;
+    }
+    // الخانة الثالثة: فيوز للتركيبات والفصل، سكرو للحوسبة وأعطال الحوسبة
+    function thirdLabel(t) { t = normalizeInspectionTypeName(t || ''); return (t === 'حوسبة' || t === 'حوسبة أعطال') ? 'Box Screw' : (t === 'تركيبات الفايبر أو النحاس' || t === 'فحص طلبات الفصل') ? 'Box Fuse' : ''; }
+    function thirdVal(x) {
+      const ex = x.extraDetails || {}, num = v => /^\s*\d{1,3}\s*$/.test(String(v ?? ''));
+      if (ex.thirdBox && num(ex.thirdBox)) return String(ex.thirdBox).trim();
+      const rr = x.rawRow || {}, l = thirdLabel(x.inspectionType); if (!l) return ex.thirdBox ? String(ex.thirdBox) : '';
+      // بعض الملفات عمود الفيوز فيه كلام («س فصل») والرقم بالعمود اللي جنبه: منوخذ الرقم
+      const ks = Object.keys(rr), re = l === 'Box Screw' ? /screw|سكرو|برغي/i : /fuse|فيوز/i;
+      for (let i = 0; i < ks.length; i++) {
+        if (!re.test(ks[i]) || /cab|main/i.test(ks[i])) continue;
+        for (const j of [i, i + 1, i - 1]) if (ks[j] !== undefined && num(rr[ks[j]]) && (j === i || !/[a-z\u0621-\u064a]{3}/i.test(ks[j]) || /^(__EMPTY|عمود\s*\d+)/.test(ks[j]))) return String(rr[ks[j]]).trim();
+      }
+      return ex.thirdBox ? String(ex.thirdBox) : '';
+    }
+    function ontOf(x) { const ex = x.extraDetails || {}; if (ex.ontSerial) return String(ex.ontSerial); const rr = x.rawRow || {}, k = findColumnKeyByNames(Object.keys(rr), ['ont serial', 'ontserial', 'ont', 'سيريال']); return k ? String(rr[k] ?? '') : ''; }
+    function boxOf(x) { const ex = x.extraDetails || {}; if (ex.boxName) return String(ex.boxName); const rr = x.rawRow || {}, k = findColumnKeyByNames(Object.keys(rr), ['box name', 'boxname', 'box_name', 'رقم الصندوق', 'الصندوق', 'اسم الصندوق']); return k ? String(rr[k] ?? '') : ''; }
+    // نص النسخ بالترتيب: رقم التركيبة، الصندوق، (الفيوز/السكرو)، آخر 5 من الـONT، اسم الفحص المختصر
+    function copyTextOf(x) {
+      const t = normalizeInspectionTypeName(x.inspectionType || ''), ex = x.extraDetails || {};
+      const ont5 = ontOf(x).replace(/\s+/g, '').slice(-5), box = boxOf(x), third = thirdVal(x);
+      const j = a => a.filter(v => String(v || '').trim()).join(' ');
+      if (t === 'تركيبات الفايبر أو النحاس' || t === 'حوسبة' || t === 'حوسبة أعطال') return j([x.lookupNumber, box, third ? `(${third})` : '', ont5, shortType(t)]);
+      if (t === 'فحص طلبات الفصل') return j([x.lookupNumber, box, third ? `(${third})` : '', shortType(t)]);
+      if (isInternalExtensionFaultType(t)) return j([x.subscriberName, x.lookupNumber, shortType(t)]);
+      if (isIsamFilterType(t)) return j([ex.exchangeName || sampleTitle(x), ex.exchangeId || x.lookupNumber]);
+      if (t === 'حوادث الشبكة' || t === 'أوامر العمل') return j([x.lookupNumber, sampleTitle(x), shortType(t)]);
+      return '';
+    }
+    async function dxCopy(text) {
+      let ok = false;
+      try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); ok = true; } } catch (e) {}
+      if (!ok) { try { const ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0'; document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, text.length); ok = document.execCommand('copy'); ta.remove(); } catch (e) {} }
+      dxToast(ok ? `📋 انتسخ: ${text}` : '⚠️ ما زبط النسخ، انسخه يدوي', 2500);
+      return ok;
+    }
+    function copySample(id) { const x = findSampleById(id); if (!x) return; const t = copyTextOf(x); if (t) dxCopy(t); }
+    // عرض الملف: المعلومات المهمة أول، وزر «كل الأعمدة» للملف كامل
+    let XL_KEY = null; // null: الموظف بيشوف المهم بس، والإدارة الملف كامل
+    {
+      const _sbt66 = showBatchTable;
+      showBatchTable = function (batchId, hlId) {
+        const sess = loadSession(); if (!sess) return;
+        const m = ensureMonthState(loadState(), sess.monthKey), b = m.batches.find(x => x.id === batchId);
+        let list = m.samples.filter(x => x.batchId === batchId);
+        if (sess.role !== 'admin') list = list.filter(x => x.inspectorName === sess.inspectorName);
+        const t = normalizeInspectionTypeName((list[0] && list[0].inspectionType) || (b && b.inspectionType) || '');
+        const keyOn = XL_KEY === null ? sess.role !== 'admin' : XL_KEY;
+        if (!keyOn || !list.length || hlId) { const r = _sbt66.apply(this, arguments); addKeyToggle(batchId, false); return r; }
+        XL_BATCH = batchId; XL_HL = '';
+        const tl = thirdLabel(t), hasOnt = ['تركيبات الفايبر أو النحاس', 'حوسبة', 'حوسبة أعطال'].includes(t), isam = isIsamFilterType(t), wo = t === 'حوادث الشبكة' || t === 'أوامر العمل', ext = isInternalExtensionFaultType(t);
+        const cols = [['رقم' + (isam ? ' الأيسام' : wo ? ' الأمر' : ' التركيبة'), x => x.lookupNumber]];
+        if (ext || isRepeatFaultType(t)) cols.push(['المشترك', x => x.subscriberName || '']);
+        if (isam) cols.push(['اسم الأيسام', x => (x.extraDetails || {}).exchangeName || sampleTitle(x)]);
+        if (wo) cols.push(['الاسم', x => sampleTitle(x)]);
+        if (hasOnt) cols.push(['ONT Serial', x => ontOf(x)]);
+        if (!isam && !wo) cols.push(['Box Name', x => boxOf(x)]);
+        if (tl) cols.push([tl, x => thirdVal(x)]);
+        const canCopy = !!copyTextOf(list[0]);
+        const th = c => `<th class="p-2 font-extrabold whitespace-nowrap border border-slate-300 bg-emerald-50 sticky top-0">${escapeHtml(c)}</th>`;
+        const td = v => `<td class="p-2 whitespace-nowrap border border-slate-200 font-bold">${v}</td>`;
+        const noGeo = [];
+        const rows = list.map((x, i) => {
+          const c = coordOf(x); if (!c && !['مشاريع مستلمة (PMO)', 'فحص تركيبات خطوط الكوربوريت'].includes(t)) noGeo.push(x);
+          const geo = c ? `<a href="${mapUrl(c)}" target="_blank" rel="noopener" class="inline-block px-2 py-1 rounded-lg bg-sky-700 text-white text-[11px] font-extrabold">📍 الموقع</a>` : '<span class="text-[10px] text-slate-400">ما في</span>';
+          const cp = canCopy ? `<button type="button" onclick="copySample('${escapeAttr(x.id)}')" class="px-2 py-1 rounded-lg bg-slate-800 text-white text-[11px] font-extrabold">📋 نسخ</button>` : '';
+          return `<tr id="xlr_${escapeAttr(x.id)}" class="${i % 2 ? 'bg-slate-50' : 'bg-white'}">${td(String(i + 1))}${td(cp + ' ' + geo)}${cols.map(cc => td(escapeHtml(xlFmt(cc[1](x))))).join('')}${td(statusBadge(x, 'text-[10px]'))}${td(`<button type="button" onclick="xlOpenSample('${escapeAttr(x.id)}')" class="px-2 py-1 rounded-lg bg-blue-900 text-white text-[11px] font-extrabold">${x.status === 'completed' ? 'عرض' : 'فحص'}</button>`)}</tr>`;
+        }).join('');
+        let v = document.getElementById('xlView');
+        if (!v) { v = document.createElement('div'); v.id = 'xlView'; v.className = 'fixed inset-0 z-40 bg-white flex flex-col'; document.body.appendChild(v); }
+        const dn = list.filter(x => x.status === 'completed').length;
+        const geoNote = noGeo.length ? `<div class="shrink-0 px-3 py-1.5 bg-amber-50 border-b border-amber-200 text-[11px] font-bold text-amber-900">⚠️ ${noGeo.length} من ${list.length} عينة ما إلها إحداثيات بالملف${window.DX_GEO ? ' ولا بملف الإحداثيات' : ''}.</div>` : '';
+        v.innerHTML = `<div class="shrink-0 bg-emerald-800 text-white px-3 py-2 flex items-center justify-between gap-2"><div class="min-w-0"><div class="text-xs sm:text-sm font-extrabold truncate">📊 ${escapeHtml(b ? b.fileName : '')}</div><div class="text-[11px] font-semibold text-emerald-100">${escapeHtml(t)} • ${list.length} عينة • منفّذ ${dn}</div></div><div class="flex items-center gap-1.5 shrink-0"><button type="button" onclick="xlKeyExcel('${escapeAttr(batchId)}')" class="px-2.5 py-1.5 rounded-lg bg-white/15 text-xs font-extrabold">⬇️ إكسل</button>${b && b.fileId ? `<button type="button" onclick="openOriginalExcel('${escapeAttr(b.id)}','')" class="px-2.5 py-1.5 rounded-lg bg-white/15 text-xs font-extrabold">📄 الملف الأصلي</button>` : ''}<button type="button" onclick="XL_KEY=false;showBatchTable('${escapeAttr(batchId)}')" class="px-2.5 py-1.5 rounded-lg bg-white/15 text-xs font-extrabold">كل الأعمدة</button><button type="button" onclick="closeBatchTable()" class="px-2.5 py-1.5 rounded-lg bg-white text-emerald-900 text-xs font-extrabold">✕</button></div></div>
+          ${geoNote}<div class="shrink-0 px-3 py-2 border-b border-slate-200"><input id="xlSearch" type="search" inputmode="numeric" oninput="xlFilter(this.value)" placeholder="🔎 ابحث برقم أو صندوق..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold" /></div>
+          <div class="flex-1 overflow-auto"><table class="text-right border-collapse text-[11px] sm:text-xs"><thead><tr>${th('م')}${th('نسخ / موقع')}${cols.map(c => th(c[0])).join('')}${th('الحالة')}${th('')}</tr></thead><tbody>${rows}</tbody></table></div>`;
+        v.classList.remove('hidden');
+      };
+      function addKeyToggle(batchId, on) {
+        const v = document.getElementById('xlView'); if (!v || v.querySelector('#xlKeyBtn')) return;
+        const close = v.querySelector('button[onclick="closeBatchTable()"]'); if (!close) return;
+        close.insertAdjacentHTML('beforebegin', `<button id="xlKeyBtn" type="button" onclick="XL_KEY=true;showBatchTable('${escapeAttr(batchId)}')" class="px-2.5 py-1.5 rounded-lg bg-white/15 text-white text-xs font-extrabold">⭐ المهم بس</button> `);
+      }
+      const _cbt66 = closeBatchTable; closeBatchTable = function () { XL_KEY = null; return _cbt66.apply(this, arguments); };
+    }
+    // إكسل للموظف بنفس الأعمدة، والإحداثيات رابط بيفتح الخريطة
+    async function xlKeyExcel(batchId) {
+      const sess = loadSession(); if (!sess) return;
+      const m = ensureMonthState(loadState(), sess.monthKey), b = m.batches.find(x => x.id === batchId);
+      let list = m.samples.filter(x => x.batchId === batchId); if (sess.role !== 'admin') list = list.filter(x => x.inspectorName === sess.inspectorName);
+      if (!list.length || !window.ExcelJS) return;
+      const t = normalizeInspectionTypeName(list[0].inspectionType || ''), tl = thirdLabel(t), hasOnt = ['تركيبات الفايبر أو النحاس', 'حوسبة', 'حوسبة أعطال'].includes(t);
+      const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet(shortType(t).slice(0, 30) || 'عينات', { views: [{ rightToLeft: true, state: 'frozen', ySplit: 1 }] });
+      const head = ['رقم', 'المشترك', ...(hasOnt ? ['ONT Serial'] : []), 'Box Name', ...(tl ? [tl] : []), 'الإحداثيات', 'نص النسخ', 'الحالة'];
+      ws.addRow(head); ws.getRow(1).font = { bold: true }; ws.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD1FAE5' } };
+      list.forEach(x => {
+        const c = coordOf(x);
+        const row = ws.addRow([String(x.lookupNumber || ''), x.subscriberName || '', ...(hasOnt ? [ontOf(x)] : []), boxOf(x), ...(tl ? [thirdVal(x)] : []), c ? `${c.lat},${c.lng}` : 'ما في', copyTextOf(x), x.status === 'completed' ? 'منفّذ' : 'متبقي']);
+        if (c) { const cell = row.getCell(head.indexOf('الإحداثيات') + 1); cell.value = { text: `📍 ${c.lat},${c.lng}`, hyperlink: mapUrl(c) }; cell.font = { color: { argb: 'FF1D4ED8' }, underline: true }; }
+      });
+      ws.columns.forEach((col, i) => { col.width = [16, 22, 16, 16, 10, 24, 40, 10][i] || 14; });
+      const buf = await wb.xlsx.writeBuffer();
+      const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), u = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = u; a.download = `${shortType(t)} - ${sess.inspectorName} - ${sess.monthKey}.xlsx`; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(u), 4000);
+    }
+    // زر نسخ وزر موقع على كرت العينة كمان
+    {
+      const _rsc66 = renderSampleCardHtml;
+      renderSampleCardHtml = function (s) {
+        let h = _rsc66.apply(this, arguments);
+        try {
+          const t = normalizeInspectionTypeName(s.inspectionType || ''), txt = copyTextOf(s), c = coordOf(s);
+          const geoOk = !['مشاريع مستلمة (PMO)', 'فحص تركيبات خطوط الكوربوريت'].includes(t);
+          const btns = (txt ? `<button type="button" onclick="copySample('${escapeAttr(s.id)}')" title="${escapeAttr(txt)}" class="px-2 py-1.5 rounded-xl bg-slate-800 text-white text-xs font-extrabold">📋</button>` : '') + (geoOk && c ? `<a href="${mapUrl(c)}" target="_blank" rel="noopener" class="px-2 py-1.5 rounded-xl bg-sky-700 text-white text-xs font-extrabold">📍</a>` : '');
+          if (btns) h = h.replace('<button type="button" onclick="openSampleInspectionForm(', btns + '\n            <button type="button" onclick="openSampleInspectionForm(');
+        } catch (e) {}
+        return h;
+      };
+    }
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
       window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW', e)));
     }
