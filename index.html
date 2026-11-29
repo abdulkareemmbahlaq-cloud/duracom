@@ -7016,7 +7016,7 @@
     // أعمدة المكان بالإكسل (للتدقيق بالقرية)
     const LOC_COL_RE = /district|locality|quarter|city|region|address|area|محافظ|منطقه|مدينه|قريه|بلده|عنوان|حي|موقع|التجمع/;
     function locText(x) {
-      const rr = x.rawRow || {}; const ks = Object.keys(rr).filter(k => LOC_COL_RE.test(nzAr(k)) && !/technical|contractor|department|الدائره|الفني/.test(nzAr(k)));
+      const rr = x.rawRow || {}; const ks = Object.keys(rr).filter(k => LOC_COL_RE.test(nzAr(k)) && !/technical|contractor|department|title|الدائره|الفني|اسم/.test(nzAr(k)));
       return ks.map(k => String(rr[k] ?? '')).filter(Boolean).join(' | ');
     }
     // التدقيق الثاني: القرية المكتوبة بالعينة تبعت محافظة ثانية غير محافظة العينة؟
@@ -7024,8 +7024,9 @@
     const _strictRe = {};
     function strictTownRe(t) {
       if (_strictRe[t]) return _strictRe[t];
-      const n = nzAr(t).replace(/^ال/, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s*');
-      return (_strictRe[t] = new RegExp(`(?:^|[^\\u0621-\\u064a])(?:ال)?${n}(?![\\u0621-\\u064a])`, 'g'));
+      // اسم فيه «ال» لازم ينكتب بـ«ال» (عشان اسم شخص زي «خليل» ما ينحسب «الخليل»)
+      const hasAl = /^ال/.test(nzAr(t)), n = nzAr(t).replace(/^ال/, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s*');
+      return (_strictRe[t] = new RegExp(`(?:^|[^\\u0621-\\u064a])${hasAl ? 'ال' : '(?:ال)?'}${n}(?![\\u0621-\\u064a])`, 'g'));
     }
     function townGovMismatch(x) {
       const g = x.province; if (!g || !GOV_TOWNS[g]) return null;
