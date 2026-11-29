@@ -289,16 +289,16 @@
             🗑️ مسح كل الملفات للشهر الحالي
           </button>
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <div>
             <label for="uploadInspectionType" class="block text-[11px] font-bold text-slate-700 mb-1">نوع الفحص</label>
             <select id="uploadInspectionType" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-bold"></select>
           </div>
-          <div>
+          <div id="upEmpBox" style="display:none">
             <label for="uploadInspectorName" class="block text-[11px] font-bold text-slate-700 mb-1">اسم الموظف</label>
             <select id="uploadInspectorName" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-bold"></select>
           </div>
-          <div>
+          <div id="upProvBox" style="display:none">
             <label for="uploadProvince" class="block text-[11px] font-bold text-slate-700 mb-1">المنطقة / المحافظة</label>
             <select id="uploadProvince" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-bold"></select>
           </div>
@@ -396,7 +396,7 @@
       </section>
       <!-- تبويب: تركيبات (للموظف الميداني) -->
       <section id="tab-field" class="hidden space-y-4">
-        <div id="fieldSearchCard" class="glass-card p-2.5 sm:p-5 space-y-2 sm:space-y-3">
+        <div id="fieldSearchCard" class="dx-fs-collapsed glass-card p-2.5 sm:p-5 space-y-2 sm:space-y-3">
           <div class="dx-fs-head flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 class="text-xs sm:text-base font-extrabold text-blue-950">⚡ تركيبات<span class="hidden sm:inline"> — البحث السريع للموظف الحالي</span></h3>
@@ -419,6 +419,7 @@
             </select>
             <div class="col-span-2 sm:col-span-1 flex items-center gap-1.5">
               <input id="fieldSearchInput" type="search" inputmode="numeric" enterkeyhint="search" autocomplete="off" oninput="renderFieldTabSamples()" placeholder="🔎 آخر 3 أو 4 أرقام من رقم العينة" class="flex-1 min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-bold" />
+              <button type="button" id="fieldFiltBtn" onclick="fieldFiltToggle()" class="shrink-0 px-2 py-2 rounded-xl border border-slate-300 bg-white text-[11px] font-extrabold text-slate-700">⚙️ فلترة</button>
               <button type="button" id="fieldKbToggle" onmousedown="event.preventDefault()" onclick="fieldKbToggle()" title="تبديل الكيبورد أرقام/حروف" class="shrink-0 px-2 py-2 rounded-xl border border-slate-300 bg-white text-[11px] font-extrabold text-slate-600">أ/1</button>
               <button type="button" id="fieldSearchDone" onclick="fieldSearchDone()" class="dx-fs-done shrink-0 px-2.5 py-2 rounded-xl bg-blue-900 text-white text-[11px] font-extrabold">تم</button>
             </div>
@@ -4618,7 +4619,7 @@
       XL_FILES = files.map(file => { const det = detectExpectedTypeFromFileName(file.name); return { file, det, type: det || chosen }; });
       const nBad = () => XL_FILES.filter((f, i) => f.det && f.det !== (document.getElementById('xlUpT' + i)?.value || f.type)).length;
       document.getElementById('customModalTitle').textContent = `📥 رفع ${files.length} ${files.length > 1 ? 'ملفات' : 'ملف'} — تأكد من نوع كل ملف`;
-      document.getElementById('customModalBody').innerHTML = `<div class="space-y-2">${XL_FILES.map((_, i) => xlUpRow(i)).join('')}</div><p class="text-[11px] font-bold text-slate-500">الموظف: ${escapeHtml(document.getElementById('uploadInspectorName').value)} • المنطقة: ${escapeHtml(document.getElementById('uploadProvince').value)}</p>`;
+      document.getElementById('customModalBody').innerHTML = `<div class="space-y-2">${XL_FILES.map((_, i) => xlUpRow(i)).join('')}</div><p class="text-[11px] font-bold text-slate-500">👥 العينات بتتوزع على الموظفين لحالها حسب محافظة وقرية كل عينة (من مناطق الموظفين بالإعدادات).</p>`;
       document.getElementById('customModalActions').innerHTML = `<button type="button" onclick="closeCustomModal()" class="px-3 py-2 rounded-xl bg-slate-100 text-xs font-extrabold">إلغاء</button><button type="button" onclick="xlUploadAll()" class="px-4 py-2 rounded-xl bg-blue-900 text-white text-xs font-extrabold">⬆️ رفع الكل</button>`;
       document.getElementById('customModalBackdrop').classList.remove('hidden');
     }
@@ -6442,7 +6443,7 @@
     // (كروم بتخطى خانات التاريخ اللي انحطت بدون لمسة، عشان هيك منحطها بس بعد لمسة)
     {
       window.DX_NAV = true;
-      const LAYERS = ['dxCam', 'dxDict', 'txOv', 'edAsk', 'photoViewer', 'photoEditor', 'videoEditor', 'xpGal', 'customModalBackdrop', 'xlView', 'adminSyncModal', 'excelExportPanel'];
+      const LAYERS = ['dxCam', 'dxDict', 'txOv', 'edAsk', 'photoViewer', 'photoEditor', 'videoEditor', 'xpGal', 'customModalBackdrop', 'xlView', 'adminSyncModal', 'excelExportPanel', 'dxDet'];
       const depth = () => {
         if (!isOpen('appShell')) return LAYERS.filter(isOpen).length;
         let d = LAYERS.filter(isOpen).length;
@@ -6789,7 +6790,12 @@
         if (b.startsWith(a)) return b; if (a.endsWith(b)) return a;
         return a + ' ' + b;
       }
-      const show = () => { const lv = document.getElementById('dictLive'); if (lv && DICT.stage === 'listen') lv.textContent = joinText(joinText(DICT.base, DICT.sess), DICT.interim) || ''; };
+      const show = () => {
+        const lv = document.getElementById('dictLive'); if (!lv || DICT.stage !== 'listen') return;
+        // اللي ثبت بيبين غامق، واللي لسا بينسمع بيبين باهت لحد ما يثبت
+        const solid = joinText(DICT.base, DICT.sess), it = norm(DICT.interim), tail = it && solid && it.startsWith(solid) ? norm(it.slice(solid.length)) : it;
+        lv.innerHTML = (solid ? `<span class="text-slate-900">${escapeHtml(solid)}</span>` : '') + (tail ? `${solid ? ' ' : ''}<span class="text-slate-400">${escapeHtml(tail)}</span>` : '');
+      };
       const flush = () => { DICT.base = joinText(DICT.base, joinText(DICT.sess, DICT.interim)); DICT.sess = ''; DICT.interim = ''; DICT.fin = DICT.base; };
       dictStart = function () {
         const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -7003,6 +7009,253 @@
       handleBack = function () { if (!isOpen('customModalBackdrop') && isOpen('excelExportPanel')) { closeExcelExportModal(); return true; } return _hb63.apply(this, arguments); };
       const _sw63 = switchTab;
       switchTab = function () { if (isOpen('excelExportPanel')) closeExcelExportModal(); return _sw63.apply(this, arguments); };
+    }
+    // ===== v27: التوزيع التلقائي، التدقيق الثاني بعد الرفع، صفحة التفاصيل، شمال/وسط/جنوب =====
+    const REGION_NAMES = { 'شمال': 'الشمال', 'وسط': 'الوسط', 'جنوب': 'الجنوب' };
+    function regionOfGov(g) { return GOV_REGION[g] || ''; }
+    // أعمدة المكان بالإكسل (للتدقيق بالقرية)
+    const LOC_COL_RE = /district|locality|quarter|city|region|address|area|محافظ|منطقه|مدينه|قريه|بلده|عنوان|حي|موقع|التجمع/;
+    function locText(x) {
+      const rr = x.rawRow || {}; const ks = Object.keys(rr).filter(k => LOC_COL_RE.test(nzAr(k)) && !/technical|contractor|department|الدائره|الفني/.test(nzAr(k)));
+      return ks.map(k => String(rr[k] ?? '')).filter(Boolean).join(' | ');
+    }
+    // التدقيق الثاني: القرية المكتوبة بالعينة تبعت محافظة ثانية غير محافظة العينة؟
+    // مطابقة دقيقة للاسم كامل (بدون تقصير)، عشان «بيت جالا» ما تنحسب «بيتا»
+    const _strictRe = {};
+    function strictTownRe(t) {
+      if (_strictRe[t]) return _strictRe[t];
+      const n = nzAr(t).replace(/^ال/, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s*');
+      return (_strictRe[t] = new RegExp(`(?:^|[^\\u0621-\\u064a])(?:ال)?${n}(?![\\u0621-\\u064a])`, 'g'));
+    }
+    function townGovMismatch(x) {
+      const g = x.province; if (!g || !GOV_TOWNS[g]) return null;
+      let txt = nzAr(locText(x)); if (!txt) return null;
+      // أول إشي منشيل أسماء قرى نفس المحافظة (الأطول أول)، وبعدين بندوّر على قرى من محافظة ثانية
+      [...GOV_TOWNS[g]].sort((a, b) => b.length - a.length).forEach(t => { txt = txt.replace(strictTownRe(t), ' # '); });
+      const mineN = new Set(GOV_TOWNS[g].map(t => nzAr(t).replace(/^ال/, '')));
+      for (const [og, towns] of Object.entries(GOV_TOWNS)) {
+        if (og === g) continue;
+        for (const t of [...towns].sort((a, b) => b.length - a.length)) {
+          const n = nzAr(t).replace(/^ال/, ''); if (n.length < 3 || mineN.has(n)) continue;
+          const re = strictTownRe(t); re.lastIndex = 0; if (re.test(txt)) { re.lastIndex = 0; return { town: t, gov: og }; }
+        }
+      }
+      return null;
+    }
+    {
+      // 1) العينات اللي ما انعرفت محافظتها بتضل عند الإدارة (مش عند أول موظف بالقائمة)
+      const _sus64 = showUploadSummary;
+      showUploadSummary = function (list) {
+        const sess = loadSession();
+        const ids = new Set((list || []).map(x => x.id));
+        if (sess && sess.role === 'admin' && ids.size) {
+          try {
+            const st = loadState(), m = ensureMonthState(st, sess.monthKey); let ch = false;
+            m.samples.forEach(x => { if (!ids.has(x.id)) return; const b = m.batches.find(z => z.id === x.batchId) || {}; const r = detectSampleGov(x, b.fileName); if (!r || r.amb || !r.emp) { x.inspectorName = sess.inspectorName; x.noOwner = true; if (!(r && r.gov)) x.province = ''; ch = true; } });
+            if (ch) saveState(st);
+          } catch (e) { console.warn(e); }
+        }
+        const r = _sus64.apply(this, arguments);
+        try { if (sess && sess.role === 'admin' && ids.size) addUploadAudit([...ids]); } catch (e) { console.warn('audit', e); }
+        return r;
+      };
+    }
+    // ملخص الموظفين + التدقيق بالقرية + التأكيد الثاني بطريقة مختلفة
+    function addUploadAudit(idList) {
+      const sess = loadSession(), m = ensureMonthState(loadState(), sess.monthKey), ids = new Set(idList);
+      const xs = m.samples.filter(x => ids.has(x.id)); if (!xs.length) return;
+      const auth = loadAuthConfig(), chip = (t, c) => `<span class="px-1.5 py-0.5 rounded-md ${c} text-[10px] font-extrabold">${escapeHtml(t)}</span>`;
+      // أ) لكل موظف: كم عينة، من أي نوع، وأي محافظات
+      const byE = {}; xs.forEach(x => { (byE[x.inspectorName] = byE[x.inspectorName] || []).push(x); });
+      const order = [...auth.employees.filter(e => byE[e]), ...Object.keys(byE).filter(e => !auth.employees.includes(e))];
+      const empRows = order.map(e => {
+        const a = byE[e], gs = [...new Set(a.map(x => x.province).filter(Boolean))], ts = {};
+        a.forEach(x => { ts[x.inspectionType] = (ts[x.inspectionType] || 0) + 1; });
+        const isAdm = !auth.employees.includes(e);
+        return `<tr class="border-t border-slate-200 ${isAdm ? 'bg-amber-50' : ''}"><td class="p-1.5 font-extrabold whitespace-nowrap">${isAdm ? '🏢 عند الإدارة (بدون موظف)' : '👤 ' + escapeHtml(e)}</td><td class="p-1.5 text-center font-extrabold text-blue-900">${a.length}</td><td class="p-1.5">${gs.map(g => chip(g, 'bg-sky-50 text-sky-900')).join(' ')} ${regionsOf(gs).map(r => chip(REGION_NAMES[r] || r, 'bg-emerald-100 text-emerald-900')).join(' ')}</td><td class="p-1.5 text-[10px] text-slate-600">${Object.entries(ts).map(([t, n]) => `${escapeHtml(t)}: <b>${n}</b>`).join(' • ')}</td></tr>`;
+      }).join('');
+      // ب) التدقيق الثاني بالقرية
+      const mis = xs.map(x => ({ x, w: townGovMismatch(x) })).filter(z => z.w);
+      const misHtml = mis.length
+        ? `<div class="rounded-xl border border-red-300 bg-red-50 px-2.5 py-1.5 space-y-1"><div class="font-extrabold text-red-800">⚠️ تدقيق القرى: ${mis.length} عينة القرية فيها مش من نفس المحافظة</div>${mis.slice(0, 30).map(z => `<div class="flex items-center justify-between gap-2"><span>#${escapeHtml(z.x.lookupNumber)} عند <b>${escapeHtml(z.x.inspectorName)}</b>: المحافظة <b>${escapeHtml(z.x.province)}</b> والقرية <b>${escapeHtml(z.w.town)}</b> (تبعت ${escapeHtml(z.w.gov)})</span><button type="button" onclick="closeCustomModal();openSwapSample();setTimeout(()=>{const i=document.getElementById('dxSwapNum');if(i){i.value='${escapeAttr(z.x.lookupNumber)}';swapFind();}},80)" class="shrink-0 px-2 py-0.5 rounded-lg bg-white border border-red-300 text-red-800 text-[10px] font-extrabold">🔁 نقل</button></div>`).join('')}${mis.length > 30 ? `<div>و${mis.length - 30} غيرهم…</div>` : ''}</div>`
+        : `<div class="rounded-xl border border-emerald-300 bg-emerald-50 px-2.5 py-1.5 font-extrabold text-emerald-900">✅ تدقيق القرى: كل قرية مكتوبة بالعينات من نفس محافظتها</div>`;
+      // ج) التأكيد الثاني بطريقة مختلفة: منفحص من عند كل موظف (كأنه هو فاتح التطبيق)، ومن المحافظة للموظف، ومن نوع الملف
+      const probs = [];
+      const fake = e => ({ role: 'employee', inspectorName: e, monthKey: sess.monthKey });
+      let seen = 0;
+      auth.employees.forEach(e => {
+        const vis = getScopedSamplesForCurrentUser(fake(e), m).filter(x => ids.has(x.id)), want = (byE[e] || []).length;
+        seen += vis.length;
+        if (vis.length !== want) probs.push(`${e}: لازم يشوف ${want} وبيشوف ${vis.length}`);
+        vis.forEach(x => {
+          const okArea = areasOf(e).includes(x.province) || townsOf(e).some(r => (!r.g || r.g === x.province) && townRe(r.t).test(nzAr(Object.values(x.rawRow || {}).join(' | ') + ' | ' + ((x.src && x.src.sheet) || ''))));
+          if (!okArea && !(x.moves && x.moves.length)) probs.push(`#${x.lookupNumber} عند ${e} بس محافظتها «${x.province || '؟'}» مش من مناطقه`);
+        });
+      });
+      const held = xs.filter(x => !auth.employees.includes(x.inspectorName)).length;
+      if (seen + held !== xs.length) probs.push(`المجموع: انقرأ ${xs.length} وعند الموظفين ${seen} وعند الإدارة ${held}`);
+      xs.forEach(x => {
+        const b = m.batches.find(z => z.id === x.batchId) || {}, det = detectExpectedTypeFromFileName(b.fileName || '');
+        if (det && normalizeInspectionTypeName(det) !== normalizeInspectionTypeName(x.inspectionType) && !['حوادث الشبكة', 'أوامر العمل'].includes(x.inspectionType)) probs.push(`#${x.lookupNumber}: نوعها «${x.inspectionType}» بس اسم الملف بيقول «${det}»`);
+        if (!x.province) probs.push(`#${x.lookupNumber}: بدون محافظة`);
+      });
+      const uniqP = [...new Set(probs)];
+      const chk = uniqP.length
+        ? `<div class="rounded-xl border border-red-300 bg-red-50 px-2.5 py-1.5 space-y-0.5"><div class="font-extrabold text-red-800">⚠️ التأكيد الثاني لقى ${uniqP.length} ملاحظة</div>${uniqP.slice(0, 20).map(t => `<div>• ${escapeHtml(t)}</div>`).join('')}</div>`
+        : `<div class="rounded-xl border border-emerald-300 bg-emerald-50 px-2.5 py-1.5 font-extrabold text-emerald-900">✅ التأكيد الثاني: فحصت من عند كل موظف كأنه فاتح التطبيق: كل واحد بيشوف عيناته بالضبط (${seen} عينة)${held ? `، و${held} عند الإدارة` : ''}، كل عينة من محافظاته، ونوع كل عينة نفس نوع ملفها.</div>`;
+      const box = `<div id="dxUpAudit" class="space-y-1.5 text-[11px] font-bold text-slate-800"><div class="rounded-xl border border-blue-200 bg-white overflow-x-auto"><div class="px-2.5 pt-1.5 font-extrabold text-blue-950">👥 العينات على الموظفين (${xs.length} عينة)</div><table class="w-full text-[11px]"><thead><tr class="text-slate-500"><th class="p-1.5 text-right">الموظف</th><th class="p-1.5">العدد</th><th class="p-1.5 text-right">المحافظة</th><th class="p-1.5 text-right">الأنواع</th></tr></thead><tbody>${empRows}</tbody></table></div>${misHtml}${chk}</div>`;
+      const bd = document.getElementById('customModalBody'); if (!bd || document.getElementById('customModalBackdrop').classList.contains('hidden')) return;
+      document.getElementById('dxUpAudit')?.remove();
+      const first = bd.firstElementChild; if (first) first.insertAdjacentHTML('afterbegin', box); else bd.insertAdjacentHTML('afterbegin', box);
+      window.__dxAudit = { total: xs.length, byEmp: Object.fromEntries(Object.entries(byE).map(([e, a]) => [e, a.length])), mismatches: mis.map(z => z.x.lookupNumber), problems: uniqP };
+    }
+    // 2) تغيير مناطق موظف من الإعدادات: العينات المتبقية بتنتقل لصاحب المنطقة الجديد
+    {
+      const _se64 = saveEmpAreasEditor;
+      saveEmpAreasEditor = function () {
+        const r = _se64.apply(this, arguments);
+        try { setTimeout(planRedistribute, 150); } catch (e) {}
+        return r;
+      };
+    }
+    let REDIST = null;
+    function planRedistribute(silentIfNone) {
+      const sess = loadSession(); if (!sess || sess.role !== 'admin') return;
+      const m = ensureMonthState(loadState(), sess.monthKey), done = new Set(m.inspections.map(i => i.sampleId));
+      const plan = [];
+      m.samples.forEach(x => {
+        if (x.status !== 'pending' || done.has(x.id) || x.draft || x.manual || x.assigned || (x.moves || []).some(mv => mv.why !== 'تغيير المناطق')) return;
+        const b = m.batches.find(z => z.id === x.batchId) || {}, r = detectSampleGov(x, b.fileName);
+        if (!r || r.amb || !r.emp || nzAr(r.emp) === nzAr(x.inspectorName)) return;
+        plan.push({ id: x.id, num: x.lookupNumber, from: x.inspectorName, to: r.emp, gov: r.gov });
+      });
+      REDIST = plan;
+      if (!plan.length) return;
+      const g = {}; plan.forEach(p => { const k = p.from + '→' + p.to; (g[k] = g[k] || []).push(p); });
+      document.getElementById('adminSyncModal')?.classList.add('hidden');
+      document.getElementById('customModalTitle').textContent = '🔄 تغيرت المناطق';
+      const bd = document.getElementById('customModalBody');
+      bd.innerHTML = `<div class="space-y-2 text-xs font-bold text-slate-800"><p>في <b>${plan.length}</b> عينة متبقية (ما انفحصت) صارت حسب المناطق الجديدة تبعت موظف ثاني:</p>${Object.entries(g).map(([k, a]) => { const [f, t] = k.split('→'); const gs = [...new Set(a.map(p => p.gov))]; return `<div class="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5">من <b>${escapeHtml(f)}</b> ← لـ <b>${escapeHtml(t)}</b> • <b>${a.length}</b> عينة (${gs.map(escapeHtml).join('، ')})</div>`; }).join('')}<p class="text-[11px] text-slate-500">العينات المنفّذة وإلي بلشوا فيها والمنقولة بإيدك ما بتتحرك.</p></div>`;
+      bd.style.maxHeight = '60vh'; bd.style.overflowY = 'auto';
+      document.getElementById('customModalActions').innerHTML = `<button type="button" onclick="closeCustomModal();openAdminSyncModal()" class="px-3 py-2 rounded-xl bg-slate-200 text-slate-800 text-xs font-extrabold">خليهم زي ما هم</button><button type="button" onclick="applyRedistribute()" class="px-4 py-2 rounded-xl bg-blue-900 text-white text-xs font-extrabold">🔄 انقلهم</button>`;
+      document.getElementById('customModalBackdrop').classList.remove('hidden');
+    }
+    function applyRedistribute() {
+      const sess = loadSession(); if (!sess || sess.role !== 'admin' || !REDIST) return;
+      const st = loadState(), m = ensureMonthState(st, sess.monthKey), at = dxNowLocal(); let n = 0;
+      REDIST.forEach(p => { const x = m.samples.find(z => z.id === p.id); if (!x || x.status !== 'pending' || x.inspectorName !== p.from) return; x.moves = [...(x.moves || []), { from: p.from, to: p.to, at, why: 'تغيير المناطق' }]; x.inspectorName = p.to; if (p.gov) x.province = p.gov; n++; });
+      REDIST = null; saveState(st); closeCustomModal(); refreshAllViews(); openAdminSyncModal();
+      dxToast(`✅ انتقلت ${n} عينة حسب المناطق الجديدة`, 3000);
+    }
+    // 3) التركيبات: الفلترين مخبيين ورا زر «فلترة»، ومربع البحث ظاهر دايماً
+    {
+      const st = document.createElement('style');
+      st.textContent = `#fieldSearchCard.dx-fs-collapsed .dx-fs-sel{display:none} #fieldFiltBtn.on{background:#1e3a8a;color:#fff;border-color:#1e3a8a}`;
+      document.head.appendChild(st);
+      const mark = () => { const b = document.getElementById('fieldFiltBtn'), a = document.getElementById('fieldSubTypeFilter'), s = document.getElementById('fieldStatusFilter'); if (!b) return; const act = (a && a.value !== 'all') || (s && s.value !== 'all'); b.textContent = act ? '⚙️ فلترة •' : '⚙️ فلترة'; b.classList.toggle('on', !document.getElementById('fieldSearchCard').classList.contains('dx-fs-collapsed')); };
+      window.fieldFiltToggle = function () { const c = document.getElementById('fieldSearchCard'); if (c) c.classList.toggle('dx-fs-collapsed'); mark(); };
+      const _rf64 = renderFieldTabSamples;
+      renderFieldTabSamples = function () { const r = _rf64.apply(this, arguments); try { mark(); } catch (e) {} return r; };
+    }
+    // 4) الأعطال المكررة: رقم المراجعة بـ0 وزر اتصال قبل «بدء الفحص» بكل مكان بتطلع فيه العينة
+    function repeatPhone(s) {
+      const rr = s.rawRow || {}, k = findColumnKeyByNames(Object.keys(rr), ['رقم المراجعة', 'رقم الجوال', 'جوال', 'رقم الهاتف', 'هاتف', 'موبايل', 'mobile', 'phone', 'contact number', 'رقم التواصل']);
+      let ph = fixPhone(s.contactPhone || '');
+      if (!/^0\d{8,9}$/.test(ph.split(' / ')[0]) && k) { const f = fixPhone(rr[k]); if (f) ph = f; }
+      return ph.split(' / ')[0];
+    }
+    {
+      const _rsc64 = renderSampleCardHtml;
+      renderSampleCardHtml = function (s, rep) {
+        let h = _rsc64.apply(this, arguments);
+        if (!isRepeatFaultType(normalizeInspectionTypeName(s.inspectionType || ''))) return h;
+        const tel = repeatPhone(s);
+        h = h.replace(/<a href="tel:[^"]*"[^>]*>[\s\S]*?<\/a>/g, '');
+        if (!tel) return h;
+        return h.replace('<button type="button" onclick="openSampleInspectionForm(', `<a href="tel:${escapeAttr(tel)}" class="px-2.5 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-extrabold" title="اتصل بالمشترك قبل الفحص">📞 ${escapeHtml(tel)}</a>\n            <button type="button" onclick="openSampleInspectionForm(`);
+      };
+    }
+    // 5) الرئيسية: «تفاصيل» لكل نوع فحص بيفتح صفحة لحالها فيها فلترة
+    const DET = { type: 'all', emp: 'all', reg: 'all', gov: 'all', st: 'all', q: '' };
+    function openDetails(type) {
+      const sess = loadSession(); if (!sess) return;
+      Object.assign(DET, { type: type || 'all', emp: 'all', reg: 'all', gov: 'all', st: 'all', q: '' });
+      let el = document.getElementById('dxDet');
+      if (!el) { el = document.createElement('div'); el.id = 'dxDet'; el.className = 'hidden fixed inset-0 z-[45] overflow-y-auto bg-slate-50'; document.body.appendChild(el); }
+      el.innerHTML = `<div class="sticky top-0 z-10 bg-blue-950 text-white px-3 py-2.5 shadow-md space-y-2"><div class="flex items-center justify-between gap-2"><div class="min-w-0"><div class="text-sm font-extrabold truncate">📋 تفاصيل العينات</div><div id="detSub" class="text-[11px] text-blue-200 font-bold truncate"></div></div><button type="button" onclick="closeDetails()" class="shrink-0 px-3 py-1.5 rounded-xl bg-white text-blue-950 text-xs font-extrabold">→ رجوع</button></div>
+        <div class="grid grid-cols-2 ${sess.role === 'admin' ? 'sm:grid-cols-5' : 'sm:grid-cols-4'} gap-1.5 text-slate-900">
+          <select id="detType" onchange="DET.type=this.value;renderDetails()" class="rounded-lg px-2 py-1.5 text-[11px] font-bold"></select>
+          ${sess.role === 'admin' ? '<select id="detEmp" onchange="DET.emp=this.value;renderDetails()" class="rounded-lg px-2 py-1.5 text-[11px] font-bold"></select>' : ''}
+          <select id="detReg" onchange="DET.reg=this.value;DET.gov=\'all\';renderDetails()" class="rounded-lg px-2 py-1.5 text-[11px] font-bold"><option value="all">كل المناطق</option><option value="شمال">الشمال</option><option value="وسط">الوسط</option><option value="جنوب">الجنوب</option></select>
+          <select id="detGov" onchange="DET.gov=this.value;renderDetails()" class="rounded-lg px-2 py-1.5 text-[11px] font-bold"></select>
+          <input id="detQ" type="search" inputmode="numeric" oninput="DET.q=this.value;renderDetails()" placeholder="🔎 رقم العينة" class="col-span-2 sm:col-span-1 rounded-lg px-2 py-1.5 text-[11px] font-bold" />
+        </div>
+        <div id="detSt" class="flex gap-1.5 overflow-x-auto"></div></div>
+        <div class="max-w-5xl mx-auto p-3 space-y-3"><div id="detStats"></div><div id="detList" class="grid grid-cols-1 md:grid-cols-2 gap-2.5"></div></div>`;
+      const ts = document.getElementById('detType');
+      ts.innerHTML = `<option value="all">كل أنواع الفحص</option>` + INSPECTION_TYPES.map(t => `<option value="${escapeAttr(t)}">${escapeHtml(t)}</option>`).join('');
+      ts.value = DET.type;
+      if (sess.role === 'admin') document.getElementById('detEmp').innerHTML = `<option value="all">كل الموظفين</option>` + loadAuthConfig().employees.map(e => `<option value="${escapeAttr(e)}">${escapeHtml(e)}</option>`).join('') + `<option value="__adm">عند الإدارة</option>`;
+      el.classList.remove('hidden'); document.body.style.overflow = 'hidden'; el.scrollTop = 0;
+      renderDetails();
+    }
+    function closeDetails() { const el = document.getElementById('dxDet'); if (el) el.classList.add('hidden'); document.body.style.overflow = ''; }
+    function renderDetails() {
+      const sess = loadSession(), el = document.getElementById('dxDet'); if (!sess || !el || el.classList.contains('hidden')) return;
+      const m = ensureMonthState(loadState(), sess.monthKey), emps = loadAuthConfig().employees;
+      let base = getScopedSamplesForCurrentUser(sess, m);
+      if (DET.type !== 'all') { const n = normalizeInspectionTypeName(DET.type); base = base.filter(x => normalizeInspectionTypeName(x.inspectionType) === n); }
+      if (sess.role === 'admin' && DET.emp !== 'all') base = base.filter(x => DET.emp === '__adm' ? !emps.includes(x.inspectorName) : x.inspectorName === DET.emp);
+      if (DET.reg !== 'all') base = base.filter(x => regionOfGov(x.province) === DET.reg);
+      const govs = [...new Set(base.map(x => x.province).filter(Boolean))].sort();
+      const gs = document.getElementById('detGov'); gs.innerHTML = `<option value="all">كل المحافظات</option>` + govs.map(g => `<option value="${escapeAttr(g)}">${escapeHtml(g)}</option>`).join(''); if (DET.gov !== 'all' && !govs.includes(DET.gov)) DET.gov = 'all'; gs.value = DET.gov;
+      document.getElementById('detReg').value = DET.reg;
+      if (DET.gov !== 'all') base = base.filter(x => x.province === DET.gov);
+      const q = String(DET.q || '').trim(); if (q) base = base.filter(x => `${x.lookupNumber || ''} ${x.subscriberName || ''}`.includes(q));
+      const isDone = x => x.status === 'completed', isND = x => x.status === 'notdone', isRem = x => !isDone(x) && !isND(x);
+      const cnt = { all: base.length, rem: base.filter(isRem).length, done: base.filter(isDone).length, nd: base.filter(isND).length };
+      const stBtn = (k, label) => `<button type="button" onclick="DET.st='${k}';renderDetails()" class="shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-extrabold ${DET.st === k ? 'bg-white text-blue-950' : 'bg-blue-900 text-white'}">${label} (${cnt[k]})</button>`;
+      document.getElementById('detSt').innerHTML = stBtn('all', 'الكل') + stBtn('rem', 'المتبقي') + stBtn('done', 'المنفّذ') + (cnt.nd ? stBtn('nd', 'لم يتم') : '');
+      const list = base.filter(x => DET.st === 'all' ? true : DET.st === 'rem' ? isRem(x) : DET.st === 'done' ? isDone(x) : isND(x));
+      document.getElementById('detSub').textContent = `${DET.type === 'all' ? 'كل الفحوصات' : DET.type} • منفّذ ${cnt.done} من ${cnt.all - cnt.nd} • متبقي ${cnt.rem}`;
+      // ملخص حسب المنطقة (وحسب الموظف للإدارة)
+      const bar = (label, a) => { const d = a.filter(isDone).length, t = a.length - a.filter(isND).length, p = t ? Math.round(d / t * 100) : 0; return `<div class="rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-[11px] font-extrabold"><div class="flex justify-between gap-2"><span class="truncate">${label}</span><span class="text-emerald-700 shrink-0">${d}/${t}</span></div><div class="mt-1 h-1.5 rounded-full bg-slate-200"><div class="h-1.5 rounded-full bg-emerald-600" style="width:${p}%"></div></div></div>`; };
+      const regs = ['شمال', 'وسط', 'جنوب'].map(r => [r, base.filter(x => regionOfGov(x.province) === r)]).filter(([, a]) => a.length);
+      let stats = regs.length > 1 || DET.reg === 'all' ? `<div class="text-xs font-extrabold text-blue-950">حسب المنطقة</div><div class="grid grid-cols-2 sm:grid-cols-4 gap-2">${regs.map(([r, a]) => bar(REGION_NAMES[r], a)).join('')}</div>` : '';
+      if (sess.role === 'admin' && DET.emp === 'all') { const es = [...emps.filter(e => base.some(x => x.inspectorName === e))]; if (es.length) stats += `<div class="text-xs font-extrabold text-blue-950 pt-1">حسب الموظف</div><div class="grid grid-cols-2 sm:grid-cols-4 gap-2">${es.map(e => bar(escapeHtml(e), base.filter(x => x.inspectorName === e))).join('')}</div>`; }
+      document.getElementById('detStats').innerHTML = `<div class="space-y-2">${stats}</div>`;
+      const shown = list.slice(0, 200);
+      document.getElementById('detList').innerHTML = shown.length ? shown.map(x => renderSampleCardHtml(x, isRepeatFaultType(normalizeInspectionTypeName(x.inspectionType || '')))).join('') + (list.length > 200 ? `<p class="text-[11px] font-bold text-slate-500 col-span-full">بيبين أول 200 من ${list.length}، استعمل البحث أو الفلاتر.</p>` : '') : '<p class="text-xs font-bold text-slate-500 col-span-full">ما في عينات بهالفلترة.</p>';
+    }
+    {
+      // فتح الفحص أو أي إجراء من صفحة التفاصيل: الصفحة بتتسكر عشان يبين الفورم
+      ['openSampleInspectionForm'].forEach(fn => {
+        const prev = window[fn]; if (typeof prev !== 'function') return;
+        window[fn] = function () { closeDetails(); return prev.apply(this, arguments); };
+      });
+      const _hb64 = handleBack;
+      handleBack = function () { if (!isOpen('customModalBackdrop') && isOpen('dxDet')) { closeDetails(); return true; } return _hb64.apply(this, arguments); };
+      const _sw64 = switchTab;
+      switchTab = function () { if (isOpen('dxDet')) closeDetails(); return _sw64.apply(this, arguments); };
+      const _rht64 = renderHomeTab;
+      renderHomeTab = function (session, mState) {
+        const r = _rht64.apply(this, arguments);
+        try {
+          const grid = document.getElementById('homeEmployeesBreakdown'); if (!grid) return r;
+          grid.querySelectorAll(':scope > div.rounded-xl.bg-slate-50').forEach(row => {
+            const t = row.firstElementChild && row.firstElementChild.textContent.trim(); if (!t || row.querySelector('.dx-det')) return;
+            row.classList.add('cursor-pointer'); row.setAttribute('onclick', `openDetails('${escapeAttr(t)}')`);
+            row.lastElementChild.insertAdjacentHTML('beforeend', ` <span class="dx-det inline-block ms-1 px-1.5 py-0.5 rounded-md bg-blue-100 text-blue-900 text-[10px]">تفاصيل ›</span>`);
+          });
+          const head = grid.parentElement && grid.parentElement.querySelector('h3');
+          if (head && !document.getElementById('detAllBtn')) head.insertAdjacentHTML('beforeend', ` <button id="detAllBtn" type="button" onclick="openDetails('all')" class="ms-1 px-2 py-0.5 rounded-lg bg-blue-900 text-white text-[10px] font-extrabold align-middle">تفاصيل الكل ›</button>`);
+          // ملخص صغير حسب الشمال والوسط والجنوب
+          const sc = getScopedSamplesForCurrentUser(session, mState), regs = ['شمال', 'وسط', 'جنوب'].map(g => [g, sc.filter(x => regionOfGov(x.province) === g)]).filter(([, a]) => a.length);
+          const rs = document.getElementById('homeRegionSummary');
+          if (rs && regs.length && session.role === 'admin') rs.innerHTML = regs.map(([g, a]) => `<button type="button" onclick="openDetails('all');DET.reg='${g}';renderDetails()" class="me-1 mt-1 px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-900 font-extrabold">${REGION_NAMES[g]}: ${a.filter(x => x.status === 'completed').length}/${a.length - a.filter(x => x.status === 'notdone').length}</button>`).join('');
+        } catch (e) { console.warn('home det', e); }
+        return r;
+      };
     }
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
       window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW', e)));
