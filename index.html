@@ -456,7 +456,7 @@
         <p id="companyRespFeedback" class="hidden text-xs font-extrabold rounded-xl px-3 py-2 border"></p>
         <div class="flex flex-wrap items-center gap-2">
           <button type="button" onclick="startManual('repeat')" class="px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-extrabold">➕ إدخال فحص يدوي</button>
-          <label title="رفع ملف إكسل ردود الشركة الفنية" class="px-3 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-600 text-white text-xs font-extrabold cursor-pointer">📥 رد الشركة الفنية<input type="file" accept=".xlsx,.xls,.csv" onchange="handleCompanyResponsesFile(event)" class="hidden" /></label>
+          <label title="رفع ملف إكسل ردود الشركة الفنية ورد الجودة" class="px-3 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-600 text-white text-xs font-extrabold cursor-pointer">📥 رد الشركة الفنية والجودة<input type="file" accept=".xlsx,.xls,.csv" onchange="handleCompanyResponsesFile(event)" class="hidden" /></label>
         </div>
         <div id="repeatSamplesList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
       </section>
@@ -3676,26 +3676,37 @@
       const say = (ok, msg) => { fb.className = 'text-xs font-extrabold rounded-xl px-3 py-2 border ' + (ok ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-red-50 border-red-200 text-red-800'); fb.textContent = msg; fb.classList.remove('hidden'); };
       try {
         const wb = XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: true });
-        const map = {}; let cols = [], sawRes = false;
+        const map = {}, qmap = {}; let cols = [], sawRes = false, sawQ = false;
         for (const sn of wb.SheetNames) {
           const rows = sheetToRows(wb.Sheets[sn]); if (!rows.length) continue;
           const keys = [...new Set(rows.flatMap(r => Object.keys(r)))]; cols = cols.concat(keys);
           let numK = findColumnKeyByNames(keys, ['رقم المشترك', 'رقم السيريال', 'السيريال', 'serial number', 'serial', 'service number', 'رقم الخدمة', 'رقم التركيبة', 'subscriber number', 'رقم العينة']);
-          let resK = findColumnKeyByNames(keys, ['رد الشركة الفنية', 'رد الشركه الفنيه', 'رد الشركة', 'رد المقاول', 'رد الفني', 'الرد', 'response', 'reply']);
-          if ((!numK || !resK) && keys.length === 2) { numK = keys[0]; resK = keys[1]; }
-          if (!numK || !resK || numK === resK) continue;
+          const qK = findColumnKeyByNames(keys, ['رد الجودة', 'رد الجوده', 'quality response', 'quality reply', 'quality']);
+          let resK = findColumnKeyByNames(keys.filter(k => k !== qK), ['رد الشركة الفنية', 'رد الشركه الفنيه', 'رد الشركة', 'رد المقاول', 'رد الفني', 'الرد', 'response', 'reply']);
+          if ((!numK || !resK) && keys.length === 2 && !qK) { numK = keys[0]; resK = keys[1]; }
+          if (!numK || (!resK && !qK) || numK === resK || numK === qK) continue;
+          if (qK) { sawQ = true; let lq = ''; rows.forEach(r => { let n = digitsOnly(r[numK]); const t = cleanCell(r[qK]); if (n) lq = n; else if (Object.values(r).some(v => String(v).trim())) n = lq; if (n && t) qmap[n] = qmap[n] ? (qmap[n] === t || qmap[n].includes(t) ? qmap[n] : qmap[n] + ' | ' + t) : t; }); }
+          if (!resK) continue;
           // سطر بدون رقم مشترك = عطل ثاني لنفس المشترك اللي فوقه، فبنربط رده بنفس الرقم
           let lastN = ''; sawRes = sawRes || !!resK;
           rows.forEach(r => { let n = digitsOnly(r[numK]); const t = cleanCell(r[resK]); if (n) lastN = n; else if (Object.values(r).some(v => String(v).trim())) n = lastN; if (n && t) map[n] = map[n] ? (map[n] === t || map[n].includes(t) ? map[n] : map[n] + ' | ' + t) : t; });
         }
-        const nums = Object.keys(map);
+        const nums = Object.keys(map), qnums = Object.keys(qmap);
+        const qNote = () => qnums.length ? '' : (sawQ ? ' ⚠️ عمود «رد الجودة» موجود بس فاضي، يعني ما في ردود للجودة بالملف.' : ' ⚠️ ما في عمود «رد الجودة» بالملف، يعني ما في ردود للجودة.');
+        if (!nums.length && qnums.length) {
+          const st = loadState(), m = ensureMonthState(st, sess.monthKey); let qf = 0;
+          m.samples.forEach(x => { if (!isRepeatFaultType(x.inspectionType) || !canTouch(x)) return; const n = digitsOnly(x.lookupNumber); if (n && qmap[n]) { x.extraDetails = { ...(x.extraDetails || {}), qualityResponse: qmap[n] }; qf++; } });
+          saveState(st, true); refreshAllViews();
+          say(true, `تم ربط ${qf} عينة برد الجودة من الملف «${file.name}» (${qnums.length} رد بالملف). ⚠️ ما لقيت ردود للشركة الفنية بهالملف.`); return;
+        }
         if (!nums.length && sawRes) { say(false, `الملف «${file.name}» فيه عمود «رد الشركة الفنية» بس كله فاضي، يعني الشركة لسا ما ردّت. ما تغيّر إشي.`); return; }
         if (!nums.length) { say(false, 'ما لقيت عمود رقم المشترك وعمود رد الشركة الفنية بالملف. الأعمدة اللي لقيتها: ' + [...new Set(cols)].join('، ')); return; }
         const st = loadState(), m = ensureMonthState(st, sess.monthKey);
-        let filled = 0, finalized = 0; const used = new Set();
+        let filled = 0, finalized = 0, qFilled = 0; const used = new Set();
         m.samples.forEach(x => {
           if (!isRepeatFaultType(x.inspectionType) || !canTouch(x)) return;
-          const n = digitsOnly(x.lookupNumber); if (!n || !map[n]) return;
+          const n = digitsOnly(x.lookupNumber); if (n && qmap[n]) { x.extraDetails = { ...(x.extraDetails || {}), qualityResponse: qmap[n] }; qFilled++; if (x.status === 'awaiting' && x.draft && !String(x.draft.notes || '').trim()) x.draft.notes = qmap[n]; }
+          if (!n || !map[n]) return;
           x.extraDetails = { ...(x.extraDetails || {}), companyResponse: map[n] }; filled++; used.add(n);
           if (x.status === 'awaiting' && x.draft) {
             const rec = { ...x.draft, extraDetails: { ...(x.draft.extraDetails || {}), companyResponse: map[n] } };
@@ -3705,7 +3716,7 @@
         });
         saveState(st, true); refreshAllViews();
         const notFound = nums.length - used.size;
-        say(true, `تم ربط ${filled} عينة برد الشركة الفنية من الملف «${file.name}» (${nums.length} رد بالملف${notFound ? `، منهم ${notFound} رقم ما إلهم عينة بالأعطال المكررة لهالشهر` : ''})${finalized ? ` — وصار ${finalized} فحص نهائي كان بانتظار الرد` : ''}.`);
+        say(true, `تم ربط ${filled} عينة برد الشركة الفنية من الملف «${file.name}» (${nums.length} رد بالملف${notFound ? `، منهم ${notFound} رقم ما إلهم عينة بالأعطال المكررة لهالشهر` : ''})${finalized ? ` — وصار ${finalized} فحص نهائي كان بانتظار الرد` : ''}.${qnums.length ? ` وتم ربط ${qFilled} عينة برد الجودة.` : qNote()}`);
       } catch (e) { console.error(e); say(false, 'تعذر قراءة الملف. تأكد إنه ملف إكسل سليم.'); }
     }
     // ===== محرر الصور =====
@@ -7944,6 +7955,33 @@
     {
       const _rf69 = requiredFor;
       requiredFor = function (type) { const r = _rf69.apply(this, arguments); return normalizeInspectionTypeName(type) === 'فحص طلبات الفصل' ? r.filter(k => k !== 'ont') : r; };
+    }
+    // ===== الأعطال المكررة: رد الجودة بيتعبى لحاله من الملف (وبينعدل)، وإذا ما في رد بيطلع تنبيه =====
+    {
+      const _oifi70 = openInspectionFormInternal;
+      openInspectionFormInternal = function (a) {
+        _oifi70(a);
+        try {
+          document.getElementById('qualityRespWarn')?.remove();
+          const s = a && a.sample, inp = document.getElementById('formNotesInput');
+          if (!s || !inp || !isRepeatFaultType(normalizeInspectionTypeName(a.inspectionType))) return;
+          const fromFile = (s.extraDetails && s.extraDetails.qualityResponse) || dxCol(s.rawRow || {}, ['رد الجودة', 'رد الجوده', 'quality response']);
+          if (!String(inp.value || '').trim() && fromFile) { inp.value = fromFile; inp.dispatchEvent(new Event('input', { bubbles: true })); }
+          if (!fromFile) inp.insertAdjacentHTML('afterend', '<p id="qualityRespWarn" class="text-[11px] font-extrabold text-amber-800 bg-amber-50 border border-amber-300 rounded-lg px-2.5 py-1.5 mt-1">⚠️ ما في رد للجودة بالملف لهالعينة. اكتبه بإيدك، أو ارفع ملف الردود وفيه عمود «رد الجودة».</p>');
+        } catch (e) { console.warn('quality', e); }
+      };
+    }
+    {
+      const _xci70 = xlCheckItems;
+      xlCheckItems = function (i, type, d) {
+        const out = _xci70(i, type, d);
+        if (isRepeatFaultType(normalizeInspectionTypeName(type)) && d.samples.length) {
+          const tot = d.samples.length, n = d.samples.filter(x => dxCol(x.rawRow || {}, ['رد الجودة', 'رد الجوده', 'quality response'])).length;
+          if (!n) out.push({ k: 'quality', lvl: 'amber', msg: 'ما في ردود للجودة بالملف (عمود «رد الجودة» مش موجود أو فاضي). بتقدر ترفعها بعدين من «📥 رد الشركة الفنية والجودة».' });
+          else if (n < tot) out.push({ k: 'quality', lvl: 'amber', msg: `${tot - n} من ${tot} عينة ما إلها رد جودة بالملف` });
+        }
+        return out;
+      };
     }
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
       window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW', e)));
