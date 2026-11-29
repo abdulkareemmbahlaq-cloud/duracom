@@ -7940,6 +7940,11 @@
         if (p && c3 && !p.textContent.includes('الفحص الثالث')) p.insertAdjacentHTML('beforeend', c3 === 'ok' ? ' • الفحص الثالث مطابق' : ' • <span class="text-red-700">⚠️ الفحص الثالث لقى اختلاف، قارن مع الإكسل</span>');
       };
     }
+    // طلبات الفصل ما فيها ONT (حسب قائمة أعمدة الفصل)
+    {
+      const _rf69 = requiredFor;
+      requiredFor = function (type) { const r = _rf69.apply(this, arguments); return normalizeInspectionTypeName(type) === 'فحص طلبات الفصل' ? r.filter(k => k !== 'ont') : r; };
+    }
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
       window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW', e)));
     }
