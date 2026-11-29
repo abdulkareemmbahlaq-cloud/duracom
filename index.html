@@ -7562,7 +7562,7 @@
       geoPush();
     }
     setInterval(() => { try { if (DB) { geoSubscribe(); if (localStorage.getItem('dx_geo_pend') === '1') geoPush(); } } catch (e) {} }, 3000);
-    window.addEventListener('online', () => { setTimeout(geoPush, 1500); });
+    window.addEventListener('online', () => { geoNextTry = 0; setTimeout(geoPush, 1500); });
     function geoRenderCard() {
       const sec = document.getElementById('tab-upload'); if (!sec) return;
       let c = document.getElementById('geoCard');
