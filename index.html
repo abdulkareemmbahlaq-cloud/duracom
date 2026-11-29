@@ -214,7 +214,7 @@
           <button type="button" data-nav="home" onclick="switchTab('home')" class="nav-btn shrink-0 whitespace-nowrap px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold transition">الرئيسية</button>
           <button type="button" data-nav="inspection-search" onclick="switchTab('inspection-search')" class="nav-btn shrink-0 whitespace-nowrap px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold transition">البحث حسب الفحص</button>
           <button type="button" data-nav="upload" onclick="switchTab('upload')" class="nav-btn shrink-0 whitespace-nowrap px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold transition">إدخال العينات</button>
-          <button type="button" data-nav="coords" onclick="switchTab('coords')" class="nav-btn shrink-0 whitespace-nowrap px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold transition">📍 إحداثيات عامة</button>
+          <button type="button" data-nav="coords" onclick="switchTab('coords')" class="nav-btn shrink-0 whitespace-nowrap px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold transition">📍 ملفات عامة</button>
           <button type="button" data-nav="summary" onclick="switchTab('summary')" class="nav-btn shrink-0 whitespace-nowrap px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold transition">الملخص</button>
           <button type="button" data-nav="financial" onclick="switchTab('financial')" class="nav-btn shrink-0 whitespace-nowrap px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold transition">التقرير المالي</button>
           <button type="button" onclick="openExcelExportFromNav()" class="shrink-0 whitespace-nowrap px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold transition bg-emerald-700 hover:bg-emerald-600 text-white">📊 تصدير إكسل</button>
@@ -226,7 +226,7 @@
           <button type="button" data-nav="home" onclick="switchTab('home')" class="nav-btn shrink-0 whitespace-nowrap px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold transition">الرئيسية</button>
           <button type="button" data-nav="upload" onclick="switchTab('upload')" class="nav-btn shrink-0 whitespace-nowrap px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold transition">إدخال العينات</button>
           <button type="button" data-nav="fieldwork" onclick="openFieldWork()" class="nav-btn shrink-0 whitespace-nowrap px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold transition">🛠️ العمل في الميدان ▾</button>
-          <button type="button" data-nav="coords" onclick="switchTab('coords')" class="nav-btn shrink-0 whitespace-nowrap px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold transition">📍 إحداثيات عامة</button>
+          <button type="button" data-nav="coords" onclick="switchTab('coords')" class="nav-btn shrink-0 whitespace-nowrap px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold transition">📍 ملفات عامة</button>
           <button type="button" data-nav="summary" onclick="switchTab('summary')" class="nav-btn shrink-0 whitespace-nowrap px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold transition">الملخص</button>
           <button type="button" data-nav="financial" onclick="switchTab('financial')" class="nav-btn shrink-0 whitespace-nowrap px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold transition">التقرير المالي</button>
           <button type="button" onclick="openExcelExportFromNav()" class="shrink-0 whitespace-nowrap px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold transition bg-emerald-700 hover:bg-emerald-600 text-white">📊 تصدير إكسل</button>
@@ -271,8 +271,9 @@
             <div id="ms_exportFilterInspector" class="dx-ms relative"></div><select id="exportFilterInspector" onchange="updateExportMatchCount()" class="hidden"></select>
           </div>
           <div>
-            <label for="exportFilterDay" class="block text-[11px] font-bold text-slate-700 mb-1">حسب تاريخ الإدخال (يوم معيّن)</label>
-            <div class="flex items-center gap-1.5"><input id="exportFilterDay" type="date" onchange="updateExportMatchCount()" oninput="updateExportMatchCount()" class="flex-1 min-w-0 rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold" /><button type="button" onclick="document.getElementById('exportFilterDay').value='';updateExportMatchCount()" class="shrink-0 px-2.5 py-2 rounded-xl bg-slate-100 border border-slate-300 text-[11px] font-extrabold">كل الأيام</button></div>
+            <label for="exportFilterMonth" class="block text-[11px] font-bold text-slate-700 mb-1">حسب التاريخ (الشهر، أو يوم معيّن)</label>
+            <div class="flex items-center gap-1.5"><input id="exportFilterMonth" type="month" onchange="expMonthChanged()" class="flex-1 min-w-0 rounded-xl border border-slate-300 bg-white px-2 py-1.5 text-xs font-bold" /><button type="button" onclick="expCurMonth()" class="shrink-0 px-2 py-1.5 rounded-xl bg-slate-100 text-[11px] font-extrabold">الشهر الحالي</button></div>
+            <div class="flex items-center gap-1.5 mt-1.5"><input id="exportFilterDay" type="date" onchange="updateExportMatchCount()" oninput="updateExportMatchCount()" class="flex-1 min-w-0 rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold" /><button type="button" onclick="document.getElementById('exportFilterDay').value='';updateExportMatchCount()" class="shrink-0 px-2 py-1.5 rounded-xl bg-slate-100 text-[11px] font-extrabold">الشهر كامل</button></div>
             <select id="exportFilterDate" class="hidden"></select>
           </div>
         </div>
@@ -712,9 +713,9 @@
         </div>
         <!-- أزرار الحفظ والملخص النصي -->
         <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-200">
-          <button type="button" onclick="saveInspectionForm()" class="px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs sm:text-sm font-extrabold shadow-sm transition">
+          <div class="flex items-center gap-2"><button type="button" onclick="saveInspectionForm()" class="px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs sm:text-sm font-extrabold shadow-sm transition">
             ✅ إرسال وحفظ التلخيص
-          </button>
+          </button><button id="formBackBottom" type="button" onclick="formBack()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 text-xs sm:text-sm font-extrabold">← رجوع</button></div>
           <button id="draftSaveBtn" type="button" onclick="postponeFromForm()" class="hidden px-4 py-2.5 rounded-xl bg-violet-700 hover:bg-violet-600 text-white text-xs sm:text-sm font-extrabold">⏸️ تأجيل الرد</button>
           <button type="button" onclick="copyCurrentSummaryText()" class="px-4 py-2.5 rounded-xl bg-blue-900 hover:bg-blue-800 text-white text-xs font-extrabold transition">
             📋 نسخ الملخص النصي
@@ -783,20 +784,20 @@
       'فحص طلبات الفصل'
     ];
     const DEFAULT_ITEM_PRICES = {
-      'تركيبات الفايبر أو النحاس': 25,
-      'مشاريع مستلمة (PMO)': 40,
-      'فحص الصيانات الخفيفة': 15,
-      'فحص نظافة فلاتر الأيسامات': 20,
-      'الأعطال المكررة': 18,
-      'فحص الأعطال مع تمديد داخلي': 22,
-      'حوادث الشبكة': 35,
-      'أوامر العمل': 30,
-      'شكاوى': 15,
-      'فحص تركيبات خطوط الكوربوريت': 35,
-      'فحص التزام الشركات الخارجية بالسياسات والتعاميم': 25,
-      'حوسبة': 10,
-      'حوسبة أعطال': 12,
-      'فحص طلبات الفصل': 12
+      'تركيبات الفايبر أو النحاس': 33,
+      'مشاريع مستلمة (PMO)': 247,
+      'فحص الصيانات الخفيفة': 27,
+      'فحص نظافة فلاتر الأيسامات': 14,
+      'الأعطال المكررة': 70,
+      'فحص الأعطال مع تمديد داخلي': 31,
+      'حوادث الشبكة': 45,
+      'أوامر العمل': 45,
+      'شكاوى': 110,
+      'فحص تركيبات خطوط الكوربوريت': 71,
+      'فحص التزام الشركات الخارجية بالسياسات والتعاميم': 103,
+      'حوسبة': 33,
+      'حوسبة أعطال': 33,
+      'فحص طلبات الفصل': 33
     };
     const STORAGE_STATE_KEY = 'diracom_state_v1';
     const STORAGE_SESSION_KEY = 'diracom_session_v1';
@@ -2863,12 +2864,14 @@
       if (!session) return [];
       const state = loadState();
       const mState = ensureMonthState(state, session.monthKey);
+      const mk = expMonthKey(); const mState2 = (state.months || {})[mk] || { inspections: [] };
       const S = id => { const x = window.EXP_MS && EXP_MS[id]; return x && x.size ? x : null; };
       const reg = S('exportFilterRegion'), prov = S('exportFilterProvince'), emp = S('exportFilterInspector');
       const type = S('exportFilterType') ? new Set([...S('exportFilterType')].map(normalizeInspectionTypeName)) : null;
       const dt = document.getElementById('exportFilterDay')?.value || 'all';
-      return mState.inspections.filter(ins => {
+      return (mState2.inspections || []).filter(ins => {
         if (session.role !== 'admin' && ins.inspectorName !== session.inspectorName) return false;
+        if (dt !== 'all' && !String(dt).startsWith(mk)) return false;
         if (reg && !reg.has(regionOfGov(ins.province))) return false;
         if (prov && !prov.has(ins.province)) return false;
         if (type && !type.has(normalizeInspectionTypeName(ins.inspectionType))) return false;
@@ -2894,7 +2897,7 @@
       const wb = new ExcelJS.Workbook(); wb.creator = 'DURACOM';
       const fv = id => msLabels(id).join(' و ');
       const fReg = fv('exportFilterRegion'), fProv = fv('exportFilterProvince'), fType = fv('exportFilterType'), fEmp = fv('exportFilterInspector'), fDay = document.getElementById('exportFilterDay')?.value || '';
-      const filtTxt = [fReg && 'المنطقة: ' + fReg, fProv && 'المحافظة: ' + fProv, fType && 'الفحص: ' + fType, fEmp && 'الموظف: ' + fEmp, 'تاريخ الإدخال: ' + (fDay || 'كل الأيام')].filter(Boolean).join('   •   ');
+      const filtTxt = [fReg && 'المنطقة: ' + fReg, fProv && 'المحافظة: ' + fProv, fType && 'الفحص: ' + fType, fEmp && 'الموظف: ' + fEmp, (fDay ? 'يوم الإدخال: ' + fDay.split('-').reverse().join('/') : 'الشهر: ' + expMonthKey().split('-').reverse().join('/'))].filter(Boolean).join('   •   ');
       const NAVY = 'FF172554', thin = { style: 'thin', color: { argb: 'FFCBD5E1' } }, BRD = { top: thin, bottom: thin, left: thin, right: thin };
       const titleRows = (ws, title, nCols) => {
         ws.mergeCells(1, 1, 1, Math.max(nCols, 4)); const t = ws.getCell(1, 1); t.value = title; t.font = { name: 'Arial', size: 15, bold: true, color: { argb: 'FFFFFFFF' } }; t.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: NAVY } }; t.alignment = { vertical: 'middle', horizontal: 'center' }; ws.getRow(1).height = 34;
@@ -2988,7 +2991,7 @@
         pageSetup(ws);
       });
       const buf = await wb.xlsx.writeBuffer();
-      try { downloadBlob(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `${[fEmp, fType, fReg, fProv].filter(Boolean).join(' - ') || 'كل الفحوصات'} - ${fDay ? fDay.split('-').reverse().join('-') : session.monthKey.split('-').reverse().join('-')}.xlsx`.replace(/[\\/:*?"<>|]/g, '-')); }
+      try { downloadBlob(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `${[fEmp, fType, fReg, fProv].filter(Boolean).join(' - ') || 'كل الفحوصات'} - ${fDay ? fDay.split('-').reverse().join('-') : expMonthKey().split('-').reverse().join('-')}.xlsx`.replace(/[\\/:*?"<>|]/g, '-')); }
       catch (e) { showAlertModal('تعذر التنزيل', 'لم يتم حفظ الملف. حاول مرة ثانية.'); }
     }
     if (syncChannel) {
@@ -7506,7 +7509,7 @@
       };
     }
     // ===== v30: «📁 ملفات أساسية» (عند الإدارة بس): صناديق الضفة + كبائن الضفة + فلاتر الأيسامات الضفة =====
-    // كل ملف: إحداثيات (الاسم|lat|lng) بـ<col>/c0.. للموظفين، والجدول كامل مضغوط بـ<col>/t0.. لـ«📍 إحداثيات عامة»
+    // كل ملف: إحداثيات (الاسم|lat|lng) بـ<col>/c0.. للموظفين، والجدول كامل مضغوط بـ<col>/t0.. لـ«📍 ملفات عامة»
     const GEO_KINDS = {
       box: { t: 'صناديق الضفة', ic: '📦', col: 'geo', idb: '__geo__', pend: 'dx_geo_pend', what: 'صندوق' },
       cab: { t: 'كبائن الضفة', ic: '🗄️', col: 'geocab', idb: '__geo_cab__', pend: 'dx_geo_pend_cab', what: 'كابينة' },
@@ -7692,7 +7695,7 @@
       }
       if (m.tn) geoPullTab(m, kind);
     }
-    // الجدول الكامل (لـ«إحداثيات عامة»): بينزل بالخلفية بعد الإحداثيات، وبينحفظ عالجهاز عشان يشتغل بدون نت
+    // الجدول الكامل (لـ«ملفات عامة»): بينزل بالخلفية بعد الإحداثيات، وبينحفظ عالجهاز عشان يشتغل بدون نت
     async function geoPullTab(m, kind) {
       const K = GEO_KINDS[kind]; if (GEO_TABPULL[kind] === m.v) return;
       const have = await idbGet(K.idb + 'tab'); if (have && have.v === m.v) return;
@@ -7737,7 +7740,7 @@
       if (!isAdminSession()) return;
       let v = document.getElementById('baseFilesView');
       if (!v) { v = document.createElement('div'); v.id = 'baseFilesView'; v.className = 'hidden fixed inset-0 z-40 bg-slate-50 flex flex-col'; document.body.appendChild(v); }
-      v.innerHTML = `<div class="shrink-0 bg-teal-800 text-white px-3 py-2.5 flex items-center justify-between gap-2"><div><div class="text-sm font-extrabold">📁 ملفات أساسية</div><div class="text-[11px] font-semibold text-teal-100">ملفات الإحداثيات للضفة. بتوصل لكل الموظفين وبتطلع بـ«📍 إحداثيات عامة».</div></div><button type="button" onclick="closeBaseFiles()" class="shrink-0 px-3 py-1.5 rounded-xl bg-white text-teal-900 text-xs font-extrabold">✕ إغلاق</button></div>
+      v.innerHTML = `<div class="shrink-0 bg-teal-800 text-white px-3 py-2.5 flex items-center justify-between gap-2"><div><div class="text-sm font-extrabold">📁 ملفات أساسية</div><div class="text-[11px] font-semibold text-teal-100">ملفات الإحداثيات للضفة. بتوصل لكل الموظفين وبتطلع بـ«📍 ملفات عامة».</div></div><button type="button" onclick="closeBaseFiles()" class="shrink-0 px-3 py-1.5 rounded-xl bg-white text-teal-900 text-xs font-extrabold">✕ إغلاق</button></div>
         <div class="flex-1 overflow-y-auto"><div id="baseFilesBody" class="max-w-3xl mx-auto p-3 sm:p-5 space-y-3">${Object.keys(GEO_KINDS).map(geoCardHtml).join('')}</div></div>`;
       v.classList.remove('hidden');
     }
@@ -8066,12 +8069,13 @@
             if (all) { ok = true; break; } else why = 'البنود';
           }
         } else {
-          const want = [ex.boxName, x.subscriberName].map(vNorm).filter(v => v && v.length > 1);
+          const af = x.adminFilled || {}; // اللي عبّته الإدارة بصفحة الإدخال مش موجود بالملف أصلاً
+          const want = [af.box ? '' : ex.boxName, af.sub ? '' : x.subscriberName].map(vNorm).filter(v => v && v.length > 1);
           for (const sh of sheets) for (const r of sh.aoa) {
             if (!r.some(c => vNum(c) === num)) continue;
             const set = new Set(r), dset = r.map(dig);
             const miss = want.filter(w => !set.has(w));
-            const phOk = !x.contactPhone || dig(x.contactPhone).length < 6 || dset.some(d => d && (d.includes(dig(x.contactPhone).slice(-8)))) || r.some(c => String(c).replace(/\D/g, '').includes(dig(x.contactPhone).slice(-8)));
+            const phOk = !x.contactPhone || !!af.phone || dig(x.contactPhone).length < 6 || dset.some(d => d && (d.includes(dig(x.contactPhone).slice(-8)))) || r.some(c => String(c).replace(/\D/g, '').includes(dig(x.contactPhone).slice(-8)));
             if (!miss.length && phOk) { ok = true; break; }
             why = miss.length ? 'الخانات' : 'رقم الجوال';
           }
@@ -8162,7 +8166,7 @@
     function msPick(id, v, on) { const s = EXP_MS[id] = EXP_MS[id] || new Set(); if (on) s.add(v); else s.delete(v); msRefresh(id); }
     function msAll(id) { EXP_MS[id] = new Set(); msRefresh(id); }
     document.addEventListener('click', e => { if (!e.target.closest || e.target.closest('.dx-ms')) return; document.querySelectorAll('[id^="msp_"]').forEach(x => x.classList.add('hidden')); }, true);
-    // ===== v30: «📍 إحداثيات عامة» (للموظفين والإدارة): جدول كل ملف أساسي زي الإكسل + بحث سريع بيعلّم السطر =====
+    // ===== v30: «📍 ملفات عامة» (للموظفين والإدارة): جدول كل ملف أساسي زي الإكسل + بحث سريع بيعلّم السطر =====
     const CO = { kind: 'box', sheet: 0, data: {}, q: '', hits: [], hitSet: new Set(), cur: -1, lc: null, lcKey: '', RH: 30, HH: 34, w: [], tok: 0 };
     async function coordsLoad(kind) {
       const K = GEO_KINDS[kind], m = GEOK[kind] && GEOK[kind].meta; if (!m) return null;
@@ -8178,7 +8182,7 @@
       const sec = document.getElementById('tab-coords'); if (!sec) return;
       const tok = ++CO.tok, kind = CO.kind, K = GEO_KINDS[kind], m = GEOK[kind] && GEOK[kind].meta;
       const tabs = Object.keys(GEO_KINDS).map(k => { const mm = GEOK[k] && GEOK[k].meta, on = k === kind; return `<button type="button" onclick="CO.kind='${k}';CO.sheet=0;CO.q='';renderCoords()" class="shrink-0 px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold border ${on ? 'bg-teal-700 text-white border-teal-700' : 'bg-white text-slate-700 border-slate-300'}">${GEO_KINDS[k].ic} ${GEO_KINDS[k].t}${mm ? ` <span class="${on ? 'text-teal-100' : 'text-slate-400'}">(${(+(mm.rows || mm.count || 0)).toLocaleString('en-US')})</span>` : ''}</button>`; }).join('');
-      const head = `<div class="flex flex-wrap items-center justify-between gap-2"><h2 class="text-sm sm:text-base font-extrabold text-blue-950">📍 إحداثيات عامة</h2>${isAdminSession() ? '<button type="button" onclick="openBaseFiles()" class="px-2.5 py-1 rounded-lg bg-teal-50 border border-teal-200 text-teal-900 text-[11px] font-extrabold">📁 ملفات أساسية</button>' : ''}</div><div class="flex gap-1.5 overflow-x-auto nav-scroll">${tabs}</div>`;
+      const head = `<div class="flex flex-wrap items-center justify-between gap-2"><h2 class="text-sm sm:text-base font-extrabold text-blue-950">📍 ملفات عامة</h2>${isAdminSession() ? '<button type="button" onclick="openBaseFiles()" class="px-2.5 py-1 rounded-lg bg-teal-50 border border-teal-200 text-teal-900 text-[11px] font-extrabold">📁 ملفات أساسية</button>' : ''}</div><div class="flex gap-1.5 overflow-x-auto nav-scroll">${tabs}</div>`;
       const msg = t => { sec.innerHTML = head + `<div class="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-5 text-center text-xs font-bold text-slate-600">${t}</div>`; };
       if (!m) { msg(`لسا ما انرفع ملف «${K.t}».${isAdminSession() ? ' ارفعه من «📁 ملفات أساسية».' : ' الإدارة بترفعه وبيوصلك لحاله.'}`); return; }
       if (!CO.data[kind] || CO.data[kind].v !== m.v) msg('⏳ بفتح الجدول…');
@@ -8280,8 +8284,8 @@
       const n = townStem(cleanVillage(v)); if (!n || n.length < 2) return [];
       return ALL_GOVS.filter(g => townListFor(g).some(t => townStem(t) === n));
     }
-    function xsIssues(F, d) {
-      const out = [], occ = {};
+    function xsIssues(F, d, occ0) {
+      const out = [], occ = occ0 || {};
       d.samples.forEach(x => {
         const key = xsKey(x, occ);
         const y = Object.assign({}, x, { src: { sheet: x.__sheet || '' } });
@@ -8475,6 +8479,1033 @@
       };
       const _hb30 = handleBack;
       handleBack = function () { const v = document.getElementById('baseFilesView'); if (v && !v.classList.contains('hidden') && document.getElementById('customModalBackdrop').classList.contains('hidden')) { closeBaseFiles(); return true; } return _hb30.apply(this, arguments); };
+    }
+    // ===== v31: التصدير: «الشهر الحالي» بدل كل الأيام + اختيار شهر وسنة قديمة + الموظف بيشوف عيناته بس + بحث بالعينة بكل الشهور =====
+    function expMonthKey() { const v = document.getElementById('exportFilterMonth')?.value; const s = loadSession(); return /^\d{4}-\d{2}$/.test(v || '') ? v : (s ? s.monthKey : ''); }
+    function expDayRange() {
+      const mk = expMonthKey(), d = document.getElementById('exportFilterDay'); if (!d || !mk) return;
+      const [y, m] = mk.split('-').map(Number), last = new Date(y, m, 0).getDate();
+      d.min = mk + '-01'; d.max = mk + '-' + String(last).padStart(2, '0');
+      if (d.value && !d.value.startsWith(mk)) d.value = '';
+    }
+    function expMonthChanged() { expDayRange(); updateExportMatchCount(); }
+    function expCurMonth() { const s = loadSession(), m = document.getElementById('exportFilterMonth'); if (m && s) m.value = s.monthKey; const d = document.getElementById('exportFilterDay'); if (d) d.value = ''; expMonthChanged(); }
+    {
+      const _oe31 = openExcelExportModal;
+      openExcelExportModal = function () {
+        const r = _oe31.apply(this, arguments);
+        try {
+          const s = loadSession(); if (!s) return r;
+          const m = document.getElementById('exportFilterMonth'); if (m) { const now = getTodayDateStr().slice(0, 7); m.value = s.monthKey; m.max = now > s.monthKey ? now : s.monthKey; }
+          expDayRange();
+          const emp = s.role !== 'admin';
+          // الموظف: نوع الفحص بس، واسمه بيتعرف لحاله
+          ['exportFilterRegion', 'exportFilterProvince', 'exportFilterInspector'].forEach(id => { const box = document.getElementById('ms_' + id); const w = box && box.parentElement; if (w) w.style.display = emp ? 'none' : ''; });
+          const panel = document.querySelector('#excelExportPanel > div');
+          if (panel && !document.getElementById('expSampleSearch')) panel.insertAdjacentHTML('beforeend', `<div id="expSampleSearch" class="rounded-2xl border border-blue-200 bg-white p-3 space-y-2"><div class="text-xs sm:text-sm font-extrabold text-blue-950">🔎 بحث حسب العينة (بكل الشهور والسنين)</div><input id="expSQ" type="search" autocomplete="off" oninput="expSampleSearch()" placeholder="اكتب رقم التركيبة / المشترك / الصندوق…" class="w-full rounded-xl border-2 border-blue-200 focus:border-blue-600 outline-none px-3 py-2 text-xs font-bold" /><div id="expSR" class="space-y-1.5"></div></div>`);
+          const q = document.getElementById('expSQ'); if (q) q.value = ''; const rr = document.getElementById('expSR'); if (rr) rr.innerHTML = '';
+          updateExportMatchCount();
+        } catch (e) { console.warn(e); }
+        return r;
+      };
+    }
+    // كل العينات والفحوصات (الموظف: تبعونه بس) من كل الشهور
+    function expAllItems() {
+      const s = loadSession(), st = loadState(), out = [];
+      Object.entries(st.months || {}).forEach(([mk, m]) => {
+        const by = {}; (m.inspections || []).forEach(i => { if (i.sampleId) by[i.sampleId] = i; });
+        (m.samples || []).forEach(x => { if (s.role !== 'admin' && x.inspectorName !== s.inspectorName) return; out.push({ mk, s: x, ins: by[x.id] || null }); });
+        (m.inspections || []).filter(i => !i.sampleId).forEach(i => { if (s.role !== 'admin' && i.inspectorName !== s.inspectorName) return; out.push({ mk, s: null, ins: i }); });
+      });
+      return out;
+    }
+    let EXP_T = 0;
+    function expSampleSearch() { clearTimeout(EXP_T); EXP_T = setTimeout(expSampleSearchRun, 150); }
+    function expSampleSearchRun() {
+      const q = String(document.getElementById('expSQ')?.value || '').trim().toLowerCase(), box = document.getElementById('expSR'); if (!box) return;
+      if (q.length < 2) { box.innerHTML = q ? '<p class="text-[11px] font-bold text-slate-500">اكتب حرفين أو أكثر…</p>' : ''; return; }
+      const hay = it => { const x = it.s || it.ins, e = x.extraDetails || {}; return [x.lookupNumber, x.subscriberName, x.contractorName, e.boxName, e.exchangeName, e.exchangeId, ...Object.values(x.rawRow || {})].map(v => String(v ?? '')).join(' | ').toLowerCase(); };
+      const list = expAllItems().filter(it => hay(it).includes(q)).sort((a, b) => (b.mk || '').localeCompare(a.mk || '')).slice(0, 30);
+      if (!list.length) { box.innerHTML = '<p class="text-[11px] font-bold text-red-700">ما في عينة بهالرقم بكل الشهور.</p>'; return; }
+      box.innerHTML = list.map(it => {
+        const x = it.s || it.ins, ins = it.ins, res = ins ? (ins.overallCompliance || 'منفّذة') : (it.s && it.s.status === 'notdone' ? 'لم تتم' : it.s && it.s.status === 'postponed' ? 'مؤجلة' : 'مش منفذة لسا');
+        return `<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2"><div class="min-w-0 text-[11px] font-bold text-slate-700"><b class="text-slate-900">#${escapeHtml(x.lookupNumber || '')}</b> • ${escapeHtml(x.inspectionType || '')} • ${escapeHtml(x.inspectorName || '')} • <span class="text-blue-900">شهر ${escapeHtml((it.mk || '').split('-').reverse().join('/'))}</span> • <span class="${/غير/.test(res) ? 'text-red-700' : /مطابق/.test(res) ? 'text-emerald-700' : 'text-amber-700'}">${escapeHtml(res)}</span></div>${ins ? `<div class="flex gap-1 shrink-0"><button type="button" onclick="showInspectionDetail('${escapeAttr(ins.id)}')" class="px-2 py-1 rounded-lg bg-blue-900 text-white text-[11px] font-extrabold">👁️ عرض هون</button><button type="button" onclick="expOneToExcel('${escapeAttr(ins.id)}')" class="px-2 py-1 rounded-lg bg-emerald-700 text-white text-[11px] font-extrabold">📊 إكسل</button></div>` : '<span class="text-[10px] font-bold text-slate-400 shrink-0">لسا ما انفحصت</span>'}</div>`;
+      }).join('');
+    }
+    async function expOneToExcel(id) {
+      const st = loadState(); let ins = null, mk = '';
+      for (const [k, m] of Object.entries(st.months || {})) { ins = (m.inspections || []).find(i => i.id === id); if (ins) { mk = k; break; } }
+      if (!ins) return;
+      const _m = getMatchingInspectionsForExport, mIn = document.getElementById('exportFilterMonth'), old = mIn ? mIn.value : '';
+      if (mIn) mIn.value = mk;
+      getMatchingInspectionsForExport = () => [ins];
+      try { await exportFilteredInspectionsToExcel(); } finally { getMatchingInspectionsForExport = _m; if (mIn) mIn.value = old; }
+    }
+
+    // ===== v31: الحساب المالي الدقيق + موافقة الإدارة على العينات المضافة + النواقص عند الإدارة + رجوع بدون تنبيه =====
+    // العينة اللي بيضيفها الموظف (manual بدون assigned) من هلأ: needApproval + approval: pending|approved|rejected
+    // العينات القديمة (قبل هالتحديث) ما عليها needApproval فبتضل محسوبة متل ما كانت
+    function dxNeedsOk(s) { return !!(s && s.needApproval && s.approval !== 'approved'); }
+    function dxFinKey(n, num, id) { const k = String(num ?? '').trim().replace(/\s+/g, ''); return k ? n + '|' + k : n + '|#' + id; }
+    doneFor = function (mState, emp, n) {
+      const seen = new Set(); let c = 0;
+      (mState.samples || []).forEach(x => {
+        if (x.inspectorName !== emp || x.status !== 'completed' || dxNeedsOk(x) || normalizeInspectionTypeName(x.inspectionType) !== n) return;
+        const k = dxFinKey(n, x.lookupNumber, x.id); if (seen.has(k)) return; seen.add(k); c++;
+      });
+      (mState.inspections || []).forEach(i => {
+        if (i.sampleId || i.inspectorName !== emp || normalizeInspectionTypeName(i.inspectionType) !== n) return;
+        const k = dxFinKey(n, i.lookupNumber, i.id); if (seen.has(k)) return; seen.add(k); c++;
+      });
+      return c;
+    };
+    // شو اللي ما انحسب وليش (للعرض تحت الجدول المالي)
+    function dxFinExcluded(mState, emps) {
+      const out = { dup: [], wait: [], rej: [] }, seen = {};
+      (mState.samples || []).forEach(x => {
+        if (!emps.includes(x.inspectorName) || x.status !== 'completed') return;
+        const n = normalizeInspectionTypeName(x.inspectionType);
+        if (x.needApproval && x.approval === 'rejected') return out.rej.push(x);
+        if (dxNeedsOk(x)) return out.wait.push(x);
+        const k = x.inspectorName + '§' + dxFinKey(n, x.lookupNumber, x.id); if (seen[k]) out.dup.push(x); else seen[k] = 1;
+      });
+      (mState.inspections || []).forEach(i => {
+        if (i.sampleId || !emps.includes(i.inspectorName)) return;
+        const k = i.inspectorName + '§' + dxFinKey(normalizeInspectionTypeName(i.inspectionType), i.lookupNumber, i.id); if (seen[k]) out.dup.push(i); else seen[k] = 1;
+      });
+      return out;
+    }
+    {
+      const _rf31 = renderFinancialTab;
+      renderFinancialTab = function (session, mState, state) {
+        _rf31.apply(this, arguments);
+        try {
+          const emps = session.role === 'admin' ? loadAuthConfig().employees : [session.inspectorName];
+          const ex = dxFinExcluded(mState, emps), w = document.getElementById('finMatrixWrap'); if (!w) return;
+          document.getElementById('finExclNote')?.remove();
+          const li = (x, why) => `<li>#${escapeHtml(x.lookupNumber || '—')} • ${escapeHtml(shortType ? shortType(x.inspectionType) : x.inspectionType)} • ${escapeHtml(x.inspectorName || '')} — ${why}</li>`;
+          const all = [...ex.wait.map(x => li(x, '⏳ بانتظار موافقة الإدارة')), ...ex.rej.map(x => li(x, '⛔ تم الرفض من الإدارة')), ...ex.dup.map(x => li(x, '♻️ مكررة (انحسبت مرة وحدة)'))];
+          w.insertAdjacentHTML('afterend', `<div id="finExclNote" class="rounded-xl border ${all.length ? 'border-amber-300 bg-amber-50 text-amber-950' : 'border-emerald-200 bg-emerald-50 text-emerald-900'} p-2.5 text-[11px] font-bold space-y-1"><div class="font-extrabold">🧮 الحساب: بنحسب بس المنفّذ فعلاً، وكل عينة مرة وحدة. ما بنحسب: لسا ما انعملت، لم تتم، أو مضافة من الموظف وما وافقت عليها الإدارة.</div>${all.length ? `<div>ما انحسب (${all.length}):</div><ul class="list-disc pr-5 space-y-0.5">${all.slice(0, 60).join('')}</ul>` : '<div>✅ ما في ولا عينة مستثناة هالشهر.</div>'}</div>`);
+        } catch (e) { console.warn('finExcl', e); }
+      };
+    }
+    // ===== إضافة عينة من الموظف: المحافظة + تنبيه إذا مش منطقته + بانتظار موافقة الإدارة =====
+    let MN_OUT_OK = '';
+    function mnGovWarn() {
+      const s = loadSession(), g = document.getElementById('mnGov')?.value || '', w = document.getElementById('mnGovWarn'); if (!w) return;
+      MN_OUT_OK = '';
+      const btn = document.getElementById('mnGoBtn'); if (btn) btn.textContent = 'فتح النموذج ←';
+      if (!s || s.role === 'admin' || !g) { w.innerHTML = ''; return; }
+      const ar = areasOf(s.inspectorName);
+      w.innerHTML = ar.length && !ar.includes(g) ? `<div class="rounded-xl border-2 border-amber-400 bg-amber-50 p-2 text-[11px] font-extrabold text-amber-900">⚠️ «${escapeHtml(g)}» مش من منطقتك (منطقتك: ${escapeHtml(ar.join('، '))}). إذا كمّلت بتنبعت للإدارة وبيبيّن عندها إنها من خارج منطقتك.</div>` : '';
+    }
+    {
+      const _mf31 = mnFields;
+      mnFields = function () {
+        const keepG = document.getElementById('mnGov')?.value || '';
+        _mf31.apply(this, arguments);
+        const s = loadSession(), box = document.getElementById('mnFieldsBox'); if (!s || !box) return;
+        const ar = s.role === 'admin' ? [] : areasOf(s.inspectorName);
+        const def = keepG || (s.province && s.province !== 'كل المناطق' && GOV_REGION[s.province] ? s.province : (ar[0] || ''));
+        const c = 'w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold bg-white';
+        const opts = ['شمال', 'وسط', 'جنوب'].map(r => `<optgroup label="${REGION_NAMES[r]}">${Object.keys(GOV_REGION).filter(g => GOV_REGION[g] === r).map(g => `<option value="${escapeAttr(g)}" ${g === def ? 'selected' : ''}>${escapeHtml(g)}${ar.includes(g) ? ' ✓' : ''}</option>`).join('')}</optgroup>`).join('');
+        box.insertAdjacentHTML('beforeend', `<div><label for="mnGov" class="block text-[11px] font-extrabold text-slate-700 mb-1">المحافظة <span class="text-red-600">*</span></label><select id="mnGov" onchange="mnGovWarn()" class="${c}"><option value="">— اختار المحافظة —</option>${opts}</select><div id="mnGovWarn" class="mt-1.5"></div></div>`);
+        if (s.role !== 'admin') box.insertAdjacentHTML('beforeend', '<p class="text-[11px] font-bold text-violet-800">ℹ️ العينة اللي بتضيفها بتنبعت للإدارة للموافقة، وما بتنحسب بالحساب المالي إلا بعد الموافقة.</p>');
+        const act = document.querySelector('#customModalActions button[onclick="mnStart()"]'); if (act) act.id = 'mnGoBtn';
+        mnGovWarn();
+      };
+      const _ms31 = mnStart;
+      mnStart = function () {
+        const s = loadSession(); if (!s) return;
+        const g = document.getElementById('mnGov')?.value || '', msg = t => { const m = document.getElementById('mnMsg'); if (m) m.textContent = t; };
+        if (document.getElementById('mnGov') && !g) return msg('اختار المحافظة.');
+        const emp = s.role !== 'admin', ar = emp ? areasOf(s.inspectorName) : [], out = emp && ar.length && g && !ar.includes(g);
+        if (out && MN_OUT_OK !== g) {
+          MN_OUT_OK = g; msg('');
+          const b = document.getElementById('mnGoBtn'); if (b) b.textContent = '⚠️ متابعة رغم إنها مش منطقتي';
+          const w = document.getElementById('mnGovWarn'); if (w && w.firstElementChild) { w.firstElementChild.classList.add('ring-2', 'ring-red-400'); w.firstElementChild.insertAdjacentHTML('beforeend', '<div class="text-red-700 mt-1">اكبس مرة ثانية للتأكيد.</div>'); }
+          return;
+        }
+        const _o = openSampleInspectionForm; let opened = null;
+        openSampleInspectionForm = function (id) { opened = id; };
+        try { _ms31.apply(this, arguments); } finally { openSampleInspectionForm = _o; }
+        if (!opened) return;
+        const st = loadState();
+        for (const m of Object.values(st.months || {})) {
+          const x = (m.samples || []).find(z => z.id === opened); if (!x) continue;
+          if (g) x.province = g;
+          if (emp) { x.needApproval = true; x.approval = 'pending'; x.addedAt = dxNowLocal(); if (out) x.outArea = { gov: g, areas: ar.slice() }; }
+          break;
+        }
+        MN_OUT_OK = '';
+        saveState(st, true); refreshAllViews(); openSampleInspectionForm(opened);
+      };
+    }
+    function dxFindRec(id) {
+      const st = loadState();
+      for (const [mk, m] of Object.entries(st.months || {})) {
+        const s = (m.samples || []).find(x => x.id === id); if (s) return { st, mk, m, s };
+        const i = (m.inspections || []).find(x => x.id === id); if (i) return { st, mk, m, i };
+      }
+      return null;
+    }
+    async function approveManual(id, ok) {
+      const sess = loadSession(); if (!sess || sess.role !== 'admin') return;
+      let note = '';
+      if (!ok) { const f0 = dxFindRec(id); if (!f0 || !f0.s) return; note = await askNote('⛔ رفض العينة #' + f0.s.lookupNumber, 'اكتب سبب الرفض (بيشوفه الموظف):', ''); if (!note) return; }
+      const f = dxFindRec(id); if (!f || !f.s || !f.s.needApproval) return;
+      f.s.approval = ok ? 'approved' : 'rejected'; f.s.approvalBy = sess.inspectorName; f.s.approvalAt = dxNowLocal(); f.s.rejectNote = ok ? '' : note;
+      saveState(f.st, true); refreshAllViews();
+      dxToast(ok ? `✅ تمت الموافقة على #${f.s.lookupNumber}` : `⛔ انرفضت #${f.s.lookupNumber}`, 2200);
+    }
+    function approveMissing(insId) {
+      const sess = loadSession(); if (!sess || sess.role !== 'admin') return;
+      const f = dxFindRec(insId); if (!f || !f.i) return;
+      f.i.missingApproved = { by: sess.inspectorName, at: dxNowLocal() };
+      saveState(f.st, true); refreshAllViews(); dxToast('✅ تمت الموافقة، والإشعار بضل لحد ما يعبّي البند', 2600);
+    }
+    function dxApprBadge(s) {
+      if (!s || !s.needApproval) return '';
+      if (s.approval === 'approved') return '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800">✅ وافقت الإدارة</span>';
+      if (s.approval === 'rejected') return `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-red-600 text-white" title="${escapeAttr(s.rejectNote || '')}">⛔ تم الرفض من الإدارة${s.rejectNote ? ': ' + escapeHtml(s.rejectNote) : ''}</span>`;
+      return '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-violet-100 text-violet-800">⏳ بانتظار موافقة الإدارة</span>';
+    }
+    {
+      const _rsc31 = renderSampleCardHtml;
+      renderSampleCardHtml = function (s) {
+        let h = _rsc31.apply(this, arguments);
+        try { const b = dxApprBadge(s); if (b) { const k = '#' + escapeHtml(s.lookupNumber) + '</span>'; const p = h.indexOf(k); if (p >= 0) h = h.slice(0, p + k.length) + b + h.slice(p + k.length); } } catch (e) {}
+        return h;
+      };
+    }
+    // «حفظ وخروج» من العينة: بينحفظ على الجهاز، وكمان بنعلّم العينة إنها انتركت بالنص عشان الإدارة تشوفها
+    {
+      const _ld31 = leaveDo;
+      leaveDo = function (mode) {
+        try {
+          if (mode === 'save' && currentEditingSampleId) {
+            const sess = loadSession(), f = dxFindRec(currentEditingSampleId);
+            if (sess && f && f.s && f.s.status !== 'completed' && canTouch(f.s)) { f.s.leftIncomplete = { at: dxNowLocal(), by: sess.inspectorName }; saveState(f.st, true); }
+          } else if (mode === 'drop' && currentEditingSampleId) {
+            const f = dxFindRec(currentEditingSampleId);
+            if (f && f.s && f.s.leftIncomplete && canTouch(f.s)) { f.s.leftIncomplete = null; saveState(f.st, true); }
+          }
+        } catch (e) { console.warn('leftIncomplete', e); }
+        return _ld31.apply(this, arguments);
+      };
+    }
+    // زر «رجوع» تحت: إذا ما تغيّر إشي بيرجع بدون أي تنبيه وبدون ما يحفظ أو يعدّل إشي
+    function formBack() {
+      if (!formIsOpen()) return;
+      let dirty = true; try { dirty = formDirty(); } catch (e) {}
+      if (dirty) return cancelInspectionForm();
+      LEAVE_OK = true;
+      try { formSecOpen = {}; document.getElementById('inspectionFormSection').classList.add('hidden'); switchTab(activeTabName || 'home'); } finally { LEAVE_OK = false; }
+    }
+    // الإشعارات عند الإدارة: عينات مضافة بانتظار الموافقة، فحوصات ناقصة، وعينات انتركت بالنص
+    {
+      const _rsl31 = renderStatusLists;
+      renderStatusLists = function (session, mState) {
+        _rsl31.apply(this, arguments);
+        try {
+          const box = document.getElementById('statusListsBox'); if (!box || !session) return;
+          const st = loadState(), admin = session.role === 'admin';
+          const btn = (oc, l, cls) => `<button type="button" onclick="${oc}" class="px-2.5 py-1.5 rounded-xl ${cls} text-xs font-extrabold shrink-0">${l}</button>`;
+          const row = (cls, title, note, btns) => `<div class="rounded-xl ${cls} p-2.5 flex flex-wrap items-center justify-between gap-2"><div class="min-w-0"><div class="text-xs font-extrabold text-slate-900">${title}</div><p class="text-[11px] font-bold text-slate-700">${note}</p></div><div class="flex flex-wrap gap-1.5">${btns || ''}</div></div>`;
+          const sT = (x, mk) => `#${escapeHtml(x.lookupNumber || '—')} <span class="text-[11px] font-bold text-blue-900">${escapeHtml(x.inspectionType)}</span>${mk && mk !== session.monthKey ? ` <span class="text-[10px] text-slate-500">(${escapeHtml(monthLabel(mk))})</span>` : ''}`;
+          const rows = [];
+          for (const [mk, m] of Object.entries(st.months || {})) {
+            const insBy = {}; (m.inspections || []).forEach(i => { if (i.sampleId) insBy[i.sampleId] = i; });
+            (m.samples || []).forEach(x => {
+              if (!x.needApproval) return;
+              const mine = x.inspectorName === session.inspectorName;
+              if (!admin && !mine) return;
+              const i = insBy[x.id], stt = x.status === 'completed' ? '✅ منفّذة' + (i && i.overallCompliance ? ' — ' + escapeHtml(i.overallCompliance) : '') : x.status === 'notdone' ? '⛔ لم تتم' : '⏳ لسا ما انعملت';
+              const out = x.outArea ? ` • <span class="text-red-700">⚠️ من خارج منطقته (${escapeHtml(x.outArea.gov)})</span>` : '';
+              if (admin && (x.approval || 'pending') === 'pending') rows.push(row('bg-violet-50 border-2 border-violet-400', sT(x, mk), `🆕 عينة أضافها ${escapeHtml(x.inspectorName)} • ${escapeHtml(x.province || '')} • ${stt}${out} — بانتظار موافقتك`, (i ? btn(`showInspectionDetail('${escapeAttr(i.id)}')`, '👁️ عرض', 'bg-white border border-violet-300 text-violet-900') : '') + btn(`approveManual('${escapeAttr(x.id)}',true)`, '✅ موافقة', 'bg-emerald-600 text-white') + btn(`approveManual('${escapeAttr(x.id)}',false)`, '⛔ رفض', 'bg-red-600 text-white')));
+              if (!admin && mine && x.approval === 'rejected' && mk === session.monthKey) rows.push(row('bg-red-50 border-2 border-red-400', sT(x, mk), `⛔ تم الرفض من الإدارة${x.rejectNote ? ': «' + escapeHtml(x.rejectNote) + '»' : ''} — ما بتنحسب بالحساب المالي`, ''));
+              if (!admin && mine && (x.approval || 'pending') === 'pending') rows.push(row('bg-violet-50 border border-violet-300', sT(x, mk), `⏳ عينة أضفتها، بانتظار موافقة الإدارة • ${stt}`, ''));
+            });
+            if (admin) {
+              (m.inspections || []).forEach(i => {
+                if (!Array.isArray(i.missingItems) || !i.missingItems.length || i.inspectorName === session.inspectorName) return;
+                const ap = i.missingApproved;
+                rows.push(row(ap ? 'bg-amber-50 border border-amber-300' : 'bg-amber-50 border-2 border-amber-400', `${escapeHtml(i.inspectionType)} — #${escapeHtml(i.lookupNumber || 'يدوي')}${mk !== session.monthKey ? ` <span class="text-[10px] text-slate-500">(${escapeHtml(monthLabel(mk))})</span>` : ''}`, `${ap ? '✅ تم الموافقة لكن ما قام بتعبئة البند' : '⚠️ تابع على أية حال وفي بند ناقص'} • ${escapeHtml(i.inspectorName)} • ناقص: ${escapeHtml(i.missingItems.join('، '))}`, btn(`showInspectionDetail('${escapeAttr(i.id)}')`, '👁️ عرض', 'bg-white border border-amber-300 text-amber-900') + (ap ? '' : btn(`approveMissing('${escapeAttr(i.id)}')`, '✅ موافقة', 'bg-emerald-600 text-white'))));
+              });
+              (m.samples || []).forEach(x => {
+                if (!x.leftIncomplete || x.status === 'completed' || x.status === 'notdone' || x.inspectorName === session.inspectorName) return;
+                rows.push(row('bg-sky-50 border border-sky-300', sT(x, mk), `↩️ ${escapeHtml(x.inspectorName)} بلّش فيها وطلع بدون ما يبعتها (${escapeHtml(x.leftIncomplete.at || '')}) — لسا مش مكتملة`, ''));
+              });
+            }
+          }
+          if (!rows.length) return;
+          const sec = box.firstElementChild; if (!sec) return;
+          let grid = sec.querySelector('.grid');
+          if (!grid) { const p = sec.querySelector(':scope > p'); if (p) p.remove(); sec.insertAdjacentHTML('beforeend', '<div class="grid grid-cols-1 md:grid-cols-2 gap-2"></div>'); grid = sec.querySelector('.grid'); }
+          grid.insertAdjacentHTML('afterbegin', rows.join(''));
+          const b = sec.querySelector('span.rounded-full'); if (b) b.textContent = String(Number(b.textContent || 0) + rows.length);
+        } catch (e) { console.warn('notes31', e); }
+      };
+    }
+    // «تبديل عينة» و«إضافة عينة فردية»: للإدارة بس، حتى لو تبدّل الحساب بنفس الجهاز
+    function dxAdminOnlyGuard() { const s = loadSession(); if (s && s.role === 'admin') return; ['swapSampleBtn', 'addSingleBtn'].forEach(id => document.getElementById(id)?.remove()); }
+    { const _rav31 = refreshAllViews; refreshAllViews = function () { const r = _rav31.apply(this, arguments); try { dxAdminOnlyGuard(); } catch (e) {} return r; }; }
+    // ===== v31: عرض الملفات منظّم (عرض + فتح إكسل): الموظف، المنطقة، منفّذة، النتيجة بعمود لحاله، والمؤجل/لم تتم/الناقص فوق بلون =====
+    let XL_MK = ''; // شهر الملف المعروض (لملفات الشهور القديمة)، فاضي = شهر الجلسة
+    function dxWithMonth(mk, fn) {
+      if (!mk) return fn();
+      const _ls = loadSession;
+      loadSession = function () { const s = _ls.apply(this, arguments); return s ? { ...s, monthKey: mk } : s; };
+      try { return fn(); } finally { loadSession = _ls; }
+    }
+    const DX_SP = {
+      nd: { l: '⛔ لم تتم', cls: 'bg-red-100', argb: 'FFFECACA', r: 0 },
+      post: { l: '⏸️ مؤجلة', cls: 'bg-violet-100', argb: 'FFEDE9FE', r: 1 },
+      inc: { l: '⚠️ مش كاملة', cls: 'bg-orange-100', argb: 'FFFFEDD5', r: 2 },
+      wait: { l: '⏳ بانتظار رد الشركة', cls: 'bg-sky-100', argb: 'FFE0F2FE', r: 3 },
+    };
+    function dxSmpInfo(x, insBy) {
+      const ins = insBy[x.id], miss = ins && Array.isArray(ins.missingItems) && ins.missingItems.length ? ins.missingItems : null;
+      let sp = '';
+      if (x.status === 'notdone') sp = 'nd'; else if (x.status === 'postponed') sp = 'post';
+      else if ((x.status === 'completed' && miss) || (x.status !== 'completed' && x.leftIncomplete)) sp = 'inc';
+      else if (x.status === 'awaiting') sp = 'wait';
+      const gov = String(x.province || '').trim(), reg = REGION_NAMES[GOV_REGION[gov]] || '';
+      const done = x.status === 'completed';
+      const note = sp === 'nd' ? (x.notDoneNote || '') : sp === 'post' ? (x.postponeNote || '') : sp === 'inc' ? (miss ? 'ناقص: ' + miss.join('، ') : 'بلّش فيها وما كمّلها') : sp === 'wait' ? 'بانتظار رد الشركة الفنية' : '';
+      return { sp, emp: x.inspectorName || '', area: gov && GOV_REGION[gov] ? `${gov} — ${reg}` : (gov || '—'), done: done ? 'منفّذة' : 'غير منفّذة', res: done && ins ? (ins.overallCompliance || '') : '', note, appr: x.needApproval ? (x.approval === 'approved' ? 'وافقت الإدارة' : x.approval === 'rejected' ? 'تم الرفض من الإدارة' : 'بانتظار موافقة الإدارة') : '' };
+    }
+    function dxOrderSamples(list, insBy) {
+      return list.map((x, i) => ({ x, i, f: dxSmpInfo(x, insBy) })).sort((a, b) => ((a.f.sp ? DX_SP[a.f.sp].r : 9) - (b.f.sp ? DX_SP[b.f.sp].r : 9)) || (a.i - b.i));
+    }
+    function dxRawLatLng(rr) {
+      rr = rr || {}; const ks = Object.keys(rr), nk = k => nzAr(k).toLowerCase();
+      const kLat = ks.find(k => /(^|[^a-z])lat|latitude|خط العرض/.test(nk(k))), kLng = ks.find(k => /(^|[^a-z])(lng|lon|long)|longitude|خط الطول/.test(nk(k)) && !/length/.test(nk(k)));
+      if (kLat && kLng && String(rr[kLat] ?? '').trim() && String(rr[kLng] ?? '').trim()) return String(rr[kLat]).trim() + ',' + String(rr[kLng]).trim();
+      return '';
+    }
+    function dxBoxCoord(name) { const g = window.DX_GEO, k = geoKey(name); return g && k && g[k] ? { lat: g[k][0], lng: g[k][1] } : null; }
+    function dxOrganizeXlView(batchId, hlId) {
+      const v = document.getElementById('xlView'); if (!v || v.classList.contains('hidden')) return;
+      const sess = loadSession(); if (!sess) return;
+      const m = ensureMonthState(loadState(), sess.monthKey), insBy = {}; (m.inspections || []).forEach(i => { if (i.sampleId) insBy[i.sampleId] = i; });
+      const hr = v.querySelector('thead tr'); if (!hr || hr.dataset.dx31) return; hr.dataset.dx31 = '1';
+      const trs = [...v.querySelectorAll('tbody tr[id^="xlr_"]')];
+      const heads = () => [...hr.children].map(t => t.textContent.trim());
+      const iRes = heads().indexOf('النتيجة');
+      if (iRes >= 0) { hr.children[iRes].remove(); trs.forEach(tr => tr.children[iRes]?.remove()); }
+      const iSt = heads().indexOf('الحالة'); if (iSt < 0) return;
+      const th = l => `<th class="p-2 font-extrabold whitespace-nowrap border border-slate-300 bg-emerald-50 sticky top-0">${escapeHtml(l)}</th>`;
+      const td = (h, cls) => `<td class="px-1.5 py-1.5 whitespace-nowrap border border-slate-200 font-bold ${cls || ''}">${h}</td>`;
+      const resCls = { 'مطابق': 'text-emerald-700', 'غير مطابق': 'text-red-700', 'مطابق بحاجة إلى بعض التصويب': 'text-amber-700' };
+      const info = {}; let anySp = 0;
+      trs.forEach(tr => { const x = m.samples.find(y => y.id === tr.id.slice(4)); if (x) { info[tr.id] = dxSmpInfo(x, insBy); if (info[tr.id].sp) anySp++; } });
+      hr.children[iSt].insertAdjacentHTML('afterend', th('الموظف') + th('المنطقة') + th('منفّذة') + th('النتيجة') + (anySp ? th('ملاحظة') : ''));
+      trs.forEach(tr => {
+        const f = info[tr.id]; const cell = tr.children[iSt]; if (!cell) return;
+        if (!f) { cell.insertAdjacentHTML('afterend', td('') + td('') + td('') + td('') + (anySp ? td('') : '')); return; }
+        cell.insertAdjacentHTML('afterend', td(escapeHtml(f.emp)) + td(escapeHtml(f.area)) + td(f.done === 'منفّذة' ? '✅ منفّذة' : '<span class="text-slate-500">غير منفّذة</span>') + td(escapeHtml(f.res), 'font-extrabold ' + (resCls[f.res] || '')) + (anySp ? td(f.sp ? `<span class="font-extrabold">${DX_SP[f.sp].l}</span>${f.note ? ' • ' + escapeHtml(f.note) : ''}` : '', 'whitespace-normal min-w-[10rem]') : ''));
+        if (f.appr) cell.insertAdjacentHTML('beforeend', `<span class="block text-[9px] font-extrabold ${f.appr === 'تم الرفض من الإدارة' ? 'text-red-700' : f.appr === 'وافقت الإدارة' ? 'text-emerald-700' : 'text-violet-700'}">${escapeHtml(f.appr)}</span>`);
+      });
+      // صيانة خفيفة: الإحداثية الأولى من ملف الإكسل بطولها، وجنب اسم الصندوق إحداثيات الصندوق نفسه
+      const anyX = trs.map(tr => m.samples.find(y => y.id === tr.id.slice(4))).find(Boolean);
+      if (anyX && normalizeInspectionTypeName(anyX.inspectionType) === 'فحص الصيانات الخفيفة') {
+        const hs = heads(), iGeo = hs.findIndex(h => h.includes('📍')), iBox = hs.findIndex(h => /^(Box Name|رقم الصندوق)$/i.test(h));
+        const link = c => c ? `<a href="${mapUrl(c)}" target="_blank" rel="noopener" class="text-sky-700 underline font-extrabold">📍 ${escapeHtml(c.txt || (c.lat + ',' + c.lng))}</a>` : '<span class="text-[10px] text-slate-400">ما في</span>';
+        // من اليسار لليمين عشان ما تتزحلق الأرقام
+        const ops = [];
+        if (iBox >= 0) ops.push([iBox, 'إحداثيات الصندوق', x => { const c = dxBoxCoord(boxOf(x)); return c ? link(c) : '<span class="text-[10px] text-slate-500">مش بملف الصناديق</span>'; }]);
+        if (iGeo >= 0) ops.push([iGeo, 'الإحداثيات (من الملف)', x => { const t = dxRawLatLng(x.rawRow), c = coordFromRow(x.rawRow); return c ? link({ ...c, txt: t || (c.lat + ',' + c.lng) }) : '<span class="text-[10px] text-slate-400">ما في بالملف</span>'; }]);
+        ops.sort((a, b) => b[0] - a[0]).forEach(([i, l, fn]) => {
+          hr.children[i].insertAdjacentHTML('afterend', th(l));
+          trs.forEach(tr => { const x = m.samples.find(y => y.id === tr.id.slice(4)); tr.children[i]?.insertAdjacentHTML('afterend', td(x ? fn(x) : '')); });
+        });
+      }
+      // الترتيب: لم تتم، مؤجلة، مش كاملة، بانتظار الشركة، وبعدين الباقي — وكل وحدة بلونها
+      const tb = trs[0] && trs[0].parentElement;
+      if (tb) {
+        const rk = tr => info[tr.id] && info[tr.id].sp ? DX_SP[info[tr.id].sp].r : 9;
+        trs.map((tr, i) => ({ tr, i })).sort((a, b) => (rk(a.tr) - rk(b.tr)) || (a.i - b.i)).forEach(({ tr }, n) => {
+          tb.appendChild(tr);
+          const f = info[tr.id];
+          if (f && f.sp && !tr.className.includes('outline')) tr.className = DX_SP[f.sp].cls;
+          const c0 = tr.children[0]; if (c0 && /^\d+$/.test(c0.textContent.trim())) c0.textContent = String(n + 1);
+        });
+      }
+      if (anySp) {
+        const cnt = k => trs.filter(tr => info[tr.id] && info[tr.id].sp === k).length;
+        const leg = Object.entries(DX_SP).filter(([k]) => cnt(k)).map(([k, o]) => `<span class="px-2 py-0.5 rounded-full ${o.cls} text-slate-900">${o.l}: ${cnt(k)}</span>`).join(' ');
+        const bar = v.querySelector('#xlSearch')?.parentElement;
+        bar?.insertAdjacentHTML('beforebegin', `<div class="shrink-0 px-3 py-1.5 border-b border-slate-200 bg-slate-50 text-[11px] font-extrabold text-slate-700 flex flex-wrap items-center gap-1.5">بأول الملف: ${leg}</div>`);
+      }
+      if (hlId) setTimeout(() => document.getElementById('xlr_' + hlId)?.scrollIntoView({ block: 'center', inline: 'nearest' }), 80);
+    }
+    {
+      const _sbt31 = showBatchTable;
+      showBatchTable = function (batchId, hlId) {
+        const run = () => { const r = _sbt31.apply(this, [batchId, hlId]); try { dxOrganizeXlView(batchId, hlId); } catch (e) { console.warn('xlOrg', e); } return r; };
+        return dxWithMonth(XL_MK, run);
+      };
+      const _cbt31 = closeBatchTable; closeBatchTable = function () { XL_MK = ''; return _cbt31.apply(this, arguments); };
+    }
+    // ملف إكسل منظّم: نفس الترتيب والألوان والأعمدة
+    async function dxBatchWorkbook(batchId, mode, mk) {
+      const sess = loadSession(); if (!sess || !window.ExcelJS) return null;
+      const st = loadState(), m = ensureMonthState(st, mk || XL_MK || sess.monthKey), b = (m.batches || []).find(x => x.id === batchId);
+      let list = m.samples.filter(x => x.batchId === batchId); if (sess.role !== 'admin') list = list.filter(x => x.inspectorName === sess.inspectorName);
+      if (!list.length) return null;
+      const insBy = {}; (m.inspections || []).forEach(i => { if (i.sampleId) insBy[i.sampleId] = i; });
+      const t = normalizeInspectionTypeName(list[0].inspectionType || ''), lm = t === 'فحص الصيانات الخفيفة';
+      let cols;
+      if (mode === 'key') {
+        const tl = thirdLabel(t), hasOnt = ['تركيبات الفايبر أو النحاس', 'حوسبة', 'حوسبة أعطال'].includes(t);
+        cols = [['رقم', x => String(x.lookupNumber || '')], ['المشترك', x => x.subscriberName || ''], ...(hasOnt ? [['ONT Serial', x => ontOf(x)]] : []), ['Box Name', x => boxOf(x)], ...(lm ? [['إحداثيات الصندوق', x => ({ geo: dxBoxCoord(boxOf(x)) })]] : []), ...(tl ? [[tl, x => thirdVal(x)]] : []),
+          ['الإحداثيات', x => { const c = coordOf(x); return { geo: c, txt: lm ? dxRawLatLng(x.rawRow) : '' }; }], ['نص النسخ', x => copyTextOf(x)]];
+      } else {
+        const rk = xlCols(list.map(x => x.rawRow));
+        cols = rk.length ? rk.map(k => [k, x => xlFmt((x.rawRow || {})[k])]) : [['الرقم', x => x.lookupNumber], ['المشترك', x => x.subscriberName], ['الشركة الفنية', x => x.contractorName]];
+        if (lm) cols.push(['إحداثيات الصندوق', x => ({ geo: dxBoxCoord(boxOf(x)) })]);
+      }
+      const lead = [['م'], ['الحالة'], ['الموظف'], ['المنطقة'], ['منفّذة'], ['النتيجة'], ['ملاحظة']];
+      const wb = new ExcelJS.Workbook(); wb.creator = 'DURACOM';
+      const ws = wb.addWorksheet((shortType(t) || 'عينات').slice(0, 30), { views: [{ rightToLeft: true, state: 'frozen', ySplit: 1 }] });
+      const head = [...lead.map(x => x[0]), ...cols.map(c => c[0])];
+      ws.addRow(head); ws.getRow(1).font = { bold: true }; ws.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD1FAE5' } };
+      const stl = x => ({ awaiting: '⏳ بانتظار رد الشركة', completed: 'منفّذة', notdone: '⛔ لم تتم', postponed: '⏸️ مؤجلة' }[x.status] || 'متبقية');
+      dxOrderSamples(list, insBy).forEach(({ x, f }, n) => {
+        const vals = cols.map(c => c[1](x));
+        const row = ws.addRow([n + 1, (f.sp ? DX_SP[f.sp].l : stl(x)) + (f.appr ? ' • ' + f.appr : ''), f.emp, f.area, f.done, f.res, f.note, ...vals.map(v => v && typeof v === 'object' ? (v.geo ? (v.txt || `${v.geo.lat},${v.geo.lng}`) : 'ما في') : v)]);
+        vals.forEach((v, j) => { if (v && typeof v === 'object' && v.geo) { const cell = row.getCell(lead.length + j + 1); cell.value = { text: '📍 ' + (v.txt || `${v.geo.lat},${v.geo.lng}`), hyperlink: mapUrl(v.geo) }; cell.font = { color: { argb: 'FF1D4ED8' }, underline: true }; } });
+        if (f.sp) row.eachCell({ includeEmpty: true }, c => { c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: DX_SP[f.sp].argb } }; });
+        const rc = row.getCell(6); if (f.res) rc.font = { bold: true, color: { argb: f.res === 'مطابق' ? 'FF047857' : f.res === 'غير مطابق' ? 'FFB91C1C' : 'FFB45309' } };
+      });
+      ws.columns.forEach((col, i) => { col.width = [5, 18, 16, 18, 11, 24, 28][i] || 16; });
+      const buf = await wb.xlsx.writeBuffer();
+      let name = (b && b.fileName ? b.fileName.replace(/\.[^.]+$/, '') : shortType(t)) + (sess.role !== 'admin' ? ' - ' + sess.inspectorName : '') + ' - منظّم.xlsx';
+      return { blob: new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), name, n: list.length };
+    }
+    async function dxShareBlob(blob, name) {
+      const file = new File([blob], name, { type: blob.type });
+      try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: name }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+      saveToDevice(file, name); dxToast('📗 انحفظ الملف بالتنزيلات، افتحه من الإشعار بإكسل', 3000);
+    }
+    {
+      const _obe31 = openBatchExcel;
+      openBatchExcel = async function (batchId) {
+        let r = null; try { r = await dxBatchWorkbook(batchId, 'full'); } catch (e) { console.warn('xlWb', e); }
+        if (!r) return _obe31.apply(this, arguments);
+        window.__dxLastWb = { name: r.name, n: r.n };
+        return dxShareBlob(r.blob, r.name);
+      };
+      const _xke31 = xlKeyExcel;
+      xlKeyExcel = async function (batchId) {
+        let r = null; try { r = await dxBatchWorkbook(batchId, 'key'); } catch (e) { console.warn('xlWb', e); }
+        if (!r) return _xke31.apply(this, arguments);
+        window.__dxLastWb = { name: r.name, n: r.n };
+        const u = URL.createObjectURL(r.blob), a = document.createElement('a'); a.href = u; a.download = r.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
+      };
+    }
+    // ===== v31: إحداثيات الكابينة لطلبات الفصل (حسب محافظة العينة، ورام الله ↔ القدس بس) + التمديد الداخلي من ملف الصناديق =====
+    let CAB_IDX = null;
+    async function dxCabIndex() {
+      const m = GEOK.cab && GEOK.cab.meta; if (!m) return null;
+      if (CAB_IDX && CAB_IDX.v === m.v) return CAB_IDX;
+      const d = await coordsLoad('cab'); if (!d) return null;
+      const byGov = {};
+      for (const sh of d.sheets || []) {
+        const hs = sh.heads || [], sg = govsIn(sh.name || '')[0] || '';
+        const iName = hs.findIndex(h => /cabinet|كابين|خزان|fdh/.test(nzAr(h).toLowerCase()) && !GEO_LL_RE.test(nzAr(h).toLowerCase()));
+        const iDist = hs.findIndex(h => /district|محافظ|governorate/.test(nzAr(h).toLowerCase()));
+        if (iName < 0) continue;
+        for (const r of sh.rows || []) {
+          const o = {}; hs.forEach((h, j) => { o[h] = r[j]; });
+          const c = coordFromRow(o); if (!c) continue;
+          const g = sg || (iDist >= 0 ? govsIn(r[iDist])[0] : '') || '';
+          const k = geoKey(r[iName]); if (!k || !g) continue;
+          (byGov[g] = byGov[g] || {})[k] = { lat: c.lat, lng: c.lng };
+        }
+      }
+      CAB_IDX = { v: m.v, byGov };
+      return CAB_IDX;
+    }
+    function dxCabName(s) { const b = String(boxOf(s) || '').trim(); if (b && b.includes('-')) return b.split('-')[0].trim(); return dxCol(s.rawRow || {}, ['Cabinet Name', 'Cabinate Name', 'اسم الكابينة']) || b; }
+    function dxSampleGov(s) { const p = String(s.province || '').trim(); if (GOV_REGION[p]) return p; try { const d = detectSampleGov(s); return (d && d.gov) || ''; } catch (e) { return ''; } }
+    // النتيجة: {c, gov, cab} أو {miss: السبب}
+    async function dxCabCoord(s) {
+      const cab = dxCabName(s); if (!cab) return { miss: 'ما في اسم صندوق/كابينة بالعينة' };
+      const idx = await dxCabIndex(); if (!idx) return { miss: GEOK.cab ? 'ملف الكبائن لسا ما نزل على هالجهاز' : 'ملف الكبائن مش مرفوع', cab };
+      const gov = dxSampleGov(s); if (!gov) return { miss: 'ما عرفنا محافظة العينة', cab };
+      const k = geoKey(cab), tryG = [gov, ...(gov === 'رام الله' ? ['القدس'] : gov === 'القدس' ? ['رام الله'] : [])];
+      for (const g of tryG) { const c = idx.byGov[g] && idx.byGov[g][k]; if (c) return { c, gov: g, cab, alt: g !== gov }; }
+      return { miss: `الكابينة «${cab}» مش موجودة بملف الكبائن (محافظة ${tryG.join(' / ')})`, cab };
+    }
+    function dxBoxOnly(name) { const g = GEOK.box && GEOK.box.map, k = geoKey(name); return g && k && g[k] ? { lat: g[k][0], lng: g[k][1] } : null; }
+    {
+      const _co31 = coordOf;
+      coordOf = function (x) {
+        const r = _co31.apply(this, arguments); if (r || !x) return r;
+        if (isInternalExtensionFaultType(normalizeInspectionTypeName(x.inspectionType || ''))) { const c = dxBoxOnly(boxOf(x)); if (c) return { ...c, from: 'ملف الصناديق' }; }
+        return null;
+      };
+      const _cl31 = dxCoordLinks;
+      dxCoordLinks = function (s) {
+        const t = normalizeInspectionTypeName(s.inspectionType || '');
+        if (isInternalExtensionFaultType(t)) {
+          const own = coordFromRow(s.rawRow), box = boxOf(s), c = dxBoxOnly(box);
+          const a = (cc, l) => `<a href="${mapUrl(cc)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-extrabold">📍 ${l}</a>`;
+          const links = []; if (own) links.push(a(own, 'من الملف')); if (c) links.push(a(c, `الصندوق ${escapeHtml(box)} (من ملف الصناديق)`));
+          return links.length ? links.join(' ') : `<span class="text-[11px] font-extrabold text-amber-700">⚠️ لا توجد إحداثيات على ملف الصناديق${box ? ` (الصندوق «${escapeHtml(box)}»)` : ''}</span>`;
+        }
+        return _cl31.apply(this, arguments);
+      };
+      const _ffi31 = dxFormFileInfo;
+      dxFormFileInfo = function (a) {
+        _ffi31.apply(this, arguments);
+        const s = a && a.sample; if (!s) return;
+        const t = normalizeInspectionTypeName(s.inspectionType || ''), grid = document.getElementById('formAutoFieldsGrid'); if (!grid) return;
+        if (t !== 'فحص طلبات الفصل') return;
+        const id = 'dxCabCell';
+        grid.insertAdjacentHTML('beforeend', `<div id="${id}" class="dx-fi rounded-xl border border-slate-200 bg-white px-3 py-2"><span class="block text-[11px] font-bold text-slate-500 mb-0.5">إحداثيات الكابينة</span><div class="text-xs font-extrabold text-slate-500">⏳ عم بدوّر بملف الكبائن...</div></div>`);
+        const sid = s.id;
+        dxCabCoord(s).then(r => {
+          const el = document.getElementById(id); if (!el || currentEditingSampleId !== sid) return;
+          el.lastElementChild.innerHTML = r.c ? `<a href="${mapUrl(r.c)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-800 text-[11px] font-extrabold">🗄️ ${escapeHtml(r.cab)} • ${r.c.lat.toFixed(6)},${r.c.lng.toFixed(6)}</a>${r.alt ? ` <span class="text-[10px] font-bold text-slate-500">(لقيناها بـ${escapeHtml(r.gov)})</span>` : ''}` : `<span class="text-amber-700">⚠️ ${escapeHtml(r.miss)}</span>`;
+        }).catch(e => console.warn('cab', e));
+      };
+    }
+    // ===== v31: عند الموظفين «📂 ملفات العينات»: صفحة «عينات الشهر» + بحث بالشهر والسنة وكلمة، وبترجع للملفات القديمة =====
+    const SMPF = { mk: '', q: '', all: false };
+    function smpfEnsure() {
+      const sec = document.getElementById('tab-upload'); if (!sec) return null;
+      let pg = document.getElementById('smpFilesPage');
+      if (!pg) {
+        const head = sec.firstElementChild;
+        head.insertAdjacentHTML('afterend', `<div id="smpFilesPage" class="space-y-3">
+          <div class="max-w-xl mx-auto rounded-2xl border border-slate-200 bg-slate-50 p-3 space-y-2">
+            <div class="text-center text-xs font-extrabold text-slate-700">🔎 بحث بالملفات</div>
+            <div class="flex flex-wrap items-end justify-center gap-2">
+              <div><label for="smpfMonth" class="block text-[11px] font-bold text-slate-600 mb-1 text-center">الشهر والسنة</label><input id="smpfMonth" type="month" onchange="SMPF.mk=this.value;SMPF.all=false;renderSmpFiles()" class="rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-bold" /></div>
+              <div class="flex-1 min-w-[10rem]"><label for="smpfQ" class="block text-[11px] font-bold text-slate-600 mb-1 text-center">كلمة البحث</label><input id="smpfQ" type="search" oninput="SMPF.q=this.value;renderSmpFiles()" placeholder="رقم عينة، اسم مشترك، صندوق، اسم ملف..." class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold" /></div>
+            </div>
+            <div class="flex flex-wrap justify-center gap-1.5">
+              <button type="button" onclick="SMPF.mk='';SMPF.all=false;document.getElementById('smpfMonth').value=loadSession().monthKey;renderSmpFiles()" class="px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-[11px] font-extrabold">📅 الشهر الحالي</button>
+              <button type="button" onclick="SMPF.all=!SMPF.all;renderSmpFiles()" id="smpfAllBtn" class="px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-[11px] font-extrabold">🗂️ البحث بكل الشهور</button>
+            </div>
+          </div>
+          <div id="smpfRes" class="space-y-2"></div>
+        </div>`);
+        pg = document.getElementById('smpFilesPage');
+      }
+      return pg;
+    }
+    function renderSmpFiles() {
+      const sess = loadSession(), res = document.getElementById('smpfRes'); if (!sess || !res) return;
+      const st = loadState(), me = sess.inspectorName, mk = SMPF.mk || sess.monthKey, q = nzAr(String(SMPF.q || '').trim()).toLowerCase();
+      const mi = document.getElementById('smpfMonth'); if (mi && !mi.value) mi.value = mk; if (mi) mi.max = getTodayDateStr().slice(0, 7);
+      const ab = document.getElementById('smpfAllBtn'); if (ab) ab.className = 'px-3 py-1.5 rounded-xl border text-[11px] font-extrabold ' + (SMPF.all ? 'bg-blue-900 text-white border-blue-900' : 'bg-white border-slate-300');
+      const months = SMPF.all ? Object.keys(st.months || {}).sort().reverse() : [mk];
+      const btn = (oc, l, cls) => `<button type="button" onclick="${oc}" class="px-2.5 py-1.5 rounded-xl ${cls} text-xs font-extrabold shrink-0">${l}</button>`;
+      const sm = (x, k) => [x.lookupNumber, x.subscriberName, boxOf(x), x.contractorName, (x.extraDetails || {}).exchangeName, k].some(v => nzAr(String(v || '')).toLowerCase().includes(q));
+      let h = '', nFiles = 0, nHits = 0;
+      for (const k of months) {
+        const m = (st.months || {})[k]; if (!m) continue;
+        const mine = (m.samples || []).filter(x => x.inspectorName === me); if (!mine.length) continue;
+        const groups = {}; mine.forEach(x => (groups[x.batchId || 'manual'] = groups[x.batchId || 'manual'] || []).push(x));
+        const cards = [];
+        for (const [bid, arr] of Object.entries(groups)) {
+          const b = (m.batches || []).find(z => z.id === bid), name = b ? b.fileName : (bid === 'manual' ? '➕ عينات مضافة يدوياً' : 'ملف'), typ = (b && b.inspectionType) || arr[0].inspectionType;
+          const hits = q ? arr.filter(x => sm(x, '')) : [];
+          const fileHit = q && nzAr(String(name + ' ' + typ)).toLowerCase().includes(q);
+          if (q && !hits.length && !fileHit) continue;
+          nFiles++; nHits += hits.length;
+          const c = s => arr.filter(x => x.status === s).length, dn = c('completed');
+          const mkArg = `'${escapeAttr(k)}'`;
+          cards.push(`<div class="rounded-2xl border border-slate-200 bg-white p-3 space-y-2"><div class="flex flex-wrap items-center justify-between gap-2"><div class="min-w-0"><div class="text-xs sm:text-sm font-extrabold text-slate-900 truncate">📊 ${escapeHtml(name)}</div><div class="text-[11px] font-bold text-slate-600">${escapeHtml(typ)} • ${arr.length} عينة • ✅ منفّذ ${dn}${c('notdone') ? ' • ⛔ لم تتم ' + c('notdone') : ''}${c('postponed') ? ' • ⏸️ مؤجلة ' + c('postponed') : ''} • متبقي ${arr.length - dn - c('notdone')}</div></div><div class="flex gap-1.5">${btn(`smpfOpen('${escapeAttr(bid)}',${mkArg},'')`, '👁️ عرض', 'bg-blue-900 text-white')}${bid !== 'manual' ? btn(`smpfExcel('${escapeAttr(bid)}',${mkArg})`, '📗 إكسل', 'bg-emerald-700 text-white') : ''}</div></div>${hits.length ? `<div class="grid grid-cols-1 md:grid-cols-2 gap-1.5">${hits.slice(0, 30).map(x => `<button type="button" onclick="smpfOpen('${escapeAttr(bid)}',${mkArg},'${escapeAttr(x.id)}')" class="text-right rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 px-2.5 py-1.5"><span class="text-xs font-extrabold text-slate-900">#${escapeHtml(x.lookupNumber || '—')}</span> ${statusBadge(x, 'text-[10px]')}<span class="block text-[11px] font-bold text-slate-600 truncate">${escapeHtml([x.subscriberName, boxOf(x)].filter(Boolean).join(' • '))}</span></button>`).join('')}</div>` : ''}</div>`);
+        }
+        if (cards.length) h += `<div class="space-y-2"><h3 class="text-xs sm:text-sm font-extrabold text-blue-950 pt-1">🗓️ عينات شهر ${escapeHtml(monthLabel(k))}${k === sess.monthKey ? ' (الشهر الحالي)' : ''}</h3>${cards.join('')}</div>`;
+      }
+      res.innerHTML = (q ? `<p class="text-center text-[11px] font-bold text-slate-600">${nHits} عينة بـ${nFiles} ملف${SMPF.all ? ' (كل الشهور)' : ''}</p>` : '') + (h || `<div class="rounded-2xl border border-slate-200 bg-white p-4 text-center text-xs font-bold text-slate-500">${q ? 'ما لقينا إشي بهالبحث' + (SMPF.all ? '' : ' بهالشهر، جرّب «البحث بكل الشهور»') + '.' : 'ما في عينات إلك بهالشهر.'}</div>`);
+    }
+    function smpfOpen(bid, mk, hl) { const s = loadSession(); XL_MK = s && mk !== s.monthKey ? mk : ''; showBatchTable(bid, hl || undefined); }
+    async function smpfExcel(bid, mk) { const s = loadSession(); XL_MK = s && mk !== s.monthKey ? mk : ''; try { await openBatchExcel(bid); } finally { XL_MK = ''; } }
+    {
+      const _ap31 = applyUploadPerm;
+      applyUploadPerm = function () {
+        _ap31.apply(this, arguments);
+        const s = loadSession(); if (!s) return;
+        const fo = s.role !== 'admin' && filesOnly(), sec = document.getElementById('tab-upload'); if (!sec) return;
+        if (fo) document.querySelectorAll('.nav-btn[data-nav="upload"]').forEach(b => { b.textContent = '📂 ملفات العينات'; });
+        const h2 = sec.firstElementChild && sec.firstElementChild.querySelector('h2');
+        if (!fo) { document.getElementById('smpFilesPage')?.remove(); const ul = document.getElementById('uploadedBatchesList'); if (ul) ul.style.display = ''; return; }
+        if (h2) h2.textContent = '📂 عينات الشهر';
+        const ul = document.getElementById('uploadedBatchesList'); if (ul) ul.style.display = 'none';
+        smpfEnsure(); renderSmpFiles();
+      };
+    }
+    // الإحداثيات بطولها من ملف الإكسل: الأرقام العشرية الطويلة بمدى إحداثيات فلسطين بتنقرا كاملة (مش مقصوصة على تنسيق الخلية)
+    {
+      const _s2r31 = sheetToRows;
+      sheetToRows = function (ws) {
+        try { if (ws) for (const k of Object.keys(ws)) { if (k[0] === '!') continue; const c = ws[k]; if (c && c.t === 'n' && !Number.isInteger(c.v) && c.v > 29 && c.v < 36 && /\.\d{5,}/.test(String(c.v))) c.w = String(c.v); } } catch (e) {}
+        return _s2r31.apply(this, arguments);
+      };
+    }
+    // ===== v31: صفحة «إدخال العينات» الجديدة (للإدارة) =====
+    // 1) نوع الفحص = فلتر/بحث بالملفات المرفوعة، وفي كمان بحث بالكلمة (اسم ملف أو رقم عينة)
+    // 2) بتختار ملفات الإكسل، كل ملف بيطلع بسطر لحاله وجنبه «🔎 فحص»
+    // 3) «فحص» بيفتح صفحة مستقلة: أول إشي اسم الملف مقابل نوع الفحص، بعدين عداد 0–100% وهو بيفحص كل عينة
+    // 4) الأحمر أول (نقص بالمعلومات الأساسية/التفاصيل الإضافية أو المحافظة)، بعدين الأصفر (القرية)
+    // 5) «📦 توزيع» بيعرض كيف رح تتوزع العينات مع تنبيه ثاني، و«✖ إلغاء» = لن يتم توزيع أي عينة فعلاً
+    // 6) بعد الإرسال: تقرير الملف (النوع، كم أخذ كل موظف، الملاحظات بأرقامها وسببها) + تدقيق التوزيع بـ4 طرق
+    const STG = [];
+    let PG = null;
+    const dxLegacyEntry = () => localStorage.getItem('dx_legacy_entry') === '1'; // للتجارب القديمة بس
+    const pgTick = () => new Promise(r => setTimeout(r, 0));
+    function stgDetect(file) {
+      return (async () => {
+        let det = detectExpectedTypeFromFileName(file.name) || null;
+        try { if (det !== 'فحص تركيبات خطوط الكوربوريت' && typeof sniffCorp === 'function' && await sniffCorp(file)) det = 'فحص تركيبات خطوط الكوربوريت'; } catch (e) {}
+        return det;
+      })();
+    }
+    function stgRender() {
+      const box = document.getElementById('upStage'); if (!box) return;
+      if (!STG.length) { box.innerHTML = ''; return; }
+      const stt = e => e.st === 'sent' ? `<span class="text-emerald-700">✅ انرفع وتوزّع — ${e.res ? escapeHtml(e.res) : ''}</span>` : e.st === 'cancelled' ? '<span class="text-slate-500">✖ انلغى — ما توزعت ولا عينة</span>' : e.st === 'checked' ? '<span class="text-blue-800">🔎 انفحص، لسا ما انبعت</span>' : '<span class="text-amber-700">⏳ لسا ما انفحص</span>';
+      box.innerHTML = `<div class="rounded-2xl border-2 border-blue-200 bg-blue-50/50 p-3 space-y-2"><div class="flex items-center justify-between gap-2"><div class="text-xs sm:text-sm font-extrabold text-blue-950">📥 الملفات اللي اخترتها (${STG.length})</div><button type="button" onclick="stgClear()" class="px-2 py-1 rounded-lg bg-white border border-slate-300 text-[11px] font-extrabold">مسح القائمة</button></div>${STG.map((e, j) => {
+        const bad = e.det && e.type && e.det !== e.type;
+        return `<div id="stg${j}" class="rounded-xl border ${e.st === 'sent' ? 'border-emerald-300 bg-emerald-50' : bad ? 'border-red-300 bg-red-50' : 'border-slate-200 bg-white'} p-2.5 flex flex-col sm:flex-row sm:items-center gap-2"><div class="min-w-0 flex-1"><div class="text-xs font-extrabold text-slate-900 break-all">📄 ${escapeHtml(e.file.name)}</div><div class="text-[11px] font-bold">${stt(e)}${bad ? ` • <span class="text-red-700">⚠️ اسم الملف بيدل على «${escapeHtml(e.det)}»</span>` : ''}</div></div>${e.st === 'sent' ? '' : `<select aria-label="نوع فحص الملف" onchange="stgType(${j},this.value)" class="sm:w-60 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs font-bold"><option value="">— اختار نوع الفحص —</option>${xlTypeOpts(e.type)}</select><div class="flex gap-1.5"><button type="button" onclick="pgOpen(${j})" class="px-3 py-1.5 rounded-xl bg-blue-900 text-white text-xs font-extrabold">🔎 فحص</button><button type="button" onclick="stgDel(${j})" aria-label="شيل الملف من القائمة" class="px-2.5 py-1.5 rounded-xl bg-white border border-slate-300 text-xs font-extrabold">✖</button></div>`}</div>`;
+      }).join('')}</div>`;
+    }
+    function stgType(j, v) { const e = STG[j]; if (!e) return; e.type = v; e.F = null; if (e.st === 'checked') e.st = 'new'; stgRender(); }
+    function stgDel(j) { STG.splice(j, 1); stgRender(); }
+    function stgClear() { STG.splice(0, STG.length); stgRender(); }
+    // ===== قائمة الملفات المرفوعة: نوع الفحص فلتر + بحث بالكلمة + النوع واضح ومتأكد منه =====
+    function upFilesFilter() {
+      const box = document.getElementById('uploadedBatchesList'), sess = loadSession(); if (!box || !sess || sess.role !== 'admin') return;
+      const m = ensureMonthState(loadState(), sess.monthKey), tyV = document.getElementById('uploadInspectionType')?.value || '', ty = tyV ? normalizeInspectionTypeName(tyV) : '', q = nzAr(String(document.getElementById('upFileQ')?.value || '').trim()).toLowerCase();
+      let shown = 0, all = 0;
+      [...box.children].forEach(card => {
+        const id = ((card.querySelector('button[onclick^="showBatchTable"]') || {}).getAttribute?.('onclick') || '').match(/'([^']+)'/); if (!id) return;
+        const b = m.batches.find(x => x.id === id[1]); if (!b) return; all++;
+        const okT = !ty || normalizeInspectionTypeName(b.inspectionType) === ty;
+        const okQ = !q || nzAr(String(b.fileName || '') + ' ' + b.inspectionType).toLowerCase().includes(q) || m.samples.some(x => x.batchId === b.id && [x.lookupNumber, x.subscriberName, boxOf(x)].some(v => nzAr(String(v || '')).toLowerCase().includes(q)));
+        card.style.display = okT && okQ ? '' : 'none'; if (okT && okQ) shown++;
+        if (!card.querySelector('.dx-tychk')) {
+          const det = detectExpectedTypeFromFileName(b.fileName || ''), t = normalizeInspectionTypeName(b.inspectionType), st = m.samples.filter(x => x.batchId === b.id), ts = [...new Set(st.map(x => normalizeInspectionTypeName(x.inspectionType)))];
+          const okAll = ts.every(x => x === t || ((t === 'حوادث الشبكة' || t === 'أوامر العمل') && (x === 'حوادث الشبكة' || x === 'أوامر العمل')));
+          const msg = !okAll ? `⚠️ العينات جواته من نوع ثاني (${ts.join('، ')})` : det && det !== t && !((t === 'حوادث الشبكة' || t === 'أوامر العمل') && (det === 'حوادث الشبكة' || det === 'أوامر العمل')) ? `⚠️ اسم الملف بيدل على «${det}»` : det ? '✅ النوع مطابق لاسم الملف وللعينات' : '✅ النوع مطابق للعينات (اسم الملف ما بيحكي النوع)';
+          card.firstElementChild?.insertAdjacentHTML('afterbegin', `<span class="dx-tychk inline-block mb-0.5 px-2 py-0.5 rounded-full text-[10px] font-extrabold ${msg[0] === '✅' ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}">🏷️ ${escapeHtml(t)} • ${escapeHtml(msg)}</span><br>`);
+        }
+      });
+      const info = document.getElementById('upFileInfo'); if (info) info.textContent = all ? (shown === all ? `${all} ملف` : `${shown} من ${all} ملف`) : '';
+      let none = document.getElementById('upFileNone');
+      if (all && !shown) { if (!none) box.insertAdjacentHTML('beforeend', '<p id="upFileNone" class="text-xs font-bold text-slate-500">ما في ملف بيطابق البحث.</p>'); } else none?.remove();
+    }
+    {
+      const _rbl31 = renderBatchesList;
+      renderBatchesList = function (session, mState) {
+        const r = _rbl31.apply(this, arguments);
+        try {
+          if (session && session.role === 'admin') {
+            const ul = document.getElementById('uploadedBatchesList');
+            if (ul && !document.getElementById('upFileSearch')) ul.insertAdjacentHTML('beforebegin', `<div id="upFileSearch" class="flex flex-wrap items-center gap-2"><input id="upFileQ" type="search" oninput="upFilesFilter()" placeholder="🔎 بحث بالملفات: اسم ملف أو رقم عينة أو صندوق..." class="flex-1 min-w-[12rem] rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold" /><span id="upFileInfo" class="text-[11px] font-extrabold text-slate-500"></span></div>`);
+            if (ul && !document.getElementById('upStage')) ul.parentElement.querySelector('#uploadFeedbackMessage')?.insertAdjacentHTML('beforebegin', '<div id="upStage"></div>');
+            upFilesFilter(); stgRender();
+          }
+        } catch (e) { console.warn('upFilter', e); }
+        return r;
+      };
+      const _ap31e = applyUploadPerm;
+      applyUploadPerm = function () {
+        _ap31e.apply(this, arguments);
+        const s = loadSession(), sel = document.getElementById('uploadInspectionType'); if (!sel) return;
+        if (s && s.role === 'admin') {
+          if (!sel.querySelector('option[value=""]')) { sel.insertAdjacentHTML('afterbegin', '<option value="">— كل الأنواع (فلتر الملفات) —</option>'); sel.value = ''; }
+          if (!sel.dataset.dx31) { sel.dataset.dx31 = '1'; sel.addEventListener('change', () => { try { upFilesFilter(); } catch (e) {} }); }
+          const lab = document.querySelector('label[for="uploadInspectionType"]'); if (lab) lab.textContent = 'نوع الفحص (وبيفلتر الملفات تحت)';
+        } else { const o = sel.querySelector('option[value=""]'); if (o) { o.remove(); if (!sel.value && sel.options.length) sel.selectedIndex = 0; } }
+      };
+      const _hfs31 = handleExcelFilesSelected;
+      handleExcelFilesSelected = async function (e) {
+        const s = loadSession();
+        if (!s || s.role !== 'admin' || dxLegacyEntry()) return _hfs31.apply(this, arguments);
+        const files = Array.from((e && e.target && e.target.files) || []); if (e && e.target) e.target.value = '';
+        if (!files.length) return;
+        const chV = document.getElementById('uploadInspectionType')?.value || '', chosen = chV ? normalizeInspectionTypeName(chV) : '';
+        for (const file of files) { const det = await stgDetect(file); STG.push({ file, det, type: chosen || det || '', st: 'new', F: null }); }
+        stgRender();
+        document.getElementById('upStage')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      };
+    }
+    // ===== الصفحة المستقلة لفحص ملف =====
+    const PG_REQ_SAMPLE = { num: 'رقم العينة / التركيبة' };
+    function pgGet(x, k) {
+      const rr = x.rawRow || {}, ex = x.extraDetails || {}, col = REQ_COLS[k] ? findColumnKeyByNames(Object.keys(rr), REQ_COLS[k]) : null, cv = col ? rr[col] : '';
+      const f = { num: x.lookupNumber, sub: x.subscriberName || cv, con: x.contractorName || cv, phone: x.contactPhone || cv, box: boxOf(x) || cv, ont: ontOf(x) || cv, fuse: thirdVal(x) || cv, screw: thirdVal(x) || cv, isamName: ex.exchangeName || cv, isamCode: ex.exchangeId || cv, title: sampleTitle(x) || dxCol(rr, ['العنوان (Title)', 'Title']), items: (ex.workItems || []).length ? 'ok' : '' };
+      const v = k in f ? f[k] : cv;
+      const s = String(v ?? '').trim();
+      return s === '—' || s === '-' ? '' : s;
+    }
+    function pgFields(type) { return ['num', ...requiredFor(type).filter(k => k !== 'pics')]; }
+    function pgLabel(k) { return PG_REQ_SAMPLE[k] || REQ_LABEL[k] || k; }
+    function pgClose() { PG = null; window.__dxEntry = false; closeCustomModal(); stgRender(); }
+    function pgShell() {
+      const e = STG[PG.j];
+      document.getElementById('customModalTitle').textContent = '🔎 فحص الملف قبل التوزيع';
+      document.getElementById('customModalBody').innerHTML = `<div class="space-y-3">
+        <div class="rounded-2xl border border-slate-200 bg-white p-3 space-y-1.5"><div class="text-xs sm:text-sm font-extrabold text-slate-900 break-all">📄 ${escapeHtml(e.file.name)}</div>
+          <div class="flex flex-wrap items-center gap-2"><label for="pgType" class="text-[11px] font-extrabold text-slate-600">نوع الفحص:</label><select id="pgType" onchange="pgTypeCh(this.value)" class="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs font-bold"><option value="">— اختار —</option>${xlTypeOpts(e.type)}</select><span id="pgTypeBadge"></span></div></div>
+        <div id="pgName"></div><div id="pgProg"></div><div id="pgFile"></div><div id="pgRes"></div><div id="pgDist"></div></div>`;
+      document.getElementById('customModalActions').innerHTML = '';
+    }
+    function pgOpen(j) {
+      const e = STG[j]; if (!e) return;
+      PG = { j, step: 'name', dist: null };
+      window.__dxEntry = true;
+      pgShell();
+      const bd = document.getElementById('customModalBackdrop'); bd.classList.remove('hidden'); if (!bd.classList.contains('dx-full')) bd.classList.add('dx-full');
+      pgNameStep();
+    }
+    function pgTypeCh(v) { const e = STG[PG.j]; e.type = v; e.F = null; if (e.st === 'checked') e.st = 'new'; stgRender(); pgShell(); pgNameStep(); }
+    // الخطوة الأولى: اسم الملف مقابل نوع الفحص، قبل ما نبلش نفحص العينات
+    function pgNameStep() {
+      const e = STG[PG.j], el = document.getElementById('pgName'), t = e.type, det = e.det;
+      const tb = document.getElementById('pgTypeBadge');
+      ['pgProg', 'pgFile', 'pgRes', 'pgDist'].forEach(id => { const x = document.getElementById(id); if (x) x.innerHTML = ''; });
+      const btn = (oc, l, cls) => `<button type="button" onclick="${oc}" class="px-3 py-2 rounded-xl ${cls} text-xs font-extrabold">${l}</button>`;
+      const pair = (a, b) => (a === 'حوادث الشبكة' || a === 'أوامر العمل') && (b === 'حوادث الشبكة' || b === 'أوامر العمل');
+      document.getElementById('customModalActions').innerHTML = btn('pgCancelAsk()', '✖ إلغاء', 'bg-slate-100 text-slate-800');
+      if (!t) { el.innerHTML = `<div class="rounded-2xl border-2 border-red-400 bg-red-50 p-3 text-xs font-extrabold text-red-800">⚠️ اختار نوع الفحص لهالملف من فوق قبل الفحص.</div>`; if (tb) tb.innerHTML = ''; return; }
+      if (det && det !== t && !pair(det, t)) {
+        if (tb) tb.innerHTML = '<span class="px-2 py-0.5 rounded-full bg-red-100 text-red-800 text-[11px] font-extrabold">⚠️ مش مطابق لاسم الملف</span>';
+        el.innerHTML = `<div class="rounded-2xl border-2 border-red-400 bg-red-50 p-3 space-y-2"><div class="text-xs sm:text-sm font-extrabold text-red-800">⚠️ انتبه قبل ما أفحص العينات: اسم الملف بيدل على «${escapeHtml(det)}»، بس نوع الفحص المختار «${escapeHtml(t)}».</div><div class="flex flex-wrap gap-1.5">${btn(`pgTypeCh('${escapeAttr(det)}')`, `✔ غيّر النوع لـ«${escapeHtml(det)}»`, 'bg-blue-900 text-white')}${btn('pgRun()', `متابعة بـ«${escapeHtml(t)}» على مسؤوليتي`, 'bg-amber-600 text-white')}</div></div>`;
+        return;
+      }
+      if (!det) {
+        if (tb) tb.innerHTML = '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-extrabold">اسم الملف ما بيحكي النوع</span>';
+        el.innerHTML = `<div class="rounded-2xl border-2 border-amber-400 bg-amber-50 p-3 space-y-2"><div class="text-xs font-extrabold text-amber-900">⚠️ ما قدرت أعرف نوع الفحص من اسم الملف. تأكد إنه «${escapeHtml(t)}» قبل ما أفحص العينات.</div><div class="flex flex-wrap gap-1.5">${btn('pgRun()', `✔ أيوا «${escapeHtml(t)}»، افحص`, 'bg-blue-900 text-white')}</div></div>`;
+        return;
+      }
+      if (tb) tb.innerHTML = '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-extrabold">✅ مطابق لاسم الملف</span>';
+      el.innerHTML = `<div class="rounded-2xl border border-emerald-300 bg-emerald-50 p-2.5 text-xs font-extrabold text-emerald-800">✅ اسم الملف بيطابق نوع الفحص «${escapeHtml(t)}».</div>`;
+      pgRun();
+    }
+    function pgProg(p, label) {
+      const el = document.getElementById('pgProg'); if (!el) return;
+      p = Math.max(0, Math.min(100, Math.round(p)));
+      el.innerHTML = `<div class="rounded-2xl border border-slate-200 bg-white p-3 space-y-1.5"><div class="flex items-center justify-between text-xs font-extrabold text-slate-800"><span>${p < 100 ? '⏳' : '✅'} ${escapeHtml(label || '')}</span><span id="pgPct" class="text-blue-900 text-sm">${p}%</span></div><div class="h-3 rounded-full bg-slate-200 overflow-hidden" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p}"><div class="h-full rounded-full ${p < 100 ? 'bg-blue-700' : 'bg-emerald-600'}" style="width:${p}%;transition:width .15s"></div></div></div>`;
+    }
+    // الفحص: كل عينة لحالها، بعداد من 0 لـ100
+    async function pgRun() {
+      if (!PG) return; const j = PG.j, e = STG[j], type = e.type, tok = (PG.tok = (PG.tok || 0) + 1);
+      document.getElementById('pgName')?.querySelectorAll('button').forEach(b => b.remove());
+      const alive = () => PG && PG.j === j && PG.tok === tok;
+      const F = e.F && e.F.type === type ? e.F : (e.F = { file: e.file, det: e.det, type, alias: e.F && e.F.alias });
+      F.type = type; F.chk = null; F.xs = []; F.dec = F.dec || {};
+      XL_FILES = [F]; XL_ALIAS.clear(); if (F.alias && Object.keys(F.alias).length) XL_ALIAS.set(F.file, F.alias);
+      try {
+        pgProg(1, 'بقرأ الملف…'); await pgTick();
+        if (!F.wb) {
+          const u8 = new Uint8Array(await F.file.arrayBuffer()); if (!alive()) return; pgProg(12, 'بقرأ الملف…'); await pgTick();
+          F.wb = XLSX.read(u8, { type: 'array', cellDates: true });
+          try { F.media = /xl\/media\//.test(new TextDecoder('latin1').decode(u8)); } catch (er) { F.media = false; }
+        }
+        if (!alive()) return; pgProg(30, 'بطلّع العينات من الملف…'); await pgTick();
+        const d = await xlDry(0, type); if (!alive()) return;
+        pgProg(45, `لقيت ${d.samples.length} عينة، بفحص الأعمدة…`); await pgTick();
+        const items = xlCheckItems(0, type, d);
+        F.chk = { type, items, heads: d.heads, n: d.samples.length };
+        const xsFull = (F.xs || []).slice(); // الفحص الأول (مرة وحدة على كل الملف)
+        // الفحص الثاني: عينة عينة (هو اللي بيحرّك العداد)، وبنقارن النتيجتين
+        const flds = pgFields(type), n = d.samples.length;
+        const emptyAll = new Set(flds.filter(k => n && d.samples.every(x => !pgGet(x, k))));
+        const occ = {}, occ2 = {}, out = [];
+        const CH = Math.max(5, Math.ceil(n / 40));
+        for (let s = 0; s < n; s += CH) {
+          const part = d.samples.slice(s, s + CH);
+          const gi = xsIssues(F, { samples: part }, occ);
+          const gBy = {}; gi.forEach(it => { gBy[it.key] = it; });
+          part.forEach((x, k) => {
+            const key = xsKey(x, occ2), g = gBy[key];
+            const miss = flds.filter(f => !emptyAll.has(f) && !pgGet(x, f)).map(f => ({ k: f, l: pgLabel(f) }));
+            if (!g && !miss.length) return;
+            const red = !!(miss.length || (g && ['nogov', 'amb', 'noemp'].includes(g.kind)));
+            const msgs = []; if (miss.length) msgs.push('ناقص: ' + miss.map(m => m.l).join('، ')); if (g) msgs.push(g.msg);
+            out.push(Object.assign({}, g || {}, { key, kind: g ? g.kind : 'miss', red, miss, msgs, num: String(x.lookupNumber || ''), row: s + k + 1, type: x.inspectionType, vil: g ? g.vil : xsVillage(Object.assign({}, x, { src: { sheet: x.__sheet || '' } })), gov0: g ? g.gov0 : '', emp0: g ? g.emp0 : '' }));
+            if (!g) { try { const r = detectSampleGov(Object.assign({}, x, { src: { sheet: x.__sheet || '' } }), F.file.name); const it = out[out.length - 1]; it.gov0 = (r && r.gov) || ''; it.emp0 = (r && !r.amb && r.emp) || ''; } catch (er) {} }
+          });
+          if (!alive()) return;
+          pgProg(45 + (Math.min(n, s + CH) / Math.max(1, n)) * 53, `بفحص العينات: ${Math.min(n, s + CH)} من ${n}`);
+          await pgTick();
+        }
+        const k1 = xsFull.map(it => it.key + '#' + it.kind).sort().join('|'), k2 = out.filter(it => it.kind !== 'miss').map(it => it.key + '#' + it.kind).sort().join('|');
+        PG.twice = k1 === k2;
+        out.sort((a, b) => (a.red === b.red ? a.row - b.row : a.red ? -1 : 1));
+        F.xs = out; PG.d = d; PG.emptyAll = [...emptyAll];
+        const keys = new Set(out.map(it => it.key)); Object.keys(F.dec).forEach(k => { if (!keys.has(k)) delete F.dec[k]; });
+        pgProg(100, `خلص الفحص: ${n} عينة`);
+        e.st = e.st === 'sent' ? e.st : 'checked'; stgRender();
+        PG.step = 'review'; PG.filter = PG.filter || 'all'; PG.q = '';
+        pgFileHtml(); pgResHtml();
+      } catch (er) {
+        console.warn('pgRun', er);
+        const el = document.getElementById('pgProg'); if (el) el.innerHTML = `<div class="rounded-2xl border-2 border-red-400 bg-red-50 p-3 text-xs font-extrabold text-red-800">⚠️ ما قدرت أقرأ الملف: ${escapeHtml(String(er && er.message || er))}</div>`;
+      }
+    }
+    // ملاحظات الملف كله (أعمدة ناقصة) مع «اختيار من إكسل»
+    function pgFileHtml() {
+      const el = document.getElementById('pgFile'); if (!el || !PG) return;
+      const F = XL_FILES[0], c = F && F.chk; if (!c) { el.innerHTML = ''; return; }
+      const heads = c.heads || [], cls = 'mt-1 w-full sm:w-auto rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] font-bold', al = F.alias || {};
+      const pick = it => it.pick === 'coord' ? `<select aria-label="عمود الإحداثيات" onchange="pgPick('lat',this.value)" class="${cls}"><option value="">— اختيار من إكسل —</option>${heads.map(h => `<option value="${escapeAttr(h)}" ${h === al.lat ? 'selected' : ''}>${escapeHtml(h)}</option>`).join('')}</select>` : it.pick ? `<select aria-label="اختيار العمود من إكسل" onchange="pgPick('${it.k}',this.value)" class="${cls}"><option value="">— اختيار من إكسل —</option>${heads.map(h => `<option value="${escapeAttr(h)}" ${h === al[it.k] ? 'selected' : ''}>${escapeHtml(h)}</option>`).join('')}</select>` : '';
+      const reds = c.items.filter(it => it.lvl === 'red'), ambs = c.items.filter(it => it.lvl !== 'red');
+      el.innerHTML = c.items.length ? `<div class="rounded-2xl border ${reds.length ? 'border-red-300 bg-red-50' : 'border-amber-300 bg-amber-50'} p-3 space-y-1.5"><div class="text-xs font-extrabold text-slate-900">📑 ملاحظات على الملف كله (${c.items.length})</div>${[...reds, ...ambs].map(it => `<div class="text-[11px] font-bold ${it.lvl === 'red' ? 'text-red-700' : 'text-amber-800'}">${it.lvl === 'red' ? '🔴' : '🟡'} ${it.msg}${pick(it)}</div>`).join('')}</div>` : `<div class="rounded-2xl border border-emerald-300 bg-emerald-50 p-2.5 text-xs font-extrabold text-emerald-800">📑 أعمدة الملف: ✅ كل اللي بدنا إياه موجود</div>`;
+    }
+    function pgPick(k, col) {
+      const F = XL_FILES[0]; if (!F) return;
+      F.alias = F.alias || {}; if (col) F.alias[k] = col; else delete F.alias[k];
+      if (STG[PG.j]) STG[PG.j].F = F;
+      pgRun();
+    }
+    function pgDecText(it, dc) {
+      if (!dc) return '<span class="text-slate-500">لسا ما اخترت (إذا كمّلت بتنرفع زي ما هي)</span>';
+      if (dc.a === 'go') return `<span class="text-emerald-700">✅ بتنرفع زي ما هي${it.emp0 ? ` (عند ${escapeHtml(it.emp0)})` : ' (عند الإدارة)'}</span>`;
+      if (dc.a === 'drop') return '<span class="text-red-700">✖ ملغاة، ما رح تتوزع</span>';
+      const fl = dc.fill && Object.keys(dc.fill).length ? ' • عبّيت: ' + Object.entries(dc.fill).map(([k, v]) => `${pgLabel(k)} = «${escapeHtml(v)}»`).join('، ') : '';
+      const emp = dc.emp === '__admin' ? 'الإدارة' : (dc.emp || (dc.gov && empForGov(dc.gov)) || it.emp0 || 'الإدارة');
+      return `<span class="text-blue-800">✏️ ${dc.gov ? `على محافظة ${escapeHtml(dc.gov)} (${escapeHtml(REGION_NAMES[GOV_REGION[dc.gov]] || '')}) ` : ''}عند ${escapeHtml(emp)}${fl}</span>`;
+    }
+    function pgEditHtml(idx, it, dc) {
+      const g0 = (dc && dc.a === 'fix' && dc.gov) || it.sug || it.gov0 || it.gov || '', e0 = (dc && dc.a === 'fix' && dc.emp) || (g0 ? (empForGov(g0) || '__admin') : '__admin');
+      const cls = 'w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-[11px] font-bold';
+      const gOpts = ['شمال', 'وسط', 'جنوب'].map(r => `<optgroup label="${REGION_NAMES[r]}">${ALL_GOVS.filter(g => GOV_REGION[g] === r).map(g => `<option value="${escapeAttr(g)}" ${g === g0 ? 'selected' : ''}>${escapeHtml(g)}</option>`).join('')}</optgroup>`).join('');
+      const emps = loadAuthConfig().employees || [];
+      const eOpts = `<option value="__admin" ${e0 === '__admin' ? 'selected' : ''}>🏢 الإدارة (بدون موظف)</option>` + emps.map(e => `<option value="${escapeAttr(e)}" ${e === e0 ? 'selected' : ''}>${escapeHtml(e)}${areasOf(e).length ? ' — ' + escapeHtml(areasOf(e).join('، ')) : ''}</option>`).join('');
+      const fill = (it.miss || []).map(m => `<div><label for="pgF_${idx}_${m.k}" class="block text-[10px] font-extrabold text-red-700 mb-0.5">${escapeHtml(m.l)} (ناقص)</label><input id="pgF_${idx}_${m.k}" value="${escapeAttr((dc && dc.fill && dc.fill[m.k]) || '')}" class="${cls}" /></div>`).join('');
+      return `<div class="rounded-lg bg-blue-50 border border-blue-200 p-2 space-y-1.5">${fill ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">${fill}</div>` : ''}<div class="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-1.5 items-end">
+        <div><label for="pgG_${idx}" class="block text-[10px] font-extrabold text-slate-600 mb-0.5">المحافظة</label><select id="pgG_${idx}" onchange="pgGovCh(${idx})" class="${cls}"><option value="">— اختار —</option>${gOpts}</select></div>
+        <div><label for="pgE_${idx}" class="block text-[10px] font-extrabold text-slate-600 mb-0.5">الموظف</label><select id="pgE_${idx}" class="${cls}">${eOpts}</select></div>
+        <button type="button" onclick="pgSave(${idx})" class="px-3 py-1.5 rounded-lg bg-blue-900 text-white text-[11px] font-extrabold">✔ اعتماد</button></div></div>`;
+    }
+    function pgGovCh(idx) { const g = document.getElementById('pgG_' + idx).value, e = document.getElementById('pgE_' + idx); if (e) e.value = (g && empForGov(g)) || '__admin'; }
+    function pgSave(idx) {
+      const F = XL_FILES[0], it = F && F.xs[idx]; if (!it) return;
+      const gov = document.getElementById('pgG_' + idx)?.value || '', emp = document.getElementById('pgE_' + idx)?.value || '__admin';
+      const fill = {}; (it.miss || []).forEach(m => { const v = (document.getElementById(`pgF_${idx}_${m.k}`)?.value || '').trim(); if (v) fill[m.k] = v; });
+      const same = gov === (it.gov0 || '') && (emp === (it.emp0 || '__admin') || (!it.emp0 && emp === '__admin'));
+      if (!Object.keys(fill).length && (same || (!gov && emp === '__admin'))) F.dec[it.key] = { a: 'go' };
+      else F.dec[it.key] = same ? { a: 'fix', gov: '', emp: '', fill } : { a: 'fix', gov, emp, fill };
+      PG.open = null; pgResHtml();
+    }
+    function pgSet(idx, a) {
+      const F = XL_FILES[0], it = F && F.xs[idx]; if (!it) return;
+      if (a === 'edit') { PG.open = PG.open === it.key ? null : it.key; pgResHtml(); return; }
+      const cur = F.dec[it.key]; if (cur && cur.a === a) delete F.dec[it.key]; else F.dec[it.key] = { a };
+      if (PG.open === it.key) PG.open = null; pgResHtml();
+    }
+    function pgAll(a) { const F = XL_FILES[0]; if (!F) return; if (a === 'clear') F.dec = {}; else F.xs.forEach(it => { if (!F.dec[it.key]) F.dec[it.key] = { a }; }); PG.open = null; pgResHtml(); }
+    function pgFilt(f) { PG.filter = f; pgResHtml(); }
+    function pgQ(v) { PG.q = v; pgResHtml(true); }
+    const pgUnd = () => { const F = XL_FILES[0]; return F && F.xs ? F.xs.filter(it => !F.dec[it.key]) : []; };
+    function pgResHtml(keepQ) {
+      const el = document.getElementById('pgRes'); if (!el || !PG) return;
+      const F = XL_FILES[0], L = F.xs || [], n = (F.chk && F.chk.n) || 0;
+      const reds = L.filter(it => it.red).length, yel = L.length - reds, und = pgUnd().length, drop = L.filter(it => (F.dec[it.key] || {}).a === 'drop').length;
+      const q = nzAr(String(PG.q || '').trim()).toLowerCase();
+      const vis = L.map((it, idx) => ({ it, idx })).filter(({ it }) => (PG.filter === 'red' ? it.red : PG.filter === 'yellow' ? !it.red : PG.filter === 'und' ? !F.dec[it.key] : true) && (!q || nzAr([it.num, it.vil, it.gov0, it.emp0, ...(it.msgs || [])].join(' ')).toLowerCase().includes(q)));
+      const bcls = on => `px-2 py-1 rounded-lg text-[11px] font-extrabold border ${on}`;
+      const KL = { nogov: 'بدون محافظة', amb: 'محافظة مش واضحة', noemp: 'محافظة بدون موظف', village: 'القرية من محافظة ثانية', unk: 'قرية مش معروفة', miss: 'معلومات ناقصة' };
+      const row = ({ it, idx }) => {
+        const dc = F.dec[it.key], a = dc && dc.a, open = PG.open === it.key;
+        const base = it.red ? 'bg-red-50 border-red-400' : 'bg-amber-50 border-amber-400';
+        const brd = a === 'go' ? 'ring-2 ring-emerald-400' : a === 'drop' ? 'opacity-60' : a === 'fix' ? 'ring-2 ring-blue-400' : '';
+        const badges = [it.miss && it.miss.length ? 'miss' : '', it.kind !== 'miss' ? it.kind : ''].filter(Boolean).map(k => `<span class="px-1.5 py-0.5 rounded-md ${['nogov', 'amb', 'noemp', 'miss'].includes(k) ? 'bg-red-600 text-white' : 'bg-amber-400 text-amber-950'} text-[10px] font-extrabold">${KL[k]}</span>`).join('');
+        return `<div class="pg-it rounded-xl border-2 ${base} ${brd} p-2 space-y-1.5"><div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1.5"><div class="min-w-0 flex-1 text-[11px] font-bold text-slate-800 space-y-0.5">
+          <div class="flex flex-wrap items-center gap-1">${it.red ? '🔴' : '🟡'} <b class="text-slate-900 text-xs">#${escapeHtml(it.num || '—')}</b><span class="text-slate-500">(الترتيب ${it.row})</span>${badges}${it.vil ? `<span class="text-slate-600">• 🏘️ ${escapeHtml(it.vil)}</span>` : ''}${it.gov0 ? `<span class="text-slate-600">• 📍 ${escapeHtml(it.gov0)}${it.emp0 ? ' (' + escapeHtml(it.emp0) + ')' : ''}</span>` : ''}</div>
+          ${(it.msgs || []).map(m => `<div class="${it.red ? 'text-red-800' : 'text-amber-900'}">⚠️ ${escapeHtml(m)}</div>`).join('')}<div>${pgDecText(it, dc)}</div></div>
+          <div class="flex flex-wrap gap-1 shrink-0"><button type="button" onclick="pgSet(${idx},'go')" class="${bcls(a === 'go' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-emerald-800 border-emerald-300')}">✅ متابعة</button><button type="button" onclick="pgSet(${idx},'edit')" class="${bcls(a === 'fix' || open ? 'bg-blue-900 text-white border-blue-900' : 'bg-white text-blue-900 border-blue-300')}">✏️ تعديل</button><button type="button" onclick="pgSet(${idx},'drop')" class="${bcls(a === 'drop' ? 'bg-red-600 text-white border-red-600' : 'bg-white text-red-700 border-red-300')}">✖ إلغاء</button></div></div>
+          ${open ? pgEditHtml(idx, it, dc) : ''}</div>`;
+      };
+      const chip = (f, l) => `<button type="button" onclick="pgFilt('${f}')" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold border ${PG.filter === f ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-300'}">${l}</button>`;
+      const top = L.length ? `<div class="sticky top-0 z-10 rounded-2xl border border-slate-300 bg-white p-2 space-y-2 shadow-sm">
+          <div class="flex flex-wrap items-center gap-1.5"><button type="button" onclick="pgCancelAsk()" class="px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-300 text-xs font-extrabold">✖ إلغاء</button><button type="button" onclick="pgAll('go')" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">✅ متابعة الكل</button><button type="button" onclick="pgAll('drop')" class="px-3 py-1.5 rounded-xl bg-white border border-red-300 text-red-700 text-xs font-extrabold">✖ إلغاء الكل</button><button type="button" onclick="pgDist()" class="px-3 py-1.5 rounded-xl bg-amber-600 text-white text-xs font-extrabold">⚠️ متابعة على أي حال</button>${Object.keys(F.dec).length ? '<button type="button" onclick="pgAll(\'clear\')" class="px-2.5 py-1.5 rounded-xl bg-white border border-slate-300 text-[11px] font-extrabold">↺ مسح القرارات</button>' : ''}</div>
+          <div class="flex flex-wrap items-center gap-1.5">${chip('all', `الكل ${L.length}`)}${chip('red', `🔴 أحمر ${reds}`)}${chip('yellow', `🟡 أصفر ${yel}`)}${chip('und', `بدون قرار ${und}`)}<input id="pgQ" type="search" oninput="pgQ(this.value)" value="${escapeAttr(PG.q || '')}" placeholder="🔎 ابحث برقم، قرية، سبب..." class="flex-1 min-w-[9rem] rounded-xl border border-slate-300 px-2.5 py-1.5 text-[11px] font-bold" /></div></div>` : '';
+      const sum = `<div class="rounded-2xl border ${reds ? 'border-red-300 bg-white' : L.length ? 'border-amber-300 bg-white' : 'border-emerald-300 bg-emerald-50'} p-3 text-xs font-extrabold text-slate-800 space-y-1"><div>🔎 ${n} عينة بالملف • ${L.length ? `<span class="text-red-700">🔴 ${reds} أحمر</span> • <span class="text-amber-700">🟡 ${yel} أصفر</span> • ${und ? `<span class="text-slate-600">${und} بدون قرار</span>` : '<span class="text-emerald-700">✅ كلهم إلهم قرار</span>'}${drop ? ` • ✖ ${drop} ملغاة` : ''}` : '<span class="text-emerald-700">✅ كل العينات سليمة (المحافظة، القرية، والمعلومات الأساسية)</span>'}</div><div class="text-[11px] font-bold ${PG.twice ? 'text-emerald-700' : 'text-red-700'}">${PG.twice ? '🔁 فحصت العينات مرتين بطريقتين (الملف كله مرة، وعينة عينة مرة) ونفس النتيجة ✅' : '⚠️ الفحصين ما طلعوا نفس النتيجة — راجع العينات منيح'}</div>${(PG.emptyAll || []).length ? `<div class="text-[11px] font-bold text-red-700">🔴 بكل العينات ناقص: ${escapeHtml(PG.emptyAll.map(pgLabel).join('، '))} (شوف ملاحظات الملف فوق)</div>` : ''}</div>`;
+      el.innerHTML = `<div class="space-y-2">${sum}${top}<div class="space-y-1.5">${vis.map(row).join('') || (L.length ? '<p class="text-[11px] font-bold text-slate-500 text-center">ما في إشي بهالفلتر.</p>' : '')}</div></div>`;
+      if (keepQ) { const qi = document.getElementById('pgQ'); if (qi) { qi.focus(); qi.setSelectionRange(qi.value.length, qi.value.length); } }
+      document.getElementById('customModalActions').innerHTML = `<button type="button" onclick="pgDist()" class="px-5 py-2.5 rounded-xl bg-blue-900 text-white text-xs sm:text-sm font-extrabold">📦 توزيع ←</button>`;
+      document.getElementById('pgDist').innerHTML = '';
+    }
+    // التوزيع المتوقع: نفس الحساب اللي بيصير بعد الرفع (detectSampleGov مع قرارات الإدارة)
+    function pgPreview() {
+      const F = XL_FILES[0], d = PG.d, occ = {}, owner = {}, byEmp = {}, dropped = [], keyOwner = {};
+      const sess = loadSession();
+      d.samples.forEach(x => {
+        const key = xsKey(x, occ), dc = F.dec[key];
+        if (dc && dc.a === 'drop') { dropped.push(key); return; }
+        const it = F.xs.find(z => z.key === key);
+        const y = Object.assign({}, x, { src: { sheet: x.__sheet || '' } });
+        if (dc && dc.a === 'fix' && (dc.gov || dc.emp)) y.govFix = { gov: dc.gov || '', emp: dc.emp || '' };
+        if (dc && dc.a === 'go' && it && (it.kind === 'village' || it.kind === 'unk')) y.villageOk = true;
+        let r = null; try { r = detectSampleGov(y, F.file.name); } catch (e) {}
+        const o = r && !r.amb && r.emp ? r.emp : sess.inspectorName;
+        keyOwner[key] = o; (byEmp[o] = byEmp[o] || { n: 0, govs: new Set() }).n++; if (r && r.gov) byEmp[o].govs.add(r.gov);
+      });
+      return { byEmp, dropped, keyOwner, total: d.samples.length };
+    }
+    function pgDist() {
+      if (!PG || !PG.d) return;
+      const F = XL_FILES[0], pv = pgPreview(), und = pgUnd(), sess = loadSession();
+      PG.dist = pv; PG.step = 'dist';
+      const redU = und.filter(it => it.red).length, kept = pv.total - pv.dropped.length;
+      const rows = Object.entries(pv.byEmp).sort((a, b) => b[1].n - a[1].n).map(([e, o]) => `<tr class="border-b border-slate-100"><td class="p-2 font-extrabold">${e === sess.inspectorName ? '🏢 الإدارة (بدون موظف)' : '👤 ' + escapeHtml(e)}</td><td class="p-2 text-center font-extrabold text-blue-900">${o.n}</td><td class="p-2 text-[11px]">${escapeHtml([...o.govs].map(g => g + ' (' + (REGION_NAMES[GOV_REGION[g]] || '') + ')').join('، ') || '—')}</td></tr>`).join('');
+      document.getElementById('pgDist').innerHTML = `<div id="pgDistBox" class="rounded-2xl border-2 border-blue-400 bg-white p-3 space-y-2">
+        <div class="text-xs sm:text-sm font-extrabold text-blue-950">📦 هيك رح تتوزع عينات «${escapeHtml(STG[PG.j].file.name)}» (${escapeHtml(STG[PG.j].type)})</div>
+        <div class="rounded-xl border-2 ${und.length ? 'border-amber-400 bg-amber-50 text-amber-900' : 'border-emerald-300 bg-emerald-50 text-emerald-800'} p-2 text-[11px] font-extrabold">${und.length ? `⚠️ تنبيه ثاني: في ${und.length} عينة لسا بدون قرار${redU ? ` (منهم ${redU} أحمر)` : ''}. إذا كبست «متابعة على أي حال» بتتوزع زي ما هي بالجدول.` : '✅ كل الملاحظات إلها قرار. راجع الجدول وبعدين «إرسال».'}</div>
+        <div class="overflow-x-auto"><table class="w-full text-right text-xs"><thead><tr class="bg-slate-100"><th class="p-2">لمين</th><th class="p-2 text-center">كم عينة</th><th class="p-2">المحافظات</th></tr></thead><tbody>${rows}</tbody><tfoot><tr class="bg-slate-50 font-extrabold"><td class="p-2">المجموع اللي رح يتوزع</td><td class="p-2 text-center">${kept}</td><td class="p-2 text-[11px]">${pv.dropped.length ? `✖ ${pv.dropped.length} ملغاة من أصل ${pv.total}` : `من أصل ${pv.total}`}</td></tr></tfoot></table></div></div>`;
+      const btn = (oc, l, cls) => `<button type="button" onclick="${oc}" class="px-4 py-2.5 rounded-xl ${cls} text-xs sm:text-sm font-extrabold">${l}</button>`;
+      document.getElementById('customModalActions').innerHTML = btn('pgBack()', '← رجوع للملاحظات', 'bg-white border border-slate-300 text-slate-800') + btn('pgCancelAsk()', '✖ إلغاء', 'bg-slate-100 text-slate-800') + (und.length ? btn('pgSend()', '⚠️ متابعة على أي حال', 'bg-amber-600 text-white') : (kept ? btn('pgSend()', '📤 إرسال', 'bg-emerald-700 text-white') : ''));
+      if (!kept) document.getElementById('customModalActions').insertAdjacentHTML('afterbegin', '<span class="self-center text-[11px] font-extrabold text-red-700">✖ كل العينات ملغاة، ما في إشي يتوزع</span>');
+      setTimeout(() => document.getElementById('pgDistBox')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30);
+    }
+    function pgBack() { if (!PG) return; PG.step = 'review'; pgResHtml(); }
+    function pgCancelAsk() {
+      if (!PG) return;
+      const a = document.getElementById('customModalActions'), prev = a.innerHTML;
+      PG.prevActs = prev;
+      a.innerHTML = `<div id="pgCancelBox" class="w-full rounded-xl border-2 border-red-400 bg-red-50 p-2 flex flex-wrap items-center justify-between gap-2"><span class="text-xs font-extrabold text-red-800">⚠️ لن يتم توزيع أي عينة من هالملف. متأكد؟</span><div class="flex gap-1.5"><button type="button" onclick="pgCancelNo()" class="px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs font-extrabold">رجوع</button><button type="button" onclick="pgCancelYes()" class="px-3 py-2 rounded-xl bg-red-600 text-white text-xs font-extrabold">✖ نعم، إلغاء</button></div></div>`;
+      a.scrollIntoView && a.scrollIntoView({ block: 'nearest' });
+    }
+    function pgCancelNo() { const a = document.getElementById('customModalActions'); if (a && PG) a.innerHTML = PG.prevActs || ''; }
+    function pgCancelYes() {
+      if (!PG) return; const e = STG[PG.j]; if (e && e.st !== 'sent') e.st = 'cancelled';
+      pgClose();
+      dxToast('✖ انلغى، ولا عينة توزعت', 2500);
+    }
+    // الإرسال: نفس طريق الرفع القديم المجرّب (مع قرارات الإدارة والتعبئة)، وبعدين تقرير الملف والتدقيق
+    function dxApplyFill(x, fl) {
+      const sess = loadSession(), at = dxNowLocal(), rr = x.rawRow = x.rawRow || {}, ex = x.extraDetails = x.extraDetails || {};
+      x.edits = x.edits || {};
+      for (const [k, v] of Object.entries(fl || {})) {
+        if (!v) continue;
+        const col = REQ_COLS[k] ? findColumnKeyByNames(Object.keys(rr), REQ_COLS[k]) : null, key = col || pgLabel(k);
+        x.edits[key] = { old: rr[key] ?? '', by: sess ? sess.inspectorName : '', at };
+        rr[key] = v;
+        if (k === 'num') x.lookupNumber = v; else if (k === 'sub') x.subscriberName = v; else if (k === 'con') x.contractorName = v; else if (k === 'phone') x.contactPhone = v;
+        else if (k === 'box') ex.boxName = v; else if (k === 'ont') ex.ontSerial = v; else if (k === 'fuse' || k === 'screw') ex.thirdBox = v;
+        else if (k === 'isamName') ex.exchangeName = v; else if (k === 'isamCode') ex.exchangeId = v; else if (k === 'issue') ex.techReply = ex.techReply || v;
+        else if (k === 'open') ex.actualOpenDate = v; else if (k === 'close') ex.actualCloseDate = v;
+      }
+      x.adminFilled = Object.assign({}, x.adminFilled || {}, fl);
+    }
+    dxApplyDec = function (arr) {
+      const D = window.__xlDecCur; if (!D || !Array.isArray(arr)) return arr;
+      const FL = window.__dxFill;
+      return arr.filter(x => {
+        const k = xsKey(x, D.occ);
+        if (D.drop.has(k)) { D.dropped++; return false; }
+        const f = D.fix.get(k); if (f) x.govFix = { gov: f.gov || '', emp: f.emp || '' };
+        if (D.ok.has(k)) x.villageOk = true;
+        const fl = FL && FL.get(k); if (fl) dxApplyFill(x, fl);
+        return true;
+      });
+    };
+    async function pgSend() {
+      if (!PG || !PG.dist) return;
+      const j = PG.j, e = STG[j], F = XL_FILES[0], pv = PG.dist, sess = loadSession(), mk = sess.monthKey;
+      const items = F.xs.map(it => ({ it, dc: F.dec[it.key] || null }));
+      const fill = new Map(); F.xs.forEach(it => { const dc = F.dec[it.key]; if (dc && dc.fill && Object.keys(dc.fill).length) fill.set(it.key, dc.fill); });
+      const beforeB = new Set(ensureMonthState(loadState(), mk).batches.map(b => b.id));
+      XL_FILES = [F]; F.type = e.type;
+      window.__dxFill = fill; window.__dxReportDone = false;
+      try { await xlUploadAll(); } finally { window.__dxFill = null; }
+      // التقرير والتدقيق: بنستنى لحد ما كل عينات الملف تنحفظ (العدد ثابت ومساوي لعدد الملف)
+      let st, m, nb, ids, xs, prevN = -1;
+      for (let w = 0; w < 40; w++) {
+        st = loadState(); m = ensureMonthState(st, mk); nb = m.batches.filter(b => !beforeB.has(b.id)); ids = new Set(nb.map(b => b.id));
+        xs = m.samples.filter(x => ids.has(x.batchId));
+        const want = nb.reduce((a, b) => a + (Number(b.samplesCount) || 0), 0);
+        if (xs.length === prevN && (!want || xs.length >= want)) break;
+        prevN = xs.length; await new Promise(r => setTimeout(r, 400));
+      }
+      e.st = 'sent'; e.res = `${xs.length} عينة`; e.batches = [...ids]; PG = null; stgRender();
+      // التدقيق بعد ما تهدى المزامنة: إذا إجا نسخة قديمة من السيرفر بالنص بنستنى وبنعيد التدقيق (لحد 15 ثانية)
+      for (let k = 0; k < 16; k++) {
+        try { pgReport(e, F, items, pv, nb, xs); } catch (er) { console.warn('report', er); break; }
+        const R = window.__dxReport || {}; if (R.a1 && R.a2 && R.a3 && R.a4) break;
+        await new Promise(r => setTimeout(r, 1000));
+        st = loadState(); m = ensureMonthState(st, mk); xs = m.samples.filter(x => ids.has(x.batchId));
+      }
+      window.__dxReportDone = true;
+      try { renderBatchesList(sess, ensureMonthState(loadState(), mk)); } catch (er) {}
+    }
+    function pgReport(e, F, items, pv, nb, xs) {
+      const sess = loadSession(), body = document.getElementById('customModalBody'); if (!body) return;
+      // 1) العدد: عينات الملف − الملغاة = اللي انرفع
+      const a1 = pv.total - pv.dropped.length === xs.length;
+      // 2) لكل موظف: المتوقع قبل الإرسال = الفعلي بعده
+      const act = {}; xs.forEach(x => { act[x.inspectorName] = (act[x.inspectorName] || 0) + 1; });
+      const exp = {}; Object.entries(pv.byEmp).forEach(([k, o]) => { exp[k] = o.n; });
+      const allK = [...new Set([...Object.keys(act), ...Object.keys(exp)])];
+      const a2 = allK.every(k => (act[k] || 0) === (exp[k] || 0));
+      // 3) عينة عينة: صاحبها الفعلي = اللي كان متوقع إلها (بنفس المفتاح: النوع|الرقم|التكرار)
+      const occ = {}, bad3 = [];
+      xs.forEach(x => { const k = xsKey(x, occ), o = pv.keyOwner[k]; if (o === undefined) { if (!(x.adminFilled && x.adminFilled.num)) bad3.push({ x, why: 'مش موجودة بالمعاينة' }); } else if (o !== x.inspectorName) bad3.push({ x, why: `متوقع ${o}، انرفعت عند ${x.inspectorName}` }); });
+      const a3 = !bad3.length;
+      // 4) إعادة الحساب على العينات المحفوظة: محافظة كل عينة لموظفها حسب الإعدادات وقرارات الإدارة
+      const bad4 = [];
+      xs.forEach(x => { const b = nb.find(z => z.id === x.batchId) || {}; let r = null; try { r = detectSampleGov(x, b.fileName); } catch (er) {} const o = r && !r.amb && r.emp ? r.emp : sess.inspectorName; if (o !== x.inspectorName) bad4.push({ x, why: `حسب المحافظة لازم تكون عند ${o}` }); });
+      const a4 = !bad4.length;
+      // النوع: اسم الملف × المختار × العينات المحفوظة
+      const t = normalizeInspectionTypeName(e.type), ts = [...new Set(xs.map(x => normalizeInspectionTypeName(x.inspectionType)))];
+      const pair = x => (t === 'حوادث الشبكة' || t === 'أوامر العمل') && (x === 'حوادث الشبكة' || x === 'أوامر العمل');
+      const tOk = ts.every(x => x === t || pair(x)), nOk = !e.det || e.det === t || pair(e.det);
+      const ok = (c, l) => `<li class="${c ? 'text-emerald-700' : 'text-red-700'}">${c ? '✅' : '❌'} ${l}</li>`;
+      const empRows = Object.entries(act).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<tr class="border-b border-slate-100"><td class="p-1.5 font-extrabold">${k === sess.inspectorName ? '🏢 الإدارة' : '👤 ' + escapeHtml(k)}</td><td class="p-1.5 text-center font-extrabold text-blue-900">${n}</td></tr>`).join('');
+      const DL = { go: '✅ انرفعت زي ما هي', drop: '✖ انلغت', fix: '✏️ انعدلت' };
+      const warn = items.map(({ it, dc }) => `<li class="${it.red ? 'text-red-800' : 'text-amber-900'}">${it.red ? '🔴' : '🟡'} #${escapeHtml(it.num || '—')} (الترتيب ${it.row}): ${escapeHtml((it.msgs || []).join(' • '))} — <b>${dc ? DL[dc.a] : 'بدون قرار، انرفعت زي ما هي'}</b></li>`).join('');
+      const html = `<div id="pgReport" class="rounded-2xl border-2 ${a1 && a2 && a3 && a4 && tOk ? 'border-emerald-400' : 'border-red-400'} bg-white p-3 space-y-2 mb-3">
+        <div class="text-xs sm:text-sm font-extrabold text-slate-900">📋 تقرير الملف: ${escapeHtml(e.file.name)}</div>
+        <div class="text-[11px] font-extrabold ${tOk && nOk ? 'text-emerald-700' : 'text-red-700'}">🏷️ نوع الفحص: ${escapeHtml(t)} ${tOk ? '— ✅ كل العينات انحفظت بهالنوع' : '— ❌ في عينات بنوع ثاني: ' + escapeHtml(ts.join('، '))}${nOk ? (e.det ? ' • مطابق لاسم الملف' : ' • (اسم الملف ما بيحكي النوع)') : ` • ⚠️ اسم الملف بيدل على «${escapeHtml(e.det)}»`}</div>
+        <div class="overflow-x-auto"><table class="w-full text-right text-xs"><thead><tr class="bg-slate-100"><th class="p-1.5">الموظف</th><th class="p-1.5 text-center">أخذ من هالملف</th></tr></thead><tbody>${empRows}</tbody><tfoot><tr class="font-extrabold bg-slate-50"><td class="p-1.5">المجموع</td><td class="p-1.5 text-center">${xs.length}${pv.dropped.length ? ` (✖ ${pv.dropped.length} ملغاة)` : ''}</td></tr></tfoot></table></div>
+        <div class="text-[11px] font-extrabold text-slate-800">🔐 تدقيق التوزيع بـ4 طرق:</div><ul class="text-[11px] font-bold space-y-0.5 pr-1">${ok(a1, `العدد: ${pv.total} بالملف − ${pv.dropped.length} ملغاة = ${xs.length} انرفعت`)}${ok(a2, 'لكل موظف: العدد قبل الإرسال = العدد بعده')}${ok(a3, `عينة عينة: كل عينة عند الموظف اللي كان متوقع${bad3.length ? ' — ' + bad3.slice(0, 5).map(b => '#' + escapeHtml(b.x.lookupNumber) + ' ' + escapeHtml(b.why)).join('، ') : ''}`)}${ok(a4, `إعادة الحساب من الصفر على العينات المحفوظة${bad4.length ? ' — ' + bad4.slice(0, 5).map(b => '#' + escapeHtml(b.x.lookupNumber) + ' ' + escapeHtml(b.why)).join('، ') : ''}`)}</ul>
+        ${items.length ? `<details ${items.length <= 15 ? 'open' : ''}><summary class="text-[11px] font-extrabold text-slate-800 cursor-pointer">⚠️ الملاحظات بأرقامها وسببها (${items.length})</summary><ul class="mt-1 text-[11px] font-bold space-y-0.5 pr-1">${warn}</ul></details>` : '<div class="text-[11px] font-extrabold text-emerald-700">✅ ما في ولا ملاحظة على العينات</div>'}</div>`;
+      document.getElementById('pgReport')?.remove();
+      body.insertAdjacentHTML('afterbegin', html);
+      try { body.scrollTop = 0; document.getElementById('pgReport').scrollIntoView({ block: 'start' }); } catch (er) {}
+      window.__dxReport = { file: e.file.name, a1, a2, a3, a4, tOk, nOk, act, exp, total: pv.total, dropped: pv.dropped.length, n: xs.length, bad3: bad3.length, bad4: bad4.length };
+    }
+    // نوع الفحص عند الإدارة بيبلش «كل الأنواع» (فلتر)، حتى بعد ما تنبنى القائمة من جديد
+    { const _pas31 = populateAppSelects; populateAppSelects = function (session) { const r = _pas31.apply(this, arguments); try { applyUploadPerm(); } catch (e) {} return r; }; }
+    // ===== v31: الأسعار الصحيحة (من الإدارة) — بتنحط مرة وحدة عند الإدارة وبتوصل للكل، والتعديل بضل متاح =====
+    const DX_PRICES_V = 31;
+    function dxPricesMigrate() {
+      const s = loadSession(); if (!s || s.role !== 'admin') return;
+      if (window.FIREBASE_CONFIG && !window.CFG_READY) return; // نستنى إعدادات السيرفر أول عشان ما نرجع للقديم
+      const st = loadState(); if (st.itemPrices && Number(st.itemPrices.__v) === DX_PRICES_V) return;
+      st.itemPrices = { ...(st.itemPrices || {}), ...DEFAULT_ITEM_PRICES, __v: DX_PRICES_V };
+      saveState(st, true);
+      try { authPush(loadAuthConfig()); } catch (e) {}
+      try { refreshAllViews(); } catch (e) {}
+    }
+    { const _rav31p = refreshAllViews; refreshAllViews = function () { const r = _rav31p.apply(this, arguments); try { dxPricesMigrate(); } catch (e) {} return r; }; }
+    setInterval(() => { try { dxPricesMigrate(); } catch (e) {} }, 5000);
+    // تعديل السعر بيوصل للموظفين فوراً
+    { const _sip31 = setItemPrice; setItemPrice = function () { const r = _sip31.apply(this, arguments); try { authPush(loadAuthConfig()); } catch (e) {} return r; }; }
+    // الموظف: الأسعار دايماً من إعدادات الإدارة على السيرفر (ما بتنكتب فوقها نسخة قديمة من الجهاز)
+    {
+      let _pc = '', _pp = null;
+      const _ls31 = loadState;
+      loadState = function () {
+        const st = _ls31.apply(this, arguments);
+        try {
+          const s = loadSession(); if (!s || s.role === 'admin' || !lastCfg) return st;
+          if (_pc !== lastCfg) { _pc = lastCfg; const c = JSON.parse(lastCfg); _pp = c && c.p && typeof c.p === 'object' ? c.p : null; }
+          if (_pp && st && st.itemPrices) Object.assign(st.itemPrices, _pp);
+        } catch (e) {}
+        return st;
+      };
     }
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
       window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW', e)));
