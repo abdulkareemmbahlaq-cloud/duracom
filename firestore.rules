@@ -1,9 +1,96 @@
 rules_version = '2';
+// DURACOM v36 — قواعد الحماية
+// الفكرة: كل جهاز بيدخل دخول مجهول من Firebase، وبعدين بيفتح «جلسة» (sessions/{uid}) باسم الموظف.
+// السيرفر نفسه بيتأكد إن بصمة كلمة السر بالجلسة = البصمة المحفوظة بـ pw، فما حدا بيقدر يدّعي إنه موظف ثاني أو الإدارة.
+// بعدها: الإدارة بتشوف وبتعدّل كل إشي، والموظف بيشوف سجلاته بس، والمسح للإدارة (والموظف لسجلاته).
 service cloud.firestore {
   match /databases/{database}/documents {
-    // فقط الأجهزة اللي فاتحة تطبيق ديراكوم (تسجيل دخول مجهول من Firebase)
-    match /{document=**} {
-      allow read, write: if request.auth != null;
+
+    function db() { return /databases/$(database)/documents; }
+    function hx(s) { return hashing.sha256(s).toHexString().lower(); }
+    function signed() { return request.auth != null && exists(/databases/$(database)/documents/sessions/$(request.auth.uid)); }
+    function me() { return get(/databases/$(database)/documents/sessions/$(request.auth.uid)).data.n; }
+    function admin() { return signed() && me() == 'ديركوم'; }
+
+    // ===== الجلسات =====
+    match /sessions/{uid} {
+      allow get: if request.auth != null && (request.auth.uid == uid || admin());
+      allow list: if admin();
+      // فتح/تبديل جلسة: الاسم + بصمة كلمة السر لازم يطابقوا pw بالسيرفر
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.n is string
+        && request.resource.data.k == hx('dx1|' + request.resource.data.n)
+        && exists(/databases/$(database)/documents/pw/$(request.resource.data.k))
+        && get(/databases/$(database)/documents/pw/$(request.resource.data.k)).data.n == request.resource.data.n
+        && get(/databases/$(database)/documents/pw/$(request.resource.data.k)).data.h == request.resource.data.h;
+      allow delete: if request.auth != null && (request.auth.uid == uid || admin());
+    }
+
+    // ===== بصمات كلمات السر =====
+    match /pw/{k} {
+      allow get: if admin() || (signed() && resource.data.n == me());
+      allow list: if admin();
+      // أول مرة لموظف ما إله بصمة: مسموح بس بكلمة السر الافتراضية 123456
+      allow create: if admin() || (request.auth != null
+        && request.resource.data.n is string
+        && k == hx('dx1|' + request.resource.data.n)
+        && request.resource.data.h == hx('dx1|' + request.resource.data.n + ':123456'));
+      // تغيير كلمة السر: الإدارة لأي حدا، والموظف لحاله بس
+      allow update: if admin() || (signed() && resource.data.n == me() && request.resource.data.n == me());
+      allow delete: if admin();
+    }
+
+    // ===== السجلات: عينات (s_) وفحوصات (i_) وملفات (b_) =====
+    // o = صاحب السجل. الملفات o = '*' (الكل بيقرأها).
+    match /recs/{id} {
+      allow read: if admin() || (signed() && resource.data.o in [me(), '*']);
+      // إضافة: الموظف ممكن يدخل عينات لغيره إذا صلاحيته «الكل»
+      allow create: if admin() || (signed() && request.resource.data.o is string);
+      allow update: if admin() || (signed() && resource.data.o == me() && request.resource.data.o == me());
+      allow delete: if admin() || (signed() && resource.data.o == me());
+    }
+
+    // ===== الإعدادات العامة: الكل بيقرأ، الإدارة بتكتب =====
+    match /cfg/{doc} {
+      allow read: if signed();
+      allow write: if admin();
+    }
+
+    // ===== إيميلات وجوجل درايف: كل واحد إله، والإدارة للكل =====
+    match /emails/{k} {
+      allow read: if admin() || (signed() && resource.data.n == me());
+      allow write: if admin() || (signed() && request.resource.data.n == me() && (resource == null || resource.data.n == me()));
+      allow delete: if admin() || (signed() && resource.data.n == me());
+    }
+    match /drv/{k} {
+      allow read: if signed();
+      allow create, update: if admin() || (signed() && request.resource.data.n == me());
+      allow delete: if admin();
+    }
+
+    // ===== المسودات: كل واحد بيكتب مسودته، والإدارة بتشوف الكل (لتنبيه «فاتح عينة وما حفظها») =====
+    match /drafts/{id} {
+      allow read: if admin() || (signed() && resource.data.o == me());
+      allow create: if signed() && request.resource.data.o == me();
+      allow update: if admin() || (signed() && resource.data.o == me() && request.resource.data.o == me());
+      allow delete: if admin() || (signed() && resource.data.o == me());
+    }
+
+    // ===== سجل الحركات: بينكتب باسم اللي عمل الحركة، وما بينمسح ولا بيتعدّل أبداً =====
+    match /acts/{id} {
+      allow read: if admin() || (signed() && resource.data.o == me());
+      allow create: if signed() && request.resource.data.n == me() && request.resource.data.o is string && request.resource.data.a is string;
+      allow update, delete: if false;
+    }
+
+    // ===== الصور =====
+    match /pics/{id} { allow read, create, update: if signed(); allow delete: if admin(); }
+    match /picsMeta/{id} { allow read, create, update: if signed(); allow delete: if admin(); }
+
+    // ===== ملفات الإحداثيات والملفات العامة =====
+    match /{col}/{doc} {
+      allow read: if signed() && (col.matches('geo.*') || col.matches('gf_.*'));
+      allow write: if signed() && (col.matches('geo.*') || col.matches('gf_.*'));
     }
   }
 }
