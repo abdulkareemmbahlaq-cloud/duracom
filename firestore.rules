@@ -1,5 +1,5 @@
 rules_version = '2';
-// DURACOM v36 — قواعد الحماية
+// DURACOM v43 — قواعد الحماية (v43: «مدير المشاريع» نسخة طبق الأصل عن «ديركوم» بكل الصلاحيات)
 // الفكرة: كل جهاز بيدخل دخول مجهول من Firebase، وبعدين بيفتح «جلسة» (sessions/{uid}) باسم الموظف.
 // السيرفر نفسه بيتأكد إن بصمة كلمة السر بالجلسة = البصمة المحفوظة بـ pw، فما حدا بيقدر يدّعي إنه موظف ثاني أو الإدارة.
 // بعدها: الإدارة بتشوف وبتعدّل كل إشي، والموظف بيشوف سجلاته بس، والمسح للإدارة (والموظف لسجلاته).
@@ -10,7 +10,9 @@ service cloud.firestore {
     function hx(s) { return hashing.sha256(s).toHexString().lower(); }
     function signed() { return request.auth != null && exists(/databases/$(database)/documents/sessions/$(request.auth.uid)); }
     function me() { return get(/databases/$(database)/documents/sessions/$(request.auth.uid)).data.n; }
-    function admin() { return signed() && me() == 'ديركوم'; }
+    // v43: الحسابين الإداريين (ديركوم ومدير المشاريع) إلهم نفس الصلاحيات بالزبط بكل مكان
+    function admin() { return signed() && (me() == 'ديركوم' || me() == 'مدير المشاريع'); }
+    function boss() { return signed() && (me() == 'ديركوم' || me() == 'مدير المشاريع'); }
 
     // ===== الجلسات =====
     match /sessions/{uid} {
@@ -43,11 +45,11 @@ service cloud.firestore {
     // ===== السجلات: عينات (s_) وفحوصات (i_) وملفات (b_) =====
     // o = صاحب السجل. الملفات o = '*' (الكل بيقرأها).
     match /recs/{id} {
-      allow read: if admin() || (signed() && resource.data.o in [me(), '*']);
+      allow read: if boss() || (signed() && resource.data.o in [me(), '*']);
       // إضافة: الموظف ممكن يدخل عينات لغيره إذا صلاحيته «الكل»
-      allow create: if admin() || (signed() && request.resource.data.o is string);
-      allow update: if admin() || (signed() && resource.data.o == me() && request.resource.data.o == me());
-      allow delete: if admin() || (signed() && resource.data.o == me());
+      allow create: if boss() || (signed() && request.resource.data.o is string);
+      allow update: if boss() || (signed() && resource.data.o == me() && request.resource.data.o == me());
+      allow delete: if boss() || (signed() && resource.data.o == me());
     }
 
     // ===== الإعدادات العامة: الكل بيقرأ، الإدارة بتكتب =====
@@ -70,7 +72,7 @@ service cloud.firestore {
 
     // ===== المسودات: كل واحد بيكتب مسودته، والإدارة بتشوف الكل (لتنبيه «فاتح عينة وما حفظها») =====
     match /drafts/{id} {
-      allow read: if admin() || (signed() && resource.data.o == me());
+      allow read: if boss() || (signed() && resource.data.o == me());
       allow create: if signed() && request.resource.data.o == me();
       allow update: if admin() || (signed() && resource.data.o == me() && request.resource.data.o == me());
       allow delete: if admin() || (signed() && resource.data.o == me());
@@ -78,7 +80,7 @@ service cloud.firestore {
 
     // ===== سجل الحركات: بينكتب باسم اللي عمل الحركة، وما بينمسح ولا بيتعدّل أبداً =====
     match /acts/{id} {
-      allow read: if admin() || (signed() && resource.data.o == me());
+      allow read: if boss() || (signed() && resource.data.o == me());
       allow create: if signed() && request.resource.data.n == me() && request.resource.data.o is string && request.resource.data.a is string;
       allow update, delete: if false;
     }
