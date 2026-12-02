@@ -1,5 +1,5 @@
 // Service worker لـ DURACOM: يخلّي التطبيق ينفتح حتى بدون إنترنت
-const CACHE = 'duracom-v44';
+const CACHE = 'duracom-v45';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/logo.jpg', './vendor/tailwind.css', './vendor/xlsx.full.min.js', './vendor/exceljs.min.js', './vendor/firebase-app-compat.js', './vendor/firebase-auth-compat.js', './vendor/firebase-firestore-compat.js', './vendor/jszip.min.js', './vendor/tpl/faults.pptx', './vendor/tpl/central.pptx', './vendor/tpl/tech.pptx', './vendor/tpl/isam.pptx'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
