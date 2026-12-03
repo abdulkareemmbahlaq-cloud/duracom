@@ -13,6 +13,12 @@ service cloud.firestore {
     // v43: الحسابين الإداريين (ديركوم ومدير المشاريع) إلهم نفس الصلاحيات بالزبط بكل مكان
     function admin() { return signed() && (me() == 'ديركوم' || me() == 'مدير المشاريع'); }
     function boss() { return signed() && (me() == 'ديركوم' || me() == 'مدير المشاريع'); }
+    function aclKey() { return hx('dx1|' + me()); }
+    function importOwn() { return signed() && exists(/databases/$(database)/documents/acl/$(aclKey()))
+      && get(/databases/$(database)/documents/acl/$(aclKey())).data.n == me()
+      && get(/databases/$(database)/documents/acl/$(aclKey())).data.u in ['own', 'all']; }
+    function importAll() { return importOwn()
+      && get(/databases/$(database)/documents/acl/$(aclKey())).data.u == 'all'; }
 
     // ===== الجلسات =====
     match /sessions/{uid} {
@@ -32,11 +38,15 @@ service cloud.firestore {
     match /pw/{k} {
       allow get: if admin() || (signed() && resource.data.n == me());
       allow list: if admin();
-      // أول مرة لموظف ما إله بصمة: مسموح بس بكلمة السر الافتراضية 123456
+      // أول بصمة لموظف: الإدارة، أو الموظف المعرّف مسبقًا بسجل acl وبكلمة السر الافتراضية فقط.
+      // الحسابان الإداريان لا يمكن إنشاؤهما ذاتيًا.
       allow create: if admin() || (request.auth != null
         && request.resource.data.n is string
+        && !(request.resource.data.n in ['ديركوم', 'مدير المشاريع'])
         && k == hx('dx1|' + request.resource.data.n)
-        && request.resource.data.h == hx('dx1|' + request.resource.data.n + ':123456'));
+        && request.resource.data.h == hx('dx1|' + request.resource.data.n + ':123456')
+        && exists(/databases/$(database)/documents/acl/$(k))
+        && get(/databases/$(database)/documents/acl/$(k)).data.n == request.resource.data.n);
       // تغيير كلمة السر: الإدارة لأي حدا، والموظف لحاله بس
       allow update: if admin() || (signed() && resource.data.n == me() && request.resource.data.n == me());
       allow delete: if admin();
@@ -46,8 +56,13 @@ service cloud.firestore {
     // o = صاحب السجل. الملفات o = '*' (الكل بيقرأها).
     match /recs/{id} {
       allow read: if boss() || (signed() && resource.data.o in [me(), '*']);
-      // إضافة: الموظف ممكن يدخل عينات لغيره إذا صلاحيته «الكل»
-      allow create: if boss() || (signed() && request.resource.data.o is string);
+      // الإضافة: سجل الموظف باسمه؛ وملف الدفعة المشترك لمن يملك إدخال العينات؛
+      // وإسناد العينات لموظفين آخرين فقط لمن يملك صلاحية «الكل» في acl الصادر من الإدارة.
+      allow create: if boss() || (signed() && request.resource.data.o is string && (
+        request.resource.data.o == me()
+        || (importOwn() && request.resource.data.t == 'b' && request.resource.data.o == '*')
+        || (importAll() && request.resource.data.t == 's')
+      ));
       allow update: if boss() || (signed() && resource.data.o == me() && request.resource.data.o == me());
       allow delete: if boss() || (signed() && resource.data.o == me());
     }
@@ -85,14 +100,29 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
-    // ===== الصور =====
-    match /pics/{id} { allow read, create, update: if signed(); allow delete: if admin(); }
-    match /picsMeta/{id} { allow read, create, update: if signed(); allow delete: if admin(); }
+    // ===== صلاحيات إدخال العينات: الإدارة وحدها تنشئها وتعدلها =====
+    match /acl/{k} {
+      allow get: if admin() || (signed() && resource.data.n == me());
+      allow list: if admin();
+      allow write: if admin();
+    }
 
-    // ===== ملفات الإحداثيات والملفات العامة =====
+    // ===== الصور: الإنشاء وإعادة المحاولة دون تغيير مسموحان؛ تغيير المحتوى أو الحذف للإدارة =====
+    match /pics/{id} {
+      allow read, create: if signed();
+      allow update: if admin() || (signed() && request.resource.data == resource.data);
+      allow delete: if admin();
+    }
+    match /picsMeta/{id} {
+      allow read, create: if signed();
+      allow update: if admin() || (signed() && request.resource.data == resource.data);
+      allow delete: if admin();
+    }
+
+    // ===== ملفات الإحداثيات والملفات العامة: القراءة للموظفين، والكتابة للإدارة فقط =====
     match /{col}/{doc} {
       allow read: if signed() && (col.matches('geo.*') || col.matches('gf_.*'));
-      allow write: if signed() && (col.matches('geo.*') || col.matches('gf_.*'));
+      allow write: if admin() && (col.matches('geo.*') || col.matches('gf_.*'));
     }
   }
 }

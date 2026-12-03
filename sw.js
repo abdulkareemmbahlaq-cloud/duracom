@@ -1,6 +1,6 @@
 // Service worker لـ DURACOM: يخلّي التطبيق ينفتح حتى بدون إنترنت
-const CACHE = 'duracom-v56';
-const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/logo.jpg', './vendor/tailwind.css', './vendor/xlsx.full.min.js', './vendor/exceljs.min.js', './vendor/firebase-app-compat.js', './vendor/firebase-auth-compat.js', './vendor/firebase-firestore-compat.js', './vendor/jszip.min.js', './vendor/tpl/faults.pptx', './vendor/tpl/central.pptx', './vendor/tpl/tech.pptx', './vendor/tpl/isam.pptx'];
+const CACHE = 'duracom-v57';
+const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png', './icons/logo.jpg', './vendor/tailwind.css', './vendor/xlsx.full.min.js', './vendor/exceljs.min.js', './vendor/firebase-app-compat.js', './vendor/firebase-auth-compat.js', './vendor/firebase-firestore-compat.js', './vendor/jszip.min.js', './vendor/tpl/faults.pptx', './vendor/tpl/central.pptx', './vendor/tpl/tech.pptx', './vendor/tpl/isam.pptx'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
 });
@@ -15,7 +15,7 @@ self.addEventListener('fetch', e => {
   if (/firestore\.googleapis|identitytoolkit|securetoken|googleapis\.com\/(v1|identity)/.test(url.href)) return;
   if (req.mode === 'navigate' || url.origin === location.origin) {
     // الصفحة: من الشبكة أولاً (عشان التحديثات توصل)، وإذا ما في نت من الكاش
-    e.respondWith(fetch(req).then(r => { const cp = r.clone(); caches.open(CACHE).then(c => c.put(req, cp)); return r; }).catch(() => caches.match(req).then(r => r || caches.match('./index.html'))));
+    e.respondWith(fetch(req).then(r => { if (r.ok) { const cp = r.clone(); caches.open(CACHE).then(c => c.put(req, cp)); } return r; }).catch(() => caches.match(req).then(r => r || caches.match('./index.html'))));
     return;
   }
   // المكتبات الخارجية (tailwind, xlsx, firebase, الخطوط): من الكاش أولاً
