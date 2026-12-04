@@ -1,5 +1,5 @@
 // Service worker لـ DURACOM: يخلّي التطبيق ينفتح حتى بدون إنترنت
-const CACHE = 'duracom-v62';
+const CACHE = 'duracom-v63';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png', './icons/logo.jpg', './vendor/tailwind.css', './vendor/xlsx.full.min.js', './vendor/exceljs.min.js', './vendor/firebase-app-compat.js', './vendor/firebase-auth-compat.js', './vendor/firebase-firestore-compat.js', './vendor/jszip.min.js', './vendor/tpl/faults.pptx', './vendor/tpl/central.pptx', './vendor/tpl/tech.pptx', './vendor/tpl/isam.pptx', './map.webmanifest', './icons/map-192.png', './icons/map-512.png', './vendor/leaflet/leaflet.js', './vendor/leaflet/leaflet.css', './vendor/leaflet/jsQR.js'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
@@ -14,7 +14,7 @@ self.addEventListener('fetch', e => {
   // لا نتدخل بطلبات قاعدة البيانات وتسجيل الدخول
   if (/firestore\.googleapis|identitytoolkit|securetoken|googleapis\.com\/(v1|identity)/.test(url.href)) return;
   // v62: بلاطات الخريطة وخدمة الطرق ما بتنحفظ بالكاش (بتعبّي الجوال)
-  if (/tile\.openstreetmap\.org|arcgisonline\.com|router\.project-osrm\.org/.test(url.host)) return;
+  if (/tile\.openstreetmap\.org|basemaps\.cartocdn\.com|arcgisonline\.com|router\.project-osrm\.org/.test(url.host)) return;
   if (req.mode === 'navigate' || url.origin === location.origin) {
     // الصفحة: من الشبكة أولاً (عشان التحديثات توصل)، وإذا ما في نت من الكاش
     e.respondWith(fetch(req).then(r => { if (r.ok) { const cp = r.clone(); caches.open(CACHE).then(c => c.put(req, cp)); } return r; }).catch(() => caches.match(req).then(r => r || caches.match('./index.html'))));
