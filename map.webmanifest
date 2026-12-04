@@ -1,20 +1,38 @@
 {
-  "id": "./index.html?map=1",
+  "id": "./map/",
   "name": "DURACOM — خريطة العينات",
   "short_name": "خريطة DURACOM",
   "description": "خريطة عينات DURACOM: موقعك، العينات، المسافة والوقت والملاحة.",
   "lang": "ar",
   "dir": "rtl",
-  "start_url": "./index.html?map=1",
-  "scope": "./",
+  "start_url": "./map/",
+  "scope": "./map/",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#F4F6F9",
   "theme_color": "#0f766e",
-  "categories": ["navigation", "productivity"],
+  "categories": [
+    "navigation",
+    "productivity"
+  ],
   "icons": [
-    { "src": "icons/map-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icons/map-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icons/map-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icons/map-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/map-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/map-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }
