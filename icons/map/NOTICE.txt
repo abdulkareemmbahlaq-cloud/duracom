@@ -1,0 +1,3 @@
+Map icons are derived from Noto Emoji by Google (https://github.com/googlefonts/noto-emoji),
+licensed under the Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0).
+Modified: cropped, resized, and the "done" variants combine two emoji (heart + type icon).
